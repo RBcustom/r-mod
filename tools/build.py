@@ -66,10 +66,26 @@ OPTION_CATALOGS = {
 }
 
 
+# Profiles built by xpan_build.build_xpan_image -> whether the XPan crop is linked.
+# "extras" is the same runtime with the opt-in extras only (no crop).
+XPAN_BUILD_PROFILES = {"xpan-crop": True, "extras": False}
+
+
 def check_feature_catalog(manifest: features.FeatureManifest = FEATURES) -> None:
     """Fail closed when the feature manifest drifts from the owners it describes."""
-    if manifest.default_profile != "shutter-feedback" or set(manifest.profile_ids) != {"shutter-feedback", "xpan-crop"}:
+    if manifest.default_profile != "shutter-feedback" or set(manifest.profile_ids) != {
+        "shutter-feedback", *XPAN_BUILD_PROFILES,
+    }:
         raise ValueError("feature manifest profiles disagree with the profiles build_image implements")
+    for pid, crop in XPAN_BUILD_PROFILES.items():
+        profile = manifest.profiles[pid]
+        # A build without the crop links nothing but its extras: it needs one, and every option must fit it.
+        if profile.requires_option == crop or (not crop and set(manifest.options) != {
+            o.id for o in manifest.options_for(pid)
+        }):
+            raise ValueError(f"feature manifest profile {pid} disagrees with its build")
+    if manifest.profiles["shutter-feedback"].requires_option:
+        raise ValueError("feature manifest profile shutter-feedback disagrees with its build")
     if set(manifest.inputs) != {"startup_wav", "shutter_wav"} or set(manifest.options) != set(OPTION_CATALOGS):
         raise ValueError("feature manifest inputs/options disagree with build_image parameters")
     for spec in (*manifest.inputs.values(), *manifest.options.values()):
@@ -104,6 +120,12 @@ def _api_violations(
     )
 
 
+def _requires_option_message(v: features.Violation) -> str:
+    """The profile links nothing without one of its options (the CLI and build_image share the wording)."""
+    flags = ", ".join(FEATURES.options[o].flag for o in v.subjects)
+    return f"--profile {v.profile} needs at least one of {flags} set to a value other than off"
+
+
 def _api_message(v: features.Violation) -> str:
     """build_image's wording for one violation."""
     profile = v.profile
@@ -112,6 +134,8 @@ def _api_message(v: features.Violation) -> str:
         return f"{option.flag} requires --profile {' or '.join(option.profiles)}"
     if v.kind == features.UNKNOWN_PROFILE:
         return f"Unsupported build profile: {profile!r}"
+    if v.kind == features.PROFILE_REQUIRES_OPTION:
+        return _requires_option_message(v)
     if v.kind == features.FORBIDDEN_INPUT:
         return f"--profile {profile} forbids {' and '.join(_flags(FEATURES.profiles[profile].inputs_with('forbidden')))}"
     return f"{profile} profile requires {' and '.join(_flags(FEATURES.profiles[profile].inputs_with('required')))}"
@@ -142,9 +166,12 @@ def cli_selection_error(args: argparse.Namespace) -> str | None:
         return f"{option.flag} requires --profile {' or '.join(option.profiles)}"
     if v.kind == features.FORBIDDEN_INPUT:
         flags = _flags(FEATURES.profiles[args.profile].inputs_with("forbidden"))
-        return f"--profile {args.profile} is silent and forbids {' / '.join(flags)}"
+        silent = " is silent and" if XPAN_BUILD_PROFILES.get(args.profile) else ""  # extras adds sounds
+        return f"--profile {args.profile}{silent} forbids {' / '.join(flags)}"
     if v.kind == features.MISSING_INPUT:
         return f"the following arguments are required for --profile {args.profile}: {', '.join(_flags(v.subjects))}"
+    if v.kind == features.PROFILE_REQUIRES_OPTION:
+        return _requires_option_message(v)
     raise ValueError(f"unexpected selection violation {v.kind}")
 
 
@@ -332,7 +359,7 @@ def check_rom(
     ]
     if violations:
         raise ValueError(_api_message(violations[0]))
-    if profile == "xpan-crop":
+    if profile in XPAN_BUILD_PROFILES:
         from xpan_build import admit_xpan_rom
 
         admitted = admit_xpan_rom(
@@ -344,6 +371,7 @@ def check_rom(
             target_contract=target_contract,
             xpan_contract=xpan_contract,
             xpan_hooks=xpan_hooks,
+            **({} if XPAN_BUILD_PROFILES[profile] else {"crop": False}),
         )
         rom_resolved, provenance = admitted.rom_resolved, admitted.rom_provenance
     else:
@@ -351,9 +379,11 @@ def check_rom(
     summary = {
         "rom_admitted": True,
         "profile": profile,
-        "record_indicator": ri.admit_choice(record_indicator, "start") if profile == "xpan-crop" else None,
-        "record_stop_indicator": ri.admit_choice(record_stop_indicator, "stop") if profile == "xpan-crop" else None,
-        "screenshot": sc.admit_choice(screenshot) if profile == "xpan-crop" else None,
+        "record_indicator": ri.admit_choice(record_indicator, "start") if profile in XPAN_BUILD_PROFILES else None,
+        "record_stop_indicator": (
+            ri.admit_choice(record_stop_indicator, "stop") if profile in XPAN_BUILD_PROFILES else None
+        ),
+        "screenshot": sc.admit_choice(screenshot) if profile in XPAN_BUILD_PROFILES else None,
         "target": provenance["target"],
         "resolved_path": str(rom_resolved),
         "bytes": provenance["bytes"],
@@ -385,7 +415,7 @@ def build_image(
     record_stop_indicator: str | None = None,
     screenshot: str | None = None,
 ) -> dict:
-    """Execute an offline build for either shutter-feedback (default) or xpan-crop."""
+    """Execute an offline build for shutter-feedback (default), xpan-crop or extras (xpan-crop's extras, no crop)."""
     error = api_selection_error(
         profile,
         startup_wav=startup_wav,
@@ -397,7 +427,7 @@ def build_image(
     )
     if error:
         raise ValueError(error)
-    if profile == "xpan-crop":
+    if profile in XPAN_BUILD_PROFILES:
         from xpan_build import build_xpan_image
 
         return build_xpan_image(
@@ -416,6 +446,7 @@ def build_image(
             record_indicator=record_indicator,
             record_stop_indicator=record_stop_indicator,
             screenshot=screenshot,
+            **({} if XPAN_BUILD_PROFILES[profile] else {"crop": False}),
         )
     """Execute the full offline shutter-feedback build into a fresh output directory."""
     env = controlled_environment()

@@ -1,4 +1,4 @@
-"""How R5 Mod Assistant runs: from a checkout, or from the packaged macOS or Windows app.
+"""How R Mod Assistant runs: from a checkout, or from the packaged macOS or Windows app.
 
 The packaged app (packaging/) carries this repository's tracked tree unchanged
 as data and runs these same source files from it, so every ROOT computed from
@@ -20,8 +20,8 @@ from __future__ import annotations
 from pathlib import Path
 import sys
 
-APP_NAME = "R5 Mod Assistant"
-BUNDLE_ID = "io.github.whiteavocad0.r5-mod-assistant"
+APP_NAME = "R Mod Assistant"
+BUNDLE_ID = "io.github.whiteavocad0.r-mod-assistant"
 VERSION = "0.2.0"  # the one version of the packaged app; release tags are app-v<VERSION>
 
 BUILD_FLAG = "--run-build"

@@ -1,11 +1,11 @@
 blank_issues_enabled: false
 contact_links:
   - name: Usage, Card Prep & Recovery Guide
-    url: https://github.com/WhiteAvocad0/canon-r5-mod/blob/main/docs/usage.md
+    url: https://github.com/WhiteAvocad0/r-mod/blob/main/docs/usage.md
     about: Read prerequisites, ROM provenance rules, FAT32/exFAT card preparation, and recovery notes before testing.
   - name: XPan Architecture & View Matrix
-    url: https://github.com/WhiteAvocad0/canon-r5-mod/blob/main/docs/xpan.md
+    url: https://github.com/WhiteAvocad0/r-mod/blob/main/docs/xpan.md
     about: Read --profile xpan-crop architecture, supported vs declined views, and diagnostic contract notes.
   - name: Porting & Read-Only Recon Requirements
-    url: https://github.com/WhiteAvocad0/canon-r5-mod/blob/main/docs/porting.md
+    url: https://github.com/WhiteAvocad0/r-mod/blob/main/docs/porting.md
     about: Target-specific evidence required for other firmware versions or models (R5 C, R5 Mark II, R6 family). Do NOT upload ROM/FIR dumps or private media.

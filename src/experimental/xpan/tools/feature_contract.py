@@ -12,6 +12,40 @@ REPO_ROOT = XPAN_SRC.parents[2]
 
 SCREENSHOT_EXTENSION = "screenshot-hooks.json"  # tools/screenshot.py HOOK_EXTENSION
 
+# The hooks of the shared runtime, by destination: every build needs them, with or
+# without the XPan crop. root_peer_shim (boot page E0100000) checks that the second
+# core took the private root; export_refresh_precopy refreshes the report rows before
+# Canon copies its log. A build without the crop (crop=False) installs these two and
+# its opt-in extensions only. Each record is cross-checked against
+# feature-contract.json, which stays the owner of the window bytes.
+RUNTIME_HOOKS = (
+    ("root_peer_shim", 0xE0100C54, 8),
+    ("export_refresh_precopy", 0xE02A73E6, 10),
+)
+RUNTIME_DESTINATIONS = tuple(name for name, _va, _length in RUNTIME_HOOKS)
+
+
+def runtime_hooks(hooks: list[dict]) -> list[dict]:
+    """The runtime hooks of a base hook list, in its order; fails closed on any drift."""
+    kept = [h for h in hooks if h["destination"] in RUNTIME_DESTINATIONS]
+    found = sorted((h["destination"], int(h["va"], 16), h["length"]) for h in kept)
+    if found != sorted(RUNTIME_HOOKS):
+        raise ValueError("runtime hook set disagrees with the base hook inventory")
+    return kept
+
+
+def without_crop(hooks: list[dict], optional_extensions: tuple[str, ...] = ()) -> list[dict]:
+    """A complete hook list (base, base extensions, optional extensions) minus every crop hook.
+
+    Keeps the runtime hooks and the hooks whose destination an optional extension
+    owns, in their order. Used for a caller-supplied list (xpan_hooks)."""
+    owned = set(RUNTIME_DESTINATIONS)
+    for name in optional_extensions:
+        owned.update(h["destination_symbol"] for h in json.loads((TOOLS_DIR / name).read_text())["hooks"])
+    kept = [h for h in hooks if h["destination"] in owned]
+    runtime_hooks(kept)
+    return kept
+
 
 def native_limit(header: str, name: str) -> int:
     matches = re.findall(r"^#define " + re.escape(name) + r" ([0-9]+)u$", (XPAN_SRC / header).read_text(), re.M)
@@ -33,12 +67,20 @@ def _repo_key(path: Path) -> str:
 
 
 def load_hooks(
-    contract: dict | None = None, *, optional_extensions: tuple[str, ...] = ()
+    contract: dict | None = None, *, optional_extensions: tuple[str, ...] = (), crop: bool = True
 ) -> tuple[dict, list[dict], list[dict]]:
     """Load base hooks + named hook extensions without any whole-ROM digest lock.
 
     optional_extensions are opt-in hook extensions (for example the record
-    indicator); their source_guard_pages join the returned contract's witnesses."""
+    indicator); their source_guard_pages join the returned contract's witnesses.
+
+    crop=False is a build without the XPan crop: of the base hooks only the runtime
+    hooks (RUNTIME_HOOKS) stay, the base hook_extensions (all crop) are left out, and
+    the base source_guard_pages are all kept, because the optional extensions call
+    Canon code in pages only that list guards. The returned contract then carries
+    "xpan_crop": false and no hook_extensions."""
+    if type(crop) is not bool:
+        raise ValueError("crop must be bool")
     if contract is None:
         contract = json.loads((TOOLS_DIR / "feature-contract.json").read_text())
     if contract.get("schema") != "canon-r5-lab.crop-feature-input.v2":
@@ -57,6 +99,9 @@ def load_hooks(
         not isinstance(n, str) or not n or n in extensions for n in optional_extensions
     ) or len(set(optional_extensions)) != len(optional_extensions):
         raise ValueError("optional hook extension inventory")
+    if not crop:
+        hooks = runtime_hooks(hooks)
+        extensions = []
     extensions = [*extensions, *optional_extensions]
     guard_pages = list(contract["source_guard_pages"])
 
@@ -92,6 +137,8 @@ def load_hooks(
         contract = {**contract, "source_guard_pages": guard_pages}
     if optional_extensions:
         contract = {**contract, "optional_hook_extensions": list(optional_extensions)}
+    if not crop:
+        contract = {**contract, "hook_extensions": [], "xpan_crop": False}
     return contract, hooks, extension_facts
 
 
@@ -103,13 +150,18 @@ def generate(
     hooks_override: list[dict] | None = None,
     rom_base: int = 0xE0000000,
     optional_extensions: tuple[str, ...] = (),
+    crop: bool = True,
 ) -> dict:
     """Validate hook windows on pre-admitted ROM bytes and generate feature headers."""
-    contract, loaded_hooks, extension_facts = load_hooks(optional_extensions=optional_extensions)
+    contract, loaded_hooks, extension_facts = load_hooks(optional_extensions=optional_extensions, crop=crop)
     hooks = list(hooks_override) if hooks_override is not None else loaded_hooks
     if actual_rom_sha256 is None:
         actual_rom_sha256 = hashlib.sha256(rom).hexdigest()
 
+    if not crop:
+        runtime_hooks(hooks)
+        if not optional_extensions or len(hooks) == len(RUNTIME_HOOKS):
+            raise ValueError("a build without the XPan crop needs an optional hook extension")
     pages = sorted({int(h["va"], 16) & ~4095 for h in hooks})
     witnesses = sorted({int(v, 16) for v in contract["source_guard_pages"]})
     if any(v & 4095 or not rom_base <= v < rom_base + 0x04000000 for v in witnesses):

@@ -2,6 +2,7 @@
 .cpu cortex-a9
 .thumb
 .section .resident_text,"ax",%progbits
+#if !defined(R5_XPAN_CROP_OFF) || !R5_XPAN_CROP_OFF
 .thumb_func
 .global menu_heap_shim
 menu_heap_shim:
@@ -36,6 +37,7 @@ menu_resource_shim:
  ldr lr,=0xe01005dd
  ldr pc,=0xe01005e1
 .ltorg
+#endif
 .thumb_func
 .global root_peer_shim
 root_peer_shim:
@@ -53,6 +55,7 @@ root_peer_shim:
  ldr lr,=0xe0100c5d
  ldr pc,=0xe0100c5d
 .ltorg
+#if !defined(R5_XPAN_CROP_OFF) || !R5_XPAN_CROP_OFF
 .section .resident_rodata,"a",%progbits
 .balign 4
 .global menu_vector
@@ -60,3 +63,4 @@ root_peer_shim:
 menu_vector:
 .incbin "menu-vector.bin"
 menu_vector_end:
+#endif

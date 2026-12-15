@@ -6,7 +6,7 @@ On the reference original EOS R5 running firmware `2.2.1`, the unchanged private
 
 > Amazing, i just tested, it play startup sounds, play shutter release mambo sound, and shoots normally
 
-The card kept its existing full-capacity MBR/exFAT partition. No formatting, repartitioning, capacity reduction or new camera firmware/NVRAM write was needed. This resolves the suspected SDHC-only limit for this camera, firmware, card and payload. It does not certify every SDXC card or shooting mode. See [resolved issue #2](https://github.com/WhiteAvocad0/canon-r5-mod/issues/2).
+The card kept its existing full-capacity MBR/exFAT partition. No formatting, repartitioning, capacity reduction or new camera firmware/NVRAM write was needed. This resolves the suspected SDHC-only limit for this camera, firmware, card and payload. It does not certify every SDXC card or shooting mode. See [resolved issue #2](https://github.com/WhiteAvocad0/r-mod/issues/2).
 
 ## 1. Earlier Limitations and Their Resolution
 
@@ -38,7 +38,7 @@ Markers were applied to both boot copies and both checksums were regenerated. MB
 
 ## 3. Preparation Route That Passed the First Trial
 
-The command-line builder is **offline only** and never writes cards, and there is no boot-activation tool. R5 Mod Assistant's opt-in [Prepare card](gui.md#step-7-prepare-the-boot-card) step (macOS, prototype; verified on 18 November 2026 on the owner's Mac (macOS 27.3) with a camera-formatted 128 GB exFAT card, which the camera then booted; FAT32 cards, Windows and Linux are untested) re-implements steps 2, 5 and 6 below for camera-formatted cards: the same four sectors in the same order, the same checksum, a backup of the MBR and all 24 boot-region sectors, full read-back, an unchanged-MBR check and `diskutil verifyVolume`. The host tests reproduce this trial's recorded before/after boot-region hashes and checksums from its recorded geometry. The following describes the reviewed private preparation; it is not a command to run an arbitrary legacy utility.
+The command-line builder is **offline only** and never writes cards, and there is no boot-activation tool. R Mod Assistant's opt-in [Get your card ready](gui.md#step-6-get-your-card-ready) step (macOS, prototype; verified on 18 November 2026 on the owner's Mac (macOS 27.3) with a camera-formatted 128 GB exFAT card, which the camera then booted; FAT32 cards, Windows and Linux are untested) re-implements steps 2, 5 and 6 below for camera-formatted cards: the same four sectors in the same order, the same checksum, a backup of the MBR and all 24 boot-region sectors, full read-back, an unchanged-MBR check and `diskutil verifyVolume`. The host tests reproduce this trial's recorded before/after boot-region hashes and checksums from its recorded geometry. The following describes the reviewed private preparation; it is not a command to run an arbitrary legacy utility.
 
 1. Back up your files and freshly identify the physical card, partition geometry and actual exFAT filesystem. Do not identify a card solely by a cached disk number. macOS may label MBR type `0x07` as `Windows_NTFS` even when the filesystem is exFAT.
 2. Preserve the MBR and all 24 main/backup boot-region sectors before mutation. The reference user had already backed up files and requested no duplicate file backup.

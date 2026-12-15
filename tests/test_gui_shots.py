@@ -141,7 +141,7 @@ class WindowTests(Folders):
         self.assertEqual(self.shown(), ([w.CAMERA], []))
         self.assertEqual(app.wizard.current, w.CAMERA)
         row = app.tool_rows[shots.SCREENSHOTS]["parts"]  # the sidebar's Tools row (hidden windows get no clicks)
-        self.assertEqual(row[3].cget("text"), shots.TITLE)
+        self.assertEqual(row[3].cget("text"), "Get your screenshots")
         self.assertTrue(all(part.bind("<Button-1>") for part in row))
         self.assertNotIn(shots.SCREENSHOTS, app.side_rows)
         app._open_utility(shots.SCREENSHOTS)

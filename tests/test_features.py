@@ -26,8 +26,13 @@ from test_xpan_contracts import make_synthetic_xpan_contract_and_rom
 RAW = json.loads(features.FEATURES_PATH.read_text())
 
 
+NO_EXTRA = ("--profile extras needs at least one of --record-indicator, --record-stop-indicator, --screenshot "
+            "set to a value other than off")
+
+
 def legacy_parser():
-    """Frozen copy of the pre-manifest build.py argument parser (main at commit 0754c4a)."""
+    """Hand-written reference parser: the pre-manifest build.py parser (main at commit 0754c4a) plus the
+    extras profile (xpan-crop's options without the XPan crop)."""
     ap = argparse.ArgumentParser(
         description=(
             "Offline builder for Canon EOS R5 (firmware 2.2.1) shutter-feedback sound mod (default) "
@@ -36,11 +41,12 @@ def legacy_parser():
     )
     ap.add_argument(
         "--profile",
-        choices=("shutter-feedback", "xpan-crop"),
+        choices=("shutter-feedback", "xpan-crop", "extras"),
         default="shutter-feedback",
         help=(
-            "Build profile: shutter-feedback (default, requires two WAVs) or xpan-crop "
-            "(no WAVs; silent unless --record-indicator or --record-stop-indicator)"
+            "Build profile: shutter-feedback (default, requires two WAVs), xpan-crop "
+            "(no WAVs; silent unless --record-indicator or --record-stop-indicator) or extras "
+            "(no WAVs, no XPan crop; needs at least one of --record-indicator, --record-stop-indicator, --screenshot)"
         ),
     )
     ap.add_argument("--rom", type=Path, required=True, help="Path to user's 64 MiB Canon EOS R5 2.2.1 ROM dump")
@@ -53,7 +59,7 @@ def legacy_parser():
         choices=("off", "ding", "chirp2", "2k150loud"),
         default=None,
         help=(
-            "xpan-crop only: opt-in movie record indicator cue played on the Movie REC button press "
+            "xpan-crop or extras: opt-in movie record indicator cue played on the Movie REC button press "
             "(default off; 'ding' is the cue tested on a private lab build)"
         ),
     )
@@ -62,7 +68,7 @@ def legacy_parser():
         choices=("off", "dong"),
         default=None,
         help=(
-            "xpan-crop only: opt-in movie record stop cue played once when a take ends "
+            "xpan-crop or extras: opt-in movie record stop cue played once when a take ends "
             "(default off; independent of --record-indicator; 'dong' is the cue tested on a private lab build)"
         ),
     )
@@ -71,7 +77,7 @@ def legacy_parser():
         choices=("off", "rate"),
         default=None,
         help=(
-            "xpan-crop only: opt-in one-press screenshot on the RATE button "
+            "xpan-crop or extras: opt-in one-press screenshot on the RATE button "
             "(default off; 'rate' saves an in-camera JPEG of the playback screen)"
         ),
     )
@@ -79,7 +85,8 @@ def legacy_parser():
 
 
 def legacy_cli(argv):
-    """Frozen copy of the pre-manifest build.py main() argument handling (main at commit 0754c4a).
+    """Hand-written reference for build.py main()'s argument handling: the pre-manifest rules (main at
+    commit 0754c4a) plus the extras profile.
 
     Returns ("exit", code, stderr) or ("build", kwargs)."""
     ap = legacy_parser()
@@ -90,13 +97,18 @@ def legacy_cli(argv):
             if args.profile == "xpan-crop":
                 if args.startup_wav is not None or args.shutter_wav is not None:
                     ap.error("--profile xpan-crop is silent and forbids --startup-wav / --shutter-wav")
+            elif args.profile == "extras":
+                if args.startup_wav is not None or args.shutter_wav is not None:
+                    ap.error("--profile extras forbids --startup-wav / --shutter-wav")
+                if all(v in (None, "off") for v in (args.record_indicator, args.record_stop_indicator, args.screenshot)):
+                    ap.error(NO_EXTRA)
             else:
                 if args.record_indicator is not None:
-                    ap.error("--record-indicator requires --profile xpan-crop")
+                    ap.error("--record-indicator requires --profile xpan-crop or extras")
                 if args.record_stop_indicator is not None:
-                    ap.error("--record-stop-indicator requires --profile xpan-crop")
+                    ap.error("--record-stop-indicator requires --profile xpan-crop or extras")
                 if args.screenshot is not None:
-                    ap.error("--screenshot requires --profile xpan-crop")
+                    ap.error("--screenshot requires --profile xpan-crop or extras")
                 missing = [
                     flag
                     for flag, val in (("--startup-wav", args.startup_wav), ("--shutter-wav", args.shutter_wav))
@@ -139,15 +151,18 @@ class PassedValidation(Exception):
 
 
 def legacy_api(profile, startup_wav, shutter_wav, record_indicator, record_stop_indicator):
-    """Frozen copy of the pre-manifest build_image() selection checks (main at commit 0754c4a)."""
-    if profile != "xpan-crop" and record_indicator not in (None, "off"):
-        raise ValueError("--record-indicator requires --profile xpan-crop")
-    if profile != "xpan-crop" and record_stop_indicator not in (None, "off"):
-        raise ValueError("--record-stop-indicator requires --profile xpan-crop")
-    if profile == "xpan-crop":
+    """Hand-written reference for build_image()'s selection checks: the pre-manifest rules (main at
+    commit 0754c4a) plus the extras profile."""
+    if profile not in ("xpan-crop", "extras") and record_indicator not in (None, "off"):
+        raise ValueError("--record-indicator requires --profile xpan-crop or extras")
+    if profile not in ("xpan-crop", "extras") and record_stop_indicator not in (None, "off"):
+        raise ValueError("--record-stop-indicator requires --profile xpan-crop or extras")
+    if profile in ("xpan-crop", "extras"):
         if startup_wav is not None or shutter_wav is not None:
-            raise ValueError("--profile xpan-crop forbids --startup-wav and --shutter-wav")
-        return ("xpan", record_indicator, record_stop_indicator)
+            raise ValueError(f"--profile {profile} forbids --startup-wav and --shutter-wav")
+        if profile == "extras" and all(v in (None, "off") for v in (record_indicator, record_stop_indicator)):
+            raise ValueError(NO_EXTRA)
+        return ("xpan" if profile == "xpan-crop" else "extras", record_indicator, record_stop_indicator)
     if profile != "shutter-feedback":
         raise ValueError(f"Unsupported build profile: {profile!r}")
     if startup_wav is None or shutter_wav is None:
@@ -159,7 +174,8 @@ def manifest_api(profile, startup_wav, shutter_wav, record_indicator, record_sto
     import xpan_build
 
     def fake_xpan(**kwargs):
-        return ("xpan", kwargs["record_indicator"], kwargs["record_stop_indicator"])
+        return ("xpan" if kwargs.get("crop", True) else "extras", kwargs["record_indicator"],
+                kwargs["record_stop_indicator"])
 
     def stop():
         raise PassedValidation
@@ -186,12 +202,12 @@ def outcome(fn, *args):
 class ManifestLoadingTests(unittest.TestCase):
     def test_committed_manifest_loads_and_matches_its_owners(self):
         m = features.load()
-        self.assertEqual(m.profile_ids, ("shutter-feedback", "xpan-crop"))
+        self.assertEqual(m.profile_ids, ("shutter-feedback", "xpan-crop", "extras"))
         self.assertEqual(m.default_profile, "shutter-feedback")
         indicator = m.options["record_indicator"]
         self.assertEqual(indicator.values, ri.CHOICES)
         self.assertEqual(indicator.default, ri.OFF)
-        self.assertEqual(indicator.profiles, ("xpan-crop",))
+        self.assertEqual(indicator.profiles, ("xpan-crop", "extras"))
         self.assertEqual(indicator.choice("ding").status, "private-lab-verified")
         for value in ("chirp2", "2k150loud"):
             self.assertEqual(indicator.choice(value).status, "experimental")
@@ -199,7 +215,7 @@ class ManifestLoadingTests(unittest.TestCase):
         stop = m.options["record_stop_indicator"]
         self.assertEqual(stop.values, ri.STOP_CHOICES)
         self.assertEqual(stop.default, ri.OFF)
-        self.assertEqual(stop.profiles, ("xpan-crop",))
+        self.assertEqual(stop.profiles, ("xpan-crop", "extras"))
         self.assertEqual(stop.choice("dong").status, "private-lab-verified")
         self.assertIsNone(stop.choice("off").status)
         # Preserve the scope of each camera check when describing it in the assistant.
@@ -213,6 +229,19 @@ class ManifestLoadingTests(unittest.TestCase):
         self.assertIn("earlier versions", m.status_levels["private-lab-verified"].text)
         self.assertIn("still needs a camera test", m.public_build_note)
         self.assertEqual(m.profiles["xpan-crop"].inputs_with("forbidden"), ("startup_wav", "shutter_wav"))
+        # The extras profile: xpan-crop's options without the crop, untested on camera, never empty.
+        extras = m.profiles["extras"]
+        self.assertEqual(extras.inputs_with("forbidden"), ("startup_wav", "shutter_wav"))
+        self.assertEqual(extras.status, "hardware-untested")
+        self.assertIn("No camera test", extras.status_detail)
+        self.assertTrue(extras.requires_option)
+        self.assertFalse(m.profiles["xpan-crop"].requires_option)
+        self.assertFalse(m.profiles["shutter-feedback"].requires_option)
+        self.assertEqual(m.options_for("extras"), m.options_for("xpan-crop"))
+        self.assertEqual(m.options["screenshot"].profiles, ("xpan-crop", "extras"))
+        for option in m.options.values():
+            self.assertNotIn("XPan profile only", option.unavailable_reason)
+            self.assertTrue(option.cli_help.startswith("xpan-crop or extras: "))
         self.assertEqual(m.profiles["shutter-feedback"].inputs_with("required"), ("startup_wav", "shutter_wav"))
         for profile in m.profiles.values():
             self.assertIn(profile.status, m.status_levels)
@@ -305,6 +334,45 @@ class ConflictRuleTests(unittest.TestCase):
         self.assertEqual(self.kinds("xpan-crop", False, True), [(features.FORBIDDEN_INPUT, ("shutter_wav",))])
         self.assertEqual(self.kinds("xpan-crop"), [])
 
+    def test_extras_profile_takes_the_same_options_and_needs_one(self):
+        needs = [(features.PROFILE_REQUIRES_OPTION, ("record_indicator", "record_stop_indicator", "screenshot"))]
+        self.assertEqual(self.kinds("extras"), needs)
+        self.assertEqual(self.kinds("extras", indicator="off", stop="off"), needs)  # a default is not a selection
+        self.assertEqual(self.kinds("extras", indicator="ding"), [])
+        self.assertEqual(self.kinds("extras", stop="dong"), [])
+        shots = self.m.selection_violations("extras", inputs={}, options={"screenshot": "rate"})
+        self.assertEqual(shots, [])
+        self.assertEqual(self.kinds("extras", True, False, "ding"), [(features.FORBIDDEN_INPUT, ("startup_wav",))])
+        self.assertEqual(self.kinds("extras", True), [(features.FORBIDDEN_INPUT, ("startup_wav",)), *needs])
+        for oid in self.m.options:
+            self.assertEqual(self.m.option_availability("extras", oid), (True, None))
+        (violation,) = self.m.selection_violations("extras", inputs={}, options={})
+        text = self.m.describe_violation(violation)
+        self.assertIn("extras", text)
+        for oid in violation.subjects:
+            self.assertIn(self.m.options[oid].label, text)
+        # The rule is the profile's, declared in the manifest: xpan-crop alone stays buildable.
+        self.assertEqual(self.kinds("xpan-crop"), [])
+        raw = copy.deepcopy(RAW)
+        raw["profiles"][2]["requires_option"] = "yes"
+        with self.assertRaises(features.FeatureManifestError):
+            features.FeatureManifest(raw)
+        raw = copy.deepcopy(RAW)
+        for option in raw["options"]:
+            option["profiles"] = ["xpan-crop"]
+        with self.assertRaisesRegex(features.FeatureManifestError, "requires an option"):
+            features.FeatureManifest(raw)
+
+    def test_builder_refuses_a_manifest_whose_extras_profile_drifts(self):
+        for edit in (lambda r: r["profiles"][2].pop("requires_option"),
+                     lambda r: r["profiles"][1].__setitem__("requires_option", True),
+                     lambda r: r["options"][2].__setitem__("profiles", ["xpan-crop"]),
+                     lambda r: r["profiles"].pop(2)):
+            raw = copy.deepcopy(RAW)
+            edit(raw)
+            with self.assertRaises((ValueError, features.FeatureManifestError)):
+                build_mod.check_feature_catalog(features.FeatureManifest(raw))
+
     def test_violation_order_and_unknown_profile(self):
         self.assertEqual(
             self.kinds("shutter-feedback", indicator="off"),
@@ -322,7 +390,7 @@ class ValidationEquivalenceTests(unittest.TestCase):
     """The manifest-driven builder accepts and refuses exactly what the pre-manifest builder did."""
 
     def test_cli_matrix_matches_the_legacy_cli(self):
-        profiles = [None, "shutter-feedback", "xpan-crop", "bogus"]
+        profiles = [None, "shutter-feedback", "xpan-crop", "extras", "bogus"]
         wavs = [None, "a.wav"]
         indicators = [None, "off", "ding", "chirp2", "2k150loud", "loud"]
         stops = [None, "off", "dong", "ding"]
@@ -348,17 +416,18 @@ class ValidationEquivalenceTests(unittest.TestCase):
                 self.assertEqual(manifest_cli(argv), expected)
                 seen[expected[0]] += 1
         # Accepted: shutter-feedback with both WAVs (implicit or explicit profile, no screenshot),
-        # and xpan-crop without WAVs for each of the five start x three stop x two screenshot
-        # spellings; all else refused.
-        self.assertEqual(seen["build"], 2 + 5 * 3 * 2)
-        self.assertEqual(seen["exit"], 4 * 2 * 2 * 6 * 4 * 3 * 3 * 4 - (2 + 5 * 3 * 2))
+        # xpan-crop without WAVs for each of the five start x three stop x two screenshot
+        # spellings, and extras for the same spellings except the four with every option
+        # absent or off; all else refused.
+        self.assertEqual(seen["build"], 2 + 5 * 3 * 2 + (5 * 3 * 2 - 2 * 2 * 1))
+        self.assertEqual(seen["exit"], 5 * 2 * 2 * 6 * 4 * 3 * 3 * 4 - seen["build"])
 
     def test_help_text_is_unchanged(self):
         self.assertEqual(build_mod.build_parser().format_help(), legacy_parser().format_help())
 
     def test_api_matrix_matches_the_legacy_build_image(self):
         for profile, startup, shutter, indicator, stop in itertools.product(
-            ["shutter-feedback", "xpan-crop", "bogus", None],
+            ["shutter-feedback", "xpan-crop", "extras", "bogus", None],
             [None, Path("a.wav")],
             [None, Path("b.wav")],
             [None, "off", "ding", "loud"],

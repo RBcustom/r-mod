@@ -1,6 +1,9 @@
 #include "feature_pages.h"
 #include "code_patch.h"
 #include "root_plan.h"
+#if defined(R5_XPAN_CROP_OFF) && R5_XPAN_CROP_OFF
+#include "export_refresh.h"
+#else
 #include "menu_native.h"
 #include "gui_crop.h"
 #include "rect_crop.h"
@@ -13,6 +16,7 @@
 #include "review_crop.h"
 #include "xpan_authority.h"
 #include "xpan_review_gate.h"
+#endif
 #if defined(R5_RECORD_INDICATOR) && R5_RECORD_INDICATOR
 #include "rec_state.h"
 #endif

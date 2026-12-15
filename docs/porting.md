@@ -6,6 +6,9 @@ This project currently supports **original Canon EOS R5 firmware `2.2.1` only**.
 > **Read-Only Recon First — Never Cross-Flash**
 > Never invite users to test or cross-flash an EOS R5 `2.2.1` binary onto another camera model or firmware version, and never port addresses by guessing offsets from another ROM.
 
+> [!NOTE]
+> **Volunteer reports.** Owners of other cameras can choose their camera in R Mod Assistant's [test mode](gui.md#testing-on-another-camera), agree to test, and send a short report (no ROM, no ROM hash, no personal details) to the maintainer's report service ([`services/reports`](../services/reports/README.md)). Those reports show which cameras are waiting; they are not port evidence by themselves.
+
 ---
 
 ## 1. Required Target-Specific Evidence for a New Port

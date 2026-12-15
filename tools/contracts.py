@@ -375,8 +375,16 @@ def admit_xpan_rom_with_provenance(
     record_indicator: bool = False,
     screenshot: bool = False,
     guard_pages: list[int] | None = None,
+    crop: bool = True,
 ) -> tuple[bytes, dict]:
-    """Admit an R5 2.2.1 ROM for experimental XPan build using base + XPan immutable fingerprints."""
+    """Admit an R5 2.2.1 ROM for experimental XPan build using base + XPan immutable fingerprints.
+
+    crop=False admits a build without the XPan crop (--profile extras): the framing
+    table and the menu vector resource, which only the crop reads, are not verified.
+    The boot tables and every extra code page stay verified, because the private root
+    and the opt-in extras rely on them."""
+    if type(crop) is not bool:
+        raise ValueError("crop must be bool")
     validate_xpan_target_contract_consistency(
         manifest, contract, xpan_contract, hooks=hooks, record_indicator=record_indicator, screenshot=screenshot,
         guard_pages=guard_pages,
@@ -384,8 +392,7 @@ def admit_xpan_rom_with_provenance(
     startup, provenance = admit_rom_with_provenance(data, manifest=manifest, contract=contract)
     rom_base = manifest["rom_base"]
     extra_entries = [
-        xpan_contract["framing_table"],
-        xpan_contract["menu_vector_resource"],
+        *((xpan_contract["framing_table"], xpan_contract["menu_vector_resource"]) if crop else ()),
         *xpan_contract["boot_tables"],
         *xpan_contract["extra_code_fingerprints"],
         *(xpan_contract["record_indicator_code_fingerprints"] if record_indicator else ()),
@@ -401,6 +408,8 @@ def admit_xpan_rom_with_provenance(
                 raise ValueError(f"XPan hook original bytes mismatch at {hex(va)}")
     provenance["verified_xpan_regions"] = len(extra_verified)
     provenance["xpan_fingerprints"] = extra_verified
+    if not crop:  # absent with the crop: the default provenance is unchanged
+        provenance["xpan_crop"] = False
     return startup, provenance
 
 

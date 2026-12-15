@@ -1,6 +1,6 @@
-# PyInstaller spec for R5 Mod Assistant: onedir and windowed, unsigned (on macOS only
-# an ad-hoc signature). macOS gets "R5 Mod Assistant.app", Windows the folder
-# "R5 Mod Assistant" with "R5 Mod Assistant.exe". Run it through packaging/build_app.py,
+# PyInstaller spec for R Mod Assistant: onedir and windowed, unsigned (on macOS only
+# an ad-hoc signature). macOS gets "R Mod Assistant.app", Windows the folder
+# "R Mod Assistant" with "R Mod Assistant.exe". Run it through packaging/build_app.py,
 # which stages the tracked tree, adds the pinned toolchain and re-signs the macOS app.
 import os
 from pathlib import Path
@@ -70,9 +70,9 @@ if sys.platform == "darwin":
             "LSApplicationCategoryType": "public.app-category.photography",
             "NSHighResolutionCapable": True,
             "NSDownloadsFolderUsageDescription": (
-                "R5 Mod Assistant reads the ROM dump, WAV files or compiler you select in Downloads."),
+                "R Mod Assistant reads the ROM dump, WAV files or compiler you select in Downloads."),
             "NSRemovableVolumesUsageDescription": (
-                "R5 Mod Assistant reads and writes only the SD card you choose."),
+                "R Mod Assistant reads and writes only the SD card you choose."),
             "R5SourceCommit": COMMIT,
         },
     )

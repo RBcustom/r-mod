@@ -219,6 +219,7 @@ CODE void root_report(unsigned sequence,const volatile struct boot_mmu_snapshot 
 extern volatile uint32_t private_root[ROOT_WORDS];
 #define CODE
 #endif
+#if !defined(R5_XPAN_CROP_OFF) || !R5_XPAN_CROP_OFF
 #include "ifd_memory.h"
 
 CODE int root_ifd_memory_admitted(uint32_t handle,uint32_t bytes)
@@ -235,3 +236,4 @@ CODE int root_ifd_memory_admitted(uint32_t handle,uint32_t bytes)
  if(first>=ROOT_WORDS||!count||count>ROOT_WORDS-first)return 0;
  return ifd_memory_mapping_supported(handle,bytes,private_root+first,count)!=0u;
 }
+#endif

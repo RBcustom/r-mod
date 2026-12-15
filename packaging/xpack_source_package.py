@@ -34,7 +34,7 @@ NAME = f"xpack-{VERSION}-corresponding-source"
 COLUMNS = ["component", "version", "hosts", "file", "url", "sha256", "license", "shipped", "verification"]
 README = """\
 Corresponding source for xPack GNU Arm Embedded GCC {version}
-as bundled, unmodified, in R5 Mod Assistant (macOS arm64, macOS x86_64, Windows x64).
+as bundled, unmodified, in R Mod Assistant (macOS arm64, macOS x86_64, Windows x64).
 
 sources/ holds every source archive listed in MANIFEST.tsv with a file name, byte for byte as
 downloaded from the listed upstream URL; SHA256SUMS lists their digests. The xPack build
@@ -47,7 +47,7 @@ revisions that Arm's source package contains (see MANIFEST.tsv):
   arm-gnu-toolchain-src-snapshot-15.2.rel1.tar.xz
   {arm_url}
   SHA-256 {arm_sha256}
-It is attached to every R5 Mod Assistant release that bundles this toolchain.
+It is attached to every R Mod Assistant release that bundles this toolchain.
 
 Not included: arm-toolchain/bin/DLLs/vcruntime140.dll and vcruntime140_1.dll on Windows are
 Microsoft Visual C++ redistributable binaries under Microsoft's redistribution terms; they

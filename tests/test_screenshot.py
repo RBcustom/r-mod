@@ -309,7 +309,7 @@ class ContractsAndCatalog(unittest.TestCase):
     def test_feature_manifest_option(self):
         build_mod.check_feature_catalog()
         option = features.load().options["screenshot"]
-        self.assertEqual((option.flag, option.values, option.default, option.profiles), ("--screenshot", sc.CHOICES, "off", ("xpan-crop",)))
+        self.assertEqual((option.flag, option.values, option.default, option.profiles), ("--screenshot", sc.CHOICES, "off", ("xpan-crop", "extras")))
         raw = json.loads(features.FEATURES_PATH.read_text())
         index = next(i for i, o in enumerate(raw["options"]) if o["id"] == "screenshot")
         drifted = copy.deepcopy(raw)

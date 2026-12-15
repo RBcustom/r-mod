@@ -1,4 +1,4 @@
-"""Build the R5 Mod Assistant desktop app: a .dmg on macOS, a .zip on Windows.
+"""Build the R Mod Assistant desktop app: a .dmg on macOS, a .zip on Windows.
 
     python packaging/build_app.py [--output DIR] [--self-test] [--no-package] [--toolchain-archive FILE]
 
@@ -10,10 +10,10 @@ time unless --toolchain-archive supplies it locally. Both use the same SHA-256 p
 Outputs:
 
     stage/r5-mod/                     HEAD's tracked files, checked against git's blob ids
-    dist/R5 Mod Assistant.app         macOS: the app; it carries stage/r5-mod byte for byte
-    dist/R5 Mod Assistant/            Windows: the app folder with "R5 Mod Assistant.exe"
-    R5-Mod-Assistant-<version>-macos-<arm64|x86_64>.dmg
-    R5-Mod-Assistant-<version>-windows-x64.zip
+    dist/R Mod Assistant.app         macOS: the app; it carries stage/r5-mod byte for byte
+    dist/R Mod Assistant/            Windows: the app folder with "R Mod Assistant.exe"
+    R-Mod-Assistant-<version>-macos-<arm64|x86_64>.dmg
+    R-Mod-Assistant-<version>-windows-x64.zip
     unzipped/                         Windows: the .zip unpacked again, where --self-test runs
 
 The app is not signed with an Apple Developer ID or a Windows code-signing certificate
@@ -41,8 +41,8 @@ import zipfile
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
-SPEC = HERE / "r5-mod-assistant.spec"
-GUIDE_URL = "https://github.com/WhiteAvocad0/canon-r5-mod/blob/main/docs/gui.md"
+SPEC = HERE / "r-mod-assistant.spec"
+GUIDE_URL = "https://github.com/WhiteAvocad0/r-mod/blob/main/docs/gui.md"
 WINDOWS_ARCH = {"AMD64": "x64", "ARM64": "arm64"}
 TOOLCHAIN_VERSION = "15.2.1-1.1"
 TOOLCHAIN_ROOT = f"xpack-arm-none-eabi-gcc-{TOOLCHAIN_VERSION}"
@@ -61,7 +61,7 @@ TOOLCHAIN_NAME = f"xPack GNU Arm Embedded GCC {TOOLCHAIN_VERSION}"
 TOOLCHAIN_SOURCE_NAME = "arm-gnu-toolchain-src-snapshot-15.2.rel1.tar.xz"
 TOOLCHAIN_SOURCE_URL = f"https://developer.arm.com/-/media/Files/downloads/gnu/15.2.rel1/srcrel/{TOOLCHAIN_SOURCE_NAME}"
 TOOLCHAIN_SOURCE_SHA256 = "06f4e5792b566a771c300ac6f46c3422e23e34f4e3a5d44a8cb5594ead6fb82e"
-RELEASES_URL = "https://github.com/WhiteAvocad0/canon-r5-mod/releases"
+RELEASES_URL = "https://github.com/WhiteAvocad0/r-mod/releases"
 # The rest of the corresponding source (xPack's build scripts and patches, host libraries, Python,
 # LLVM and MinGW-w64 runtimes), built by packaging/xpack_source_package.py from
 # packaging/xpack-source-inputs.tsv and published once on its own release tag.
@@ -70,7 +70,7 @@ TOOLCHAIN_COMPANION_URL = f"{RELEASES_URL}/download/toolchain-src-xpack-{TOOLCHA
 TOOLCHAIN_COMPANION_SHA256 = "1c1183fe067b958296aed1aa12365e10721bc64e6bb201adead7863afc91e488"
 TOOLCHAIN_NOTICES = "distro-info/R5-notices"  # the only files the app adds to the vendor tree
 TOOLCHAIN_NOTICE = """\
-GNU Arm toolchain in R5 Mod Assistant
+GNU Arm toolchain in R Mod Assistant
 
 Bundled: {name} for {host}, unmodified.
 Archive: {archive}
@@ -79,7 +79,7 @@ Origin:  {origin}
 
 Every file of that official archive is included byte for byte; the packager checks
 this after building the app. Only the folder name (arm-toolchain) differs, and
-R5 Mod Assistant adds only the notices in {notices}. xPack builds this
+R Mod Assistant adds only the notices in {notices}. xPack builds this
 distribution from Arm GNU Toolchain 15.2.Rel1 sources (GCC 15.2.1, Newlib 4.5.0)
 and its Binutils 2.45 and GDB 16.3 branches for that release.
 
@@ -92,11 +92,11 @@ Licences
 - Newlib and newlib-nano (libc_nano, libm_nano, libg_nano): distro-info/licenses/newlib-4.5.0.
 - Each component keeps its own licence. Licence folders shipped in the archive
   (distro-info/licenses): {components}.
-- Additional notices added by R5 Mod Assistant ({notices}): {extra}.
+- Additional notices added by R Mod Assistant ({notices}): {extra}.
 
 Source code
 - {source_name}
-  Arm's source package for 15.2.Rel1, attached to each R5 Mod Assistant release
+  Arm's source package for 15.2.Rel1, attached to each R Mod Assistant release
   that bundles this toolchain, SHA-256 {source_sha256}.
   Also at {source_url}
 - {companion}
@@ -120,30 +120,30 @@ is attached to this version's release ({releases}); the second is also at
 """
 README = {
     "macos": """\
-R5 Mod Assistant {version} for macOS ({arch}), prototype
+R Mod Assistant {version} for macOS ({arch}), prototype
 
-Drag "R5 Mod Assistant" onto Applications, then open it from there.
+Drag "R Mod Assistant" onto Applications, then open it from there.
 
 This app is not signed with an Apple Developer ID and not notarized, so the first time
 macOS says it can't verify the app. To open it anyway:
   - macOS 15 or later: try to open it once and click Done, then go to System Settings >
-    Privacy & Security and click "Open Anyway" next to the message about R5 Mod Assistant.
+    Privacy & Security and click "Open Anyway" next to the message about R Mod Assistant.
   - macOS 14 or earlier: Control-click (or right-click) the app, choose Open, then Open.
 
 """,
     "windows": """\
-R5 Mod Assistant {version} for Windows ({arch}), prototype
+R Mod Assistant {version} for Windows ({arch}), prototype
 
 Extract the whole zip (right-click > Extract All...), for example into your Documents
-folder, then open "R5 Mod Assistant.exe" in the "R5 Mod Assistant" folder. Keep the
+folder, then open "R Mod Assistant.exe" in the "R Mod Assistant" folder. Keep the
 _internal folder next to it; the app needs everything in that folder.
 
 This app is not signed with a code-signing certificate, so Microsoft Defender SmartScreen
 may say "Windows protected your PC". To open it anyway, click "More info", then "Run anyway".
 
-Preparing a card's boot markers (step 7) and the Canon Basic card preparation are offered
-on macOS only. On Windows, prepare the card on a Mac first, then use step 8 (copy
-autoexec.bin) on that card here.
+Getting a card ready (step 6) and the Canon Basic card preparation are offered on
+macOS only. On Windows, get the card ready on a Mac first, choose "My card is already
+ready" in step 6, then put the mod on that card here.
 
 """,
 }
@@ -362,7 +362,7 @@ def write_extras(folder: Path, target: Target, facts: dict[str, str], commit: st
         if file.name == "COPYING.txt":
             shutil.copyfile(file.locate(), licenses / "PyInstaller COPYING.txt")
             break
-    shutil.copyfile(stage / "LICENSE", licenses / "R5 Mod Assistant LICENSE.txt")
+    shutil.copyfile(stage / "LICENSE", licenses / "R Mod Assistant LICENSE.txt")
     shutil.copyfile(stage / "THIRD_PARTY_NOTICES.md", licenses / "THIRD_PARTY_NOTICES.md")
     # The toolchain's licences and notices also stay inside the app, which may be copied on its own.
     toolchain = licenses / "GNU Arm toolchain"

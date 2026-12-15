@@ -145,7 +145,7 @@ def summarize(output_dir: Path) -> BuildSummary:
         "record_indicator": indicator.get("cue", "off"),
         "record_stop_indicator": indicator.get("stop_cue", "off"),
         "screenshot": (record.get("screenshot") or {}).get("trigger", "off"),
-    } if profile == "xpan-crop" else {}
+    } if profile in ("xpan-crop", "extras") else {}  # the builds that take the extras
     wavs = {}
     for key in ("startup_wav", "shutter_wav"):
         facts = record["caller_input_hashes"].get(key)
@@ -183,7 +183,7 @@ def contents_text(s: BuildSummary, manifest: features.FeatureManifest, now: date
     lines = [
         "WHAT'S IN THIS BUILD",
         "====================",
-        f"Made by R5 Mod Assistant (prototype) on {now:%Y-%m-%d %H:%M}.",
+        f"Made by R Mod Assistant (prototype) on {now:%Y-%m-%d %H:%M}.",
         f"Camera: {manifest.target} only.",
         "",
         "IMPORTANT: " + manifest.public_build_note,

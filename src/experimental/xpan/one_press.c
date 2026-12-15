@@ -4,7 +4,7 @@
 #include "combo_observe.h"
 #include "hw_jpeg_inject.h"
 #include "observer.h"
-#ifndef COMBO_OBSERVE_HOST
+#if !defined(COMBO_OBSERVE_HOST) && (!defined(R5_XPAN_CROP_OFF) || !R5_XPAN_CROP_OFF)
 #include "playback_box.h"
 #include "playback_native.h"
 #endif
@@ -69,10 +69,16 @@ CODE static uint32_t op_timer(void)
  * XPan tuple (playback_box.c) is YES; no admitted tuple is UNKNOWN. Read only. */
 CODE static uint32_t op_view_xpan(void)
 {
+#if defined(R5_XPAN_CROP_OFF) && R5_XPAN_CROP_OFF
+    /* No XPan crop: the playback hooks that fill that cache are not installed, so no
+     * tuple is admitted. Canon's Resize check and the dry run decide (one_press.h). */
+    return OP_XPAN_UNKNOWN;
+#else
     struct playback_tag_snapshot s;
     if (!playback_native_cache_snapshot(&s))
         return OP_XPAN_UNKNOWN;
     return playback_box_kind(&s.facts) == PB_BOX_UNKNOWN ? OP_XPAN_NO : OP_XPAN_YES;
+#endif
 }
 const struct one_press_api one_press_api DATA = {
     op_read, op_timer, (int32_t (*)(uint32_t, uint32_t *))OP_FM_RESIZE_INFO,

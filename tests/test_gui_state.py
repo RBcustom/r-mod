@@ -1,4 +1,4 @@
-"""R5 Mod Assistant state, checks and runner logic, without a display or Tkinter."""
+"""R Mod Assistant state, checks and runner logic, without a display or Tkinter."""
 from datetime import datetime
 import io
 import contextlib
@@ -59,6 +59,11 @@ class StateTests(unittest.TestCase):
                 self.assertTrue(value != indicator.default or stop_value != stop.default)
                 continue
             ready(s, self.tmp)
+            if manifest.profiles[profile].requires_option and value == indicator.default \
+                    and stop_value == stop.default:
+                # The extras build needs at least one extra; the GUI says so instead of building.
+                self.assertTrue(any("needs at least one" in b for b in s.blockers()), s.blockers())
+                continue
             self.assertEqual(s.blockers(), [])
             argv = s.build_argv()
             args = build_mod.build_parser().parse_args(argv)
@@ -72,8 +77,8 @@ class StateTests(unittest.TestCase):
             if dict(manifest.profiles[profile].inputs)["startup_wav"] == "forbidden":
                 self.assertIsNone(args.startup_wav)
             combos += 1
-        # shutter-feedback (both off only) + xpan-crop x 4 start x 2 stop cues
-        self.assertEqual(combos, 1 + len(indicator.values) * len(stop.values))
+        # shutter-feedback (both off only) + xpan-crop x 4 start x 2 stop cues + extras without "both off"
+        self.assertEqual(combos, 1 + 2 * len(indicator.values) * len(stop.values) - 1)
 
     def test_incompatible_option_is_disabled_with_a_reason_and_reset_on_profile_change(self):
         s = state.AssistantState()

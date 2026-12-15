@@ -29,7 +29,7 @@
       "cli_help": "Path to 48 kHz mono 16-bit PCM WAVE shutter clip"
     }
   },
-  "profile_cli_help": "Build profile: shutter-feedback (default, requires two WAVs) or xpan-crop (no WAVs; silent unless --record-indicator or --record-stop-indicator)",
+  "profile_cli_help": "Build profile: shutter-feedback (default, requires two WAVs), xpan-crop (no WAVs; silent unless --record-indicator or --record-stop-indicator) or extras (no WAVs, no XPan crop; needs at least one of --record-indicator, --record-stop-indicator, --screenshot)",
   "profile_exclusivity": "Choose either XPan or custom startup and shutter sounds.",
   "profiles": [
     {
@@ -53,6 +53,18 @@
         "startup_wav": "forbidden",
         "shutter_wav": "forbidden"
       }
+    },
+    {
+      "id": "extras",
+      "label": "Screenshot and recording sounds (no XPan)",
+      "description": "Adds the extras you pick (the one-press screenshot, a sound when recording starts, a sound when it stops) without the XPan crop. Canon's 16:9 option stays as it is. Pick at least one extra.",
+      "status": "hardware-untested",
+      "status_detail": "The extras were camera-tested only together with XPan. No camera test has covered a build without it.",
+      "requires_option": true,
+      "inputs": {
+        "startup_wav": "forbidden",
+        "shutter_wav": "forbidden"
+      }
     }
   ],
   "options": [
@@ -61,10 +73,10 @@
       "flag": "--record-indicator",
       "label": "Movie record indicator",
       "description": "Plays a short generated start cue when you press the movie REC button. Independent of the stop cue. No audio files are needed.",
-      "profiles": ["xpan-crop"],
-      "unavailable_reason": "The record indicator is part of the XPan profile only (it needs xpan-crop).",
+      "profiles": ["xpan-crop", "extras"],
+      "unavailable_reason": "The record indicator cannot be combined with custom startup and shutter sounds (use xpan-crop or extras).",
       "default": "off",
-      "cli_help": "xpan-crop only: opt-in movie record indicator cue played on the Movie REC button press (default off; 'ding' is the cue tested on a private lab build)",
+      "cli_help": "xpan-crop or extras: opt-in movie record indicator cue played on the Movie REC button press (default off; 'ding' is the cue tested on a private lab build)",
       "choices": [
         {
           "value": "off",
@@ -96,10 +108,10 @@
       "flag": "--record-stop-indicator",
       "label": "Movie record stop cue",
       "description": "Plays a short generated stop cue once when a movie take ends. Independent of the start cue. No audio files are needed.",
-      "profiles": ["xpan-crop"],
-      "unavailable_reason": "The record stop cue is part of the XPan profile only (it needs xpan-crop).",
+      "profiles": ["xpan-crop", "extras"],
+      "unavailable_reason": "The record stop cue cannot be combined with custom startup and shutter sounds (use xpan-crop or extras).",
       "default": "off",
-      "cli_help": "xpan-crop only: opt-in movie record stop cue played once when a take ends (default off; independent of --record-indicator; 'dong' is the cue tested on a private lab build)",
+      "cli_help": "xpan-crop or extras: opt-in movie record stop cue played once when a take ends (default off; independent of --record-indicator; 'dong' is the cue tested on a private lab build)",
       "choices": [
         {
           "value": "off",
@@ -119,10 +131,10 @@
       "flag": "--screenshot",
       "label": "One-press screenshot (RATE)",
       "description": "Press RATE anywhere (live view, menus, playback) to save a 2400x1600 JPEG of the whole screen, made by the camera's own encoder, next to your photos. In playback the JPEG is made at once. In live view or a menu the screen is saved at once, and its JPEG appears by itself about 2.5-3 s after you next open playback (the camera presses INFO for you). A button or the joystick used before then cancels that; INFO in playback then delivers it. An XPan photo is replaced by the last photo that gave a screenshot this session. A click confirms the capture; two low bips mean it was refused, three that the camera cancelled it. Each RATE also leaves working files (about 11 MB) in DCIM/R5SHOTS.",
-      "profiles": ["xpan-crop"],
-      "unavailable_reason": "The screenshot is part of the XPan profile only (it needs xpan-crop).",
+      "profiles": ["xpan-crop", "extras"],
+      "unavailable_reason": "The screenshot cannot be combined with custom startup and shutter sounds (use xpan-crop or extras).",
       "default": "off",
-      "cli_help": "xpan-crop only: opt-in one-press screenshot on the RATE button (default off; 'rate' saves an in-camera JPEG of the playback screen)",
+      "cli_help": "xpan-crop or extras: opt-in one-press screenshot on the RATE button (default off; 'rate' saves an in-camera JPEG of the playback screen)",
       "choices": [
         {
           "value": "off",

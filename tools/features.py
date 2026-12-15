@@ -2,8 +2,9 @@
 
 The manifest is the single source of truth for build profiles, per-profile input
 policies (WAVs required or forbidden), opt-in options, their dependencies on a
-profile, their choices and their validation status. tools/build.py derives its
-CLI choices and selection rules from it, and the GUI (R5 Mod Assistant) derives its
+profile, profiles that need at least one option, their choices and their
+validation status. tools/build.py derives its
+CLI choices and selection rules from it, and the GUI (R Mod Assistant) derives its
 checklist from it, so the GUI cannot offer a combination the builder refuses.
 
 This module parses and answers questions only. It never reads ROMs, WAVs or
@@ -26,6 +27,7 @@ OPTION_REQUIRES_PROFILE = "option_requires_profile"
 UNKNOWN_PROFILE = "unknown_profile"
 FORBIDDEN_INPUT = "forbidden_input"
 MISSING_INPUT = "missing_input"
+PROFILE_REQUIRES_OPTION = "profile_requires_option"
 
 
 class FeatureManifestError(ValueError):
@@ -86,6 +88,7 @@ class Profile:
     status: str
     status_detail: str
     inputs: tuple[tuple[str, str], ...]  # (input id, policy) in manifest input order
+    requires_option: bool = False  # the profile builds nothing unless one of its options is selected
 
     def inputs_with(self, policy: str) -> tuple[str, ...]:
         return tuple(i for i, p in self.inputs if p == policy)
@@ -161,9 +164,12 @@ class FeatureManifest:
                 raise FeatureManifestError(f"{where}.inputs must give a policy for every manifest input")
             if any(v not in INPUT_POLICIES for v in policies.values()):
                 raise FeatureManifestError(f"{where}.inputs policies must be one of {INPUT_POLICIES}")
+            requires_option = p.get("requires_option", False)
+            if type(requires_option) is not bool:
+                raise FeatureManifestError(f"{where}.requires_option must be true or false")
             self.profiles[pid] = Profile(
                 pid, _str(p, "label", where), _str(p, "description", where), status,
-                _str(p, "status_detail", where), tuple((i, policies[i]) for i in self.inputs),
+                _str(p, "status_detail", where), tuple((i, policies[i]) for i in self.inputs), requires_option,
             )
         self.default_profile = _str(raw, "default_profile", "features")
         if self.default_profile not in self.profiles:
@@ -210,6 +216,9 @@ class FeatureManifest:
                 oid, flag, _str(o, "label", where), _str(o, "description", where), tuple(allowed),
                 _str(o, "unavailable_reason", where), default, _str(o, "cli_help", where), tuple(choices),
             )
+        for profile in self.profiles.values():
+            if profile.requires_option and not self.options_for(profile.id):
+                raise FeatureManifestError(f"profile {profile.id!r} requires an option but none lists it")
 
     def _status_ref(self, status: str, where: str) -> str:
         if status not in self.status_levels:
@@ -242,7 +251,9 @@ class FeatureManifest:
         """Every rule a selection breaks, in a fixed order.
 
         inputs maps input id -> whether the caller supplied it. options maps option
-        id -> the selected value, or None when the caller did not select it. Choice
+        id -> the selected value, or None when the caller did not select it. A
+        profile with requires_option needs one of its options at a value other than
+        its default; an option given at its default does not count. Choice
         values are not checked here: the CLI restricts them with argparse choices
         from this manifest and the option's build owner admits them.
         """
@@ -263,6 +274,10 @@ class FeatureManifest:
         missing = tuple(i for i in profile.inputs_with("required") if not inputs.get(i))
         if missing:
             found.append(Violation(MISSING_INPUT, profile_id, missing))
+        if profile.requires_option:
+            available = self.options_for(profile_id)
+            if not any(options.get(o.id) not in (None, o.default) for o in available):
+                found.append(Violation(PROFILE_REQUIRES_OPTION, profile_id, tuple(o.id for o in available)))
         return found
 
     def describe_violation(self, v: Violation) -> str:
@@ -271,6 +286,9 @@ class FeatureManifest:
             return self.options[v.subjects[0]].unavailable_reason
         if v.kind == UNKNOWN_PROFILE:
             return f"Unknown profile {v.profile!r}."
+        if v.kind == PROFILE_REQUIRES_OPTION:
+            labels = ", ".join(self.options[o].label for o in v.subjects)
+            return f"The {v.profile} profile needs at least one of: {labels}."
         labels = ", ".join(self.inputs[i].label for i in v.subjects)
         if v.kind == FORBIDDEN_INPUT:
             return f"The {v.profile} profile does not use: {labels}."

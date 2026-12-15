@@ -1,6 +1,6 @@
 name: desktop-app
 
-# Builds the unsigned R5 Mod Assistant desktop app with packaging/build_app.py: a .dmg
+# Builds the unsigned R Mod Assistant desktop app with packaging/build_app.py: a .dmg
 # for macOS (Apple Silicon and Intel) and a .zip for Windows (x64). Each job runs the
 # app's --self-test from the built app (on Windows from the unzipped .zip).
 # The package includes the pinned host toolchain. Its compiler smoke test uses a small standalone fixture and requires
@@ -118,7 +118,7 @@ jobs:
         if: needs.toolchain-source.outputs.available == 'true'
         with:
           compression-level: 0
-          name: R5-Mod-Assistant-${{ matrix.os }}-${{ matrix.arch }}
+          name: R-Mod-Assistant-${{ matrix.os }}-${{ matrix.arch }}
           path: |
             build/desktop-app/*.dmg
             build/desktop-app/*.zip
@@ -143,9 +143,9 @@ jobs:
           cd packages
           sha256sum ./*.dmg ./*.zip ./*.tar ./*.tar.xz > SHA256SUMS.txt
           cat > notes.md <<'EOF'
-          Unsigned desktop build of R5 Mod Assistant (prototype, untested). macOS: the `arm64` .dmg for Apple Silicon, `x86_64` for Intel Macs. Windows: the `windows-x64` .zip.
+          Unsigned desktop build of R Mod Assistant (prototype, untested). macOS: the `arm64` .dmg for Apple Silicon, `x86_64` for Intel Macs. Windows: the `windows-x64` .zip.
 
-          The app is not signed. On macOS, click **Open Anyway** in System Settings > Privacy & Security after the first try (macOS 14 and earlier: Control-click > **Open**). On Windows, extract the whole .zip, and if SmartScreen says "Windows protected your PC", click **More info**, then **Run anyway**. See [docs/gui.md](https://github.com/WhiteAvocad0/canon-r5-mod/blob/main/docs/gui.md#download-the-app).
+          The app is not signed. On macOS, click **Open Anyway** in System Settings > Privacy & Security after the first try (macOS 14 and earlier: Control-click > **Open**). On Windows, extract the whole .zip, and if SmartScreen says "Windows protected your PC", click **More info**, then **Run anyway**. See [docs/gui.md](https://github.com/WhiteAvocad0/r-mod/blob/main/docs/gui.md#download-the-app).
 
           **Bundled compiler:** xPack GNU Arm Embedded GCC 15.2.1-1.1 (GCC 15.2.1, Binutils 2.45, Newlib 4.5.0, GDB 16.3), unmodified: every file of xPack's official archive for each host is included byte for byte, and the app adds only licence notices. xPack builds it from Arm GNU Toolchain 15.2.Rel1 sources. Step 5 checks it automatically. GCC, Binutils and GDB are licensed under the GNU GPL version 3 or later, with the GCC Runtime Library Exception for the runtime libraries; each component's licence is in the package's `Licenses/GNU Arm toolchain` folder and inside the app.
 
@@ -154,4 +154,4 @@ jobs:
           Supply your own camera’s ROM dump. Preparing a card's boot markers is offered on macOS only; on Windows, copy `autoexec.bin` to a card prepared on a Mac. Every build the app makes is a public repackaged build and is hardware-untested.
           EOF
           gh release create "$GITHUB_REF_NAME" ./*.dmg ./*.zip ./*.tar ./*.tar.xz SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --prerelease \
-            --verify-tag --title "R5 Mod Assistant ${GITHUB_REF_NAME#app-v} for macOS and Windows (unsigned prerelease)" --notes-file notes.md
+            --verify-tag --title "R Mod Assistant ${GITHUB_REF_NAME#app-v} for macOS and Windows (unsigned prerelease)" --notes-file notes.md

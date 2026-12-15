@@ -3,7 +3,7 @@
 This guide is for EOS R5 owners who are comfortable copying commands into a terminal but are new to camera modding. It explains what each piece is, walks through **building** the mod on your computer and **installing** it on a prepared card, and tells you how to test it and recover.
 
 > [!IMPORTANT]
-> **What this guide does not cover:** two one-time preparation steps. These are dumping your camera's ROM and enabling the camera's **BootDisk** setting. This guide explains what they are and how to check they're done, and the [Prerequisites](usage.md#1-prerequisites) section points to the background. In [R5 Mod Assistant](gui.md), steps 2 and 3 offer guided Canon Basic card preparation (always run by you in the camera on a `<= 32 GB` FAT32 SDHC card, never automatic, and verified by readback; host-tested only). If you haven't done them yet, use R5 Mod Assistant or stop at [Step 2](#step-2-check-the-one-time-prerequisites). Making an SD card **bootable** is a third step: on a Mac, [R5 Mod Assistant](gui.md#step-7-prepare-the-boot-card) can do it for a card you formatted in the camera. That part is a prototype: it worked on the owner's Mac with a 128 GB exFAT card that the camera then booted, and FAT32 cards are untested.
+> **What this guide does not cover:** two one-time preparation steps. These are dumping your camera's ROM and enabling the camera's **BootDisk** setting. This guide explains what they are and how to check they're done, and the [Prerequisites](usage.md#1-prerequisites) section points to the background. In [R Mod Assistant](gui.md), steps 2 and 3 offer guided Canon Basic card preparation (always run by you in the camera on a `<= 32 GB` FAT32 SDHC card, never automatic, and verified by readback; host-tested only). If you haven't done them yet, use R Mod Assistant or stop at [Step 2](#step-2-check-the-one-time-prerequisites). Making an SD card **bootable** is a third step: on a Mac, [R Mod Assistant](gui.md#step-6-get-your-card-ready) can do it for a card you formatted in the camera. That part is a prototype: it worked on the owner's Mac with a 128 GB exFAT card that the camera then booted, and FAT32 cards are untested.
 
 > [!WARNING]
 > This is **experimental** software for one exact camera and firmware. It can hang the camera, show a Canon error such as `ERR70`, or lose card data. The BootDisk setting is a **permanent** change inside the camera, and there is no uninstaller. The public `xpan-crop` + `ding` image `0adff001` passed a short check on the maintainer's camera on 18 November 2026; from the newer source, the `ding` + `dong` image `01956513` passed a short check the same day; other selections from it (such as `ding` alone) have not been checked. Most other features were confirmed on private lab builds, and the public `shutter-feedback` build is **hardware-untested**. You use this at your own risk.
@@ -40,7 +40,7 @@ Three separate things must all be true before the camera runs this mod:
 | --- | --- |
 | Your own ROM dump | You have a file of exactly **67,108,864 bytes** (64 MiB) from *your* camera, often named `gang100.bin`. Keep it private: never upload or share it. |
 | BootDisk enabled in the camera | Whoever enabled it should have confirmed it with a readback. If you're not sure, assume it is **not** enabled. |
-| A bootable SD card | The card's boot sector carries the `EOS_DEVELOP` and `BOOTDISK` markers (FAT32 cards up to 32 GB, or exFAT with the extra checksum described in [sdxc.md](sdxc.md)). On a Mac, format the card in the camera (this erases it, so copy your photos and videos off first), then choose it in R5 Mod Assistant's [Prepare card](gui.md#step-7-prepare-the-boot-card) tab and press **Prepare card**. It backs up the boot sectors automatically, asks once to confirm, writes only the markers, and says "Already prepared" if they're already there. **Undo** puts the backup back. |
+| A bootable SD card | The card's boot sector carries the `EOS_DEVELOP` and `BOOTDISK` markers (FAT32 cards up to 32 GB, or exFAT with the extra checksum described in [sdxc.md](sdxc.md)). On a Mac, format the card in the camera (this erases it, so copy your photos and videos off first), then choose it in R Mod Assistant's [Get your card ready](gui.md#step-6-get-your-card-ready) step and press **Get this card ready**. It backs up the boot sectors automatically, asks once to confirm, writes only the markers, and says "Already prepared" if they're already there. **Undo the last change** puts the backup back. |
 
 If the ROM dump or BootDisk row isn't done, stop here. See [usage.md → Prerequisites](usage.md#1-prerequisites) and the community documentation it refers to. For the card, see [usage.md → Card Preparation](usage.md#5-card-preparation). This project hasn't verified any third-party card-preparation tool, so check any tool's output yourself and keep backups. The command-line builder never writes cards.
 
@@ -63,8 +63,8 @@ If the ROM dump or BootDisk row isn't done, stop here. See [usage.md → Prerequ
    This should print a version containing `15.2.1`.
 3. **Get the source and run the self-tests.** These need no camera and no ROM:
    ```sh
-   git clone https://github.com/WhiteAvocad0/canon-r5-mod.git
-   cd canon-r5-mod
+   git clone https://github.com/WhiteAvocad0/r-mod.git
+   cd r-mod
    python3 -m unittest discover -s tests
    ```
    **Checkpoint:** the last line says `OK`.
@@ -83,7 +83,7 @@ XPan and custom sounds aren't offered together. The XPan profile is silent by de
 ## Step 6: Build
 
 > [!TIP]
-> **Prefer to be guided?** [R5 Mod Assistant](gui.md) (`python3 tools/gui/app.py`, a prototype) walks you through this whole guide one step at a time: camera check, ROM, BootDisk, features, build tools, build, boot card, copy and first test. It checks each step before you move on, remembers your progress, and has an **Update my card** shortcut for later builds. It needs Python with Tkinter and uses the same builder and checks. Its guided Canon Basic ROM-dump and BootDisk steps prepare a `<= 32 GB` FAT32 SDHC card for you to run in the camera and verify the returned files by readback.
+> **Prefer to be guided?** [R Mod Assistant](gui.md) (`python3 tools/gui/app.py`, a prototype) walks you through this whole guide one step at a time: camera check, ROM, BootDisk, features, build tools, build, boot card, copy and first test. It checks each step before you move on, remembers your progress, and has an **Update my card** shortcut for later builds. It needs Python with Tkinter and uses the same builder and checks. Its guided Canon Basic ROM-dump and BootDisk steps prepare a `<= 32 GB` FAT32 SDHC card for you to run in the camera and verify the returned files by readback.
 
 Use your own paths for the ROM and the toolchain `bin` folder. For XPan with the record indicator:
 
@@ -130,7 +130,7 @@ Don't format the card in the camera afterwards: that usually removes the boot ma
 6. With the record indicator: in movie mode, press **REC**. You should hear a short ding as it starts. With the stop cue, stop the take: a lower two-note dong should follow shortly after. Play the clip back.
 7. Wait for the card light to go out before switching off.
 
-Report what you saw, including what didn't work, using the [XPan test report](https://github.com/WhiteAvocad0/canon-r5-mod/issues/new?template=xpan-test-report.yml). Include the `source_manifest_sha256` from `build.json`. **Never upload your ROM, photos or card images.**
+Report what you saw, including what didn't work, using the [XPan test report](https://github.com/WhiteAvocad0/r-mod/issues/new?template=xpan-test-report.yml). Include the `source_manifest_sha256` from `build.json`. **Never upload your ROM, photos or card images.**
 
 ## If something goes wrong
 
@@ -143,7 +143,7 @@ Report what you saw, including what didn't work, using the [XPan test report](ht
 
 **Can I just copy someone else's files to my card?** No. You need BootDisk enabled in your camera, a bootable card, and an `autoexec.bin` built from your own ROM.
 
-**I formatted my card. Do I need to redo everything?** Only the card: the boot markers are usually gone, so the card needs to be made bootable again (on a Mac, with R5 Mod Assistant's Prepare card tab), and then you copy `autoexec.bin` back. BootDisk stays enabled in the camera.
+**I formatted my card. Do I need to redo everything?** Only the card: the boot markers are usually gone, so the card needs to be made bootable again (on a Mac, with R Mod Assistant's Prepare card tab), and then you copy `autoexec.bin` back. BootDisk stays enabled in the camera.
 
 **Which cards work?** The maintainer's camera worked with a 16 GB FAT32 SDHC card and a full-capacity 128 GB exFAT SDXC card. CFexpress can stay in the other slot, but the mod loads from the SD card.
 

@@ -131,6 +131,44 @@ XPAN_ASM_MODULES = (
     ("review_crop_hook.S", "review-crop-hook.o"),
 )
 
+# The shared runtime inside the lists above: the private root, the page patcher and
+# the report export. A build without the XPan crop (crop=False, --profile extras)
+# compiles these and its opt-in extras only; a crop build compiles the full lists.
+RUNTIME_RESIDENT_MODULES = ("root_plan", "root_profile", "root_native")
+RUNTIME_C_MODULES = (
+    "multi_plan", "code_patch", "boot_policy", "feature_pages", "export_refresh", "export_refresh_native",
+)
+# menu_hooks.S holds root_peer_shim; R5_XPAN_CROP_OFF leaves its menu shims and vector out.
+RUNTIME_ASM_SOURCES = ("target_page.S", "root_switch.S", "menu_hooks.S", "export_refresh_hook.S")
+CROP_OFF_DEFINE = "-DR5_XPAN_CROP_OFF=1"
+# Owners of the crop that must not be linked without it, besides REVIEW_FIX_SYMBOLS
+# and the destination of every crop hook (crop_symbols).
+CROP_OWNER_SYMBOLS = (
+    "menu_prepare", "menu_install", "menu_image_table_getter", "menu_report", "menu_vector",
+    "menu_table_build", "heap_native_admit", "root_ifd_memory_admitted",
+    "jpeg_crop_trace_report", "frame_native_report", "frame_disable_report", "playback_report",
+    "playback_native_cache_snapshot", "playback_box_kind", "frame_native_admit", "playback_mask_fit_begin",
+)
+
+
+def crop_symbols() -> tuple[str, ...]:
+    """Every symbol a build without the XPan crop must not link."""
+    _, with_crop, _ = feature_contract.load_hooks()
+    hooks = [h["destination"] for h in with_crop if h["destination"] not in feature_contract.RUNTIME_DESTINATIONS]
+    return tuple(dict.fromkeys((*CROP_OWNER_SYMBOLS, *REVIEW_FIX_SYMBOLS, *hooks)))
+
+
+def _modules(crop: bool) -> tuple[tuple[str, ...], tuple[str, ...], tuple[tuple[str, str], ...]]:
+    """(resident C, C, ASM) base modules of a build, in the crop build's order."""
+    if crop:
+        return XPAN_RESIDENT_MODULES, XPAN_C_MODULES, XPAN_ASM_MODULES
+    return (
+        tuple(n for n in XPAN_RESIDENT_MODULES if n in RUNTIME_RESIDENT_MODULES),
+        tuple(n for n in XPAN_C_MODULES if n in RUNTIME_C_MODULES),
+        tuple(m for m in XPAN_ASM_MODULES if m[0] in RUNTIME_ASM_SOURCES),
+    )
+
+
 XPAN_HEADER_NAMES = (
     "root_plan.h",
     "root_native.h",
@@ -259,6 +297,20 @@ def _optional_extensions(indicator_on: bool, screenshot_on: bool) -> tuple[str, 
     return (*((ri.HOOK_EXTENSION,) if indicator_on else ()), *((sc.HOOK_EXTENSION,) if screenshot_on else ()))
 
 
+NO_EXTRA_MESSAGE = (
+    "a build without the XPan crop needs at least one of --record-indicator, --record-stop-indicator, --screenshot"
+)
+
+
+def _worker_limitation(indicator_on: bool, screenshot_on: bool, crop: bool) -> str:
+    """What the resident worker runs each tick, for the build record."""
+    name = "XPan worker" if crop else "Extras worker (no XPan crop)"
+    steps = [*(["rec_tone_step"] if indicator_on else []), *(["combo_observe_step"] if screenshot_on else [])]
+    if not steps:
+        return "Headless XPan worker runs boot_mmu_tick only; shutter audio disabled"
+    return f"{name} runs {', '.join(steps)} then boot_mmu_tick; shutter audio disabled"
+
+
 class XPanRomAdmission(NamedTuple):
     rom_caller_path: str
     rom_resolved: Path
@@ -266,9 +318,9 @@ class XPanRomAdmission(NamedTuple):
     hooks: list[dict]
     startup: bytes
     rom_provenance: dict
-    row_profile: dict
-    vector_bytes: bytes
-    vector_proof: dict
+    row_profile: dict | None  # None without the XPan crop
+    vector_bytes: bytes | None
+    vector_proof: dict | None
 
 
 def admit_xpan_rom(
@@ -281,24 +333,39 @@ def admit_xpan_rom(
     target_contract: dict = TARGET_CONTRACT,
     xpan_contract: dict = XPAN_TARGET_CONTRACT,
     xpan_hooks: list[dict] | None = None,
+    crop: bool = True,
 ) -> XPanRomAdmission:
     """Strictly admit the selected ROM for an XPan build of this start/stop cue and screenshot choice.
 
     Reads the ROM and the committed hook inventory only and derives the ROM-backed
     framing rows and menu vector in memory; writes nothing. build_xpan_image runs
-    exactly this before it creates its output directory."""
+    exactly this before it creates its output directory.
+
+    crop=False (--profile extras) admits a build without the XPan crop: it needs a
+    cue or the screenshot, keeps only the runtime hooks and the extras' own hooks (of
+    xpan_hooks too), and neither checks nor derives the framing rows, the menu vector
+    or the playback route words."""
+    if type(crop) is not bool:
+        raise ValueError("crop must be bool")
     indicator = ri.admit_choice(indicator, "start")
     stop_indicator = ri.admit_choice(stop_indicator, "stop")
     indicator_on = ri.enabled(indicator, stop_indicator)
     screenshot = sc.admit_choice(screenshot)
     screenshot_on = sc.enabled(screenshot)
     optional_extensions = _optional_extensions(indicator_on, screenshot_on)
+    if not crop and not optional_extensions:
+        raise ValueError(NO_EXTRA_MESSAGE)
     rom_caller_path = str(rom_path)
     rom_resolved = Path(rom_path).resolve(strict=True)
     rom_bytes = read_regular_file(rom_resolved, exact_bytes=manifest["dump_bytes"])
 
-    loaded_contract, loaded_hooks, _ = feature_contract.load_hooks(optional_extensions=optional_extensions)
-    hooks_to_check = loaded_hooks if xpan_hooks is None else xpan_hooks
+    loaded_contract, loaded_hooks, _ = feature_contract.load_hooks(optional_extensions=optional_extensions, crop=crop)
+    if xpan_hooks is None:
+        hooks_to_check = loaded_hooks
+    elif crop:
+        hooks_to_check = xpan_hooks
+    else:
+        hooks_to_check = feature_contract.without_crop(xpan_hooks, optional_extensions)
     if any(h["destination"] == "rec_state_entry" for h in hooks_to_check) != indicator_on:
         raise ValueError(
             f"record indicator hook inventory disagrees with --record-indicator {indicator} "
@@ -320,7 +387,12 @@ def admit_xpan_rom(
         record_indicator=indicator_on,
         screenshot=screenshot_on,
         guard_pages=[int(v, 16) for v in loaded_contract["source_guard_pages"]],
+        **({} if crop else {"crop": False}),
     )
+    if not crop:
+        return XPanRomAdmission(
+            rom_caller_path, rom_resolved, rom_bytes, hooks_to_check, startup, rom_provenance, None, None, None,
+        )
 
     # The JPEG-only XPan Quick Review route rewrites the fit caller's saved r8: its three
     # instructions must sit in a fingerprinted guard page and read exactly as pinned.
@@ -368,19 +440,29 @@ def build_xpan_image(
     record_indicator: str | None = None,
     record_stop_indicator: str | None = None,
     screenshot: str | None = None,
+    crop: bool = True,
 ) -> dict:
     """Execute the offline experimental XPan crop-only build into a fresh directory.
 
     Silent by default. record_indicator selects the opt-in movie record start cue
     and record_stop_indicator the stop cue (issue #14); with both "off" (the
     default) none of their code, hook or pages is linked. screenshot "rate" links the
-    one-press screenshot (tools/screenshot.py); "off" (the default) links none of it."""
+    one-press screenshot (tools/screenshot.py); "off" (the default) links none of it.
+
+    crop=False (--profile extras) builds the same runtime and the selected extras
+    without the XPan crop: no crop module, hook, framing row or menu vector, compiled
+    with R5_XPAN_CROP_OFF. It needs at least one cue or the screenshot. With
+    crop=True nothing about the build differs from before this parameter existed."""
+    if type(crop) is not bool:
+        raise ValueError("crop must be bool")
     indicator = ri.admit_choice(record_indicator, "start")
     stop_indicator = ri.admit_choice(record_stop_indicator, "stop")
     indicator_on = ri.enabled(indicator, stop_indicator)
     screenshot = sc.admit_choice(screenshot)
     screenshot_on = sc.enabled(screenshot)
     optional_extensions = _optional_extensions(indicator_on, screenshot_on)
+    if not crop and not optional_extensions:
+        raise ValueError(NO_EXTRA_MESSAGE)
     indicator_facts = ri.facts(indicator, stop_indicator) if indicator_on else None
     screenshot_facts = sc.facts(screenshot) if screenshot_on else None
     env = controlled_environment()
@@ -399,6 +481,7 @@ def build_xpan_image(
         target_contract=target_contract,
         xpan_contract=xpan_contract,
         xpan_hooks=xpan_hooks,
+        crop=crop,
     )
     actual_rom_sha256 = rom_provenance["sha256"]
 
@@ -408,9 +491,10 @@ def build_xpan_image(
     boot_va = 0xE0100000
     boot_off = boot_va - manifest["rom_base"]
     (out / "target-page.bin").write_bytes(rom_bytes[boot_off : boot_off + 4096])
-    frame_row_profile.write_generated(out / "frame-row", row_profile)
-    (out / "menu-vector.bin").write_bytes(vector_bytes)
-    (out / "menu-vector-source.h").write_text(f"#define MENU_VECTOR_BYTES {len(vector_bytes)}u\n")
+    if crop:
+        frame_row_profile.write_generated(out / "frame-row", row_profile)
+        (out / "menu-vector.bin").write_bytes(vector_bytes)
+        (out / "menu-vector-source.h").write_text(f"#define MENU_VECTOR_BYTES {len(vector_bytes)}u\n")
     feature = feature_contract.generate(
         out,
         rom_bytes,
@@ -418,9 +502,10 @@ def build_xpan_image(
         hooks_override=hooks_to_check,
         rom_base=manifest["rom_base"],
         optional_extensions=optional_extensions,
+        **({} if crop else {"crop": False}),
     )
 
-    profile = "crop-only"
+    profile = "crop-only" if crop else "extras-only"
     configuration = {
         "profile": profile,
         "audio": None,
@@ -432,17 +517,19 @@ def build_xpan_image(
         "boot_mmu_observations": True,
         "secondary_entry_observations": True,
         "private_feature_root": True,
-        "native_crop_large_trial": True,
-        "native_rear_lcd_trial": True,
-        "captured_frame_tags": True,
+        "native_crop_large_trial": crop,
+        "native_rear_lcd_trial": crop,
+        "captured_frame_tags": crop,
         "precopy_report_refresh": True,
-        "xpan_instant_review_fix": True,
+        "xpan_instant_review_fix": crop,
         "feature_contract": feature,
         "menu_vector_proof": vector_proof,
         "record_indicator": indicator_facts,
     }
     if screenshot_on:  # absent when off: the default configuration (and its source digest) is unchanged
         configuration["screenshot"] = screenshot_facts
+    if not crop:  # absent with the crop, for the same reason
+        configuration["xpan_crop"] = False
 
     tracked = _tracked_input_paths()
     fingerprint = lambda: {str(p): hash_regular_file(p) for p in tracked}
@@ -587,7 +674,12 @@ def build_xpan_image(
         linker = linker.replace("@" + key + "@", hex(value))
     (out / "handoff.ld").write_text(linker)
 
-    indicator_defines = [*([ri.DEFINE] if indicator_on else []), *([sc.DEFINE] if screenshot_on else [])]
+    indicator_defines = [
+        *([ri.DEFINE] if indicator_on else []), *([sc.DEFINE] if screenshot_on else []),
+        *([] if crop else [CROP_OFF_DEFINE]),
+    ]
+    resident_modules, c_modules, asm_modules = _modules(crop)
+    row_include = ["-I", out / "frame-row"] if crop else []
     objects: list[Path] = []
     c_sources: list[tuple[Path, str]] = [
         (XPAN_RESIDENT_DIR / "observer.c", "observer.o"),
@@ -595,10 +687,10 @@ def build_xpan_image(
         (XPAN_RESIDENT_DIR / "sound_worker.c", "sound_worker.o"),
         (R5_221_SRC_DIR / "sound_boot.c", "sound_boot.o"),
         (XPAN_RESIDENT_DIR / "boot_mmu.c", "boot_mmu.o"),
-        *((XPAN_SRC_DIR / f"{name}.c", f"{name}.o") for name in XPAN_RESIDENT_MODULES),
+        *((XPAN_SRC_DIR / f"{name}.c", f"{name}.o") for name in resident_modules),
         (out / "sound-worker-bindings.c", "sound-worker-bindings.o"),
-        *((XPAN_SRC_DIR / f"{name}.c", f"{name}.o") for name in XPAN_C_MODULES),
-        (XPAN_ROW_DIR / "frame_row.c", "frame-row.o"),
+        *((XPAN_SRC_DIR / f"{name}.c", f"{name}.o") for name in c_modules),
+        *([(XPAN_ROW_DIR / "frame_row.c", "frame-row.o")] if crop else []),
     ]
     option_modules = [*(ri.C_MODULES if indicator_on else ()), *(sc.C_MODULES if screenshot_on else ())]
     c_sources += [(XPAN_SRC_DIR / f"{name}.c", f"{name}.o") for name in dict.fromkeys(option_modules)]
@@ -613,13 +705,13 @@ def build_xpan_image(
             "-mcpu=cortex-a9", "-mthumb", "-mno-unaligned-access", "-ffreestanding", "-fno-builtin",
             "-fno-unwind-tables", "-fno-asynchronous-unwind-tables", "-fno-stack-protector", "-fno-common",
             "-fstack-usage", "-Wall", "-Wextra", "-Werror", "-DOBSERVER_FIRMWARE",
-            "-I", out, "-I", out / "frame-row", "-I", XPAN_RESIDENT_DIR, "-I", R5_221_SRC_DIR, "-I", XPAN_SRC_DIR,
+            "-I", out, *row_include, "-I", XPAN_RESIDENT_DIR, "-I", R5_221_SRC_DIR, "-I", XPAN_SRC_DIR,
             source_file, "-o", out / object_name,
         )
         objects.append(out / object_name)
 
     for source_name, object_name in (
-        *XPAN_ASM_MODULES, *(ri.ASM_MODULES if indicator_on else ()), *(sc.ASM_MODULES if screenshot_on else ()),
+        *asm_modules, *(ri.ASM_MODULES if indicator_on else ()), *(sc.ASM_MODULES if screenshot_on else ()),
     ):
         run(
             "gcc", "-c", "-x", "assembler-with-cpp", "-DR5_CROP_ONLY=1", *indicator_defines, "-mcpu=cortex-a9",
@@ -704,6 +796,10 @@ def build_xpan_image(
     for forbidden_sym in FORBIDDEN_AUDIO_SYMBOLS:
         if forbidden_sym in symbols:
             raise ValueError(f"forbidden audio symbol retained in xpan-crop build: {forbidden_sym}")
+    if not crop:
+        retained = [n for n in crop_symbols() if n in symbols]
+        if retained:
+            raise ValueError("XPan crop retained in a build without it: " + ", ".join(retained))
     if indicator_on:
         indicator_record = ri.verify_linked(
             data,
@@ -790,7 +886,7 @@ def build_xpan_image(
         "sound_boot_read_hw_context",
         "sound_boot_api",
         "sound_boot_state",
-        *REVIEW_FIX_SYMBOLS,
+        *(REVIEW_FIX_SYMBOLS if crop else ()),
     ):
         if not symbols["_resident_start"] <= symbols[sym] < symbols["_resident_data_end"]:
             raise ValueError(f"{sym} outside resident initialized section")
@@ -843,7 +939,7 @@ def build_xpan_image(
 
     record = {
         "profile": profile,
-        "build_profile": "xpan-crop",
+        "build_profile": "xpan-crop" if crop else "extras",
         "target": target_contract["target"],
         "output_image": str(autoexec_path),
         "caller_input_hashes": caller_input_hashes,
@@ -889,9 +985,7 @@ def build_xpan_image(
                 "Canonical registration can assert on request OOM",
                 "Stock logging/ACK internals have no proven nonblocking bound",
                 "8-byte MechaCounter second word is outside FIRST_U32 prefix",
-                "Headless XPan worker runs boot_mmu_tick only; shutter audio disabled"
-                if not indicator_on
-                else "XPan worker runs rec_tone_step then boot_mmu_tick; shutter audio disabled",
+                _worker_limitation(indicator_on, screenshot_on, crop),
             ],
         },
     }

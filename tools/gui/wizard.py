@@ -1,6 +1,6 @@
 """Widget-free state of the step-by-step setup wizard (issue #16), so it can be tested headless.
 
-The wizard walks a new R5 owner through nine steps, one at a time. Every step has a
+The wizard walks a new R5 owner through seven steps, one at a time. Every step has a
 status (done, needs action, skipped or blocked) worked out from the same objects the
 window uses (AssistantState for ROM, features, toolchain and build; PrepState for the
 boot card) plus the few facts the person confirms here. Progress is kept in a small
@@ -8,8 +8,8 @@ JSON file so the window can be closed and reopened; on resume every stored fact 
 can be re-checked (ROM, WAVs, toolchain, the last build) is checked again before it
 counts.
 
-Returning owners get a short path, "Update my card": Features, Toolchain (only if it
-no longer passes), Build, Copy. It is offered only when the one-time steps (camera,
+Returning owners get a short path, "Update my card": Features, Build (which checks the
+compiler itself) and the card step. It is offered only when the one-time steps (camera,
 ROM, BootDisk) are already done.
 
 Steps 2 (ROM dump) and 3 (BootDisk) guide a Canon Basic SDHC card flow that you run
@@ -29,7 +29,7 @@ TOOLS_DIR = Path(__file__).resolve().parents[1]
 if str(TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(TOOLS_DIR))
 
-from gui import bundle
+from gui import bundle, report
 from gui.i18n import LANGUAGES
 from messages import joined, message, phrase
 
@@ -39,12 +39,15 @@ DONE, NEEDS_ACTION, SKIPPED, BLOCKED = "done", "needs action", "skipped", "block
 STATE_VERSION = 1
 DEFAULT_STATE_FILE = Path.home() / ".r5-build-assistant" / "wizard.json"
 
-CAMERA, ROM, BOOTDISK, FEATURES, TOOLCHAIN, BUILD, BOOTCARD, COPY, TEST = (
-    "camera", "rom", "bootdisk", "features", "toolchain", "build", "bootcard", "copy", "test")
+CAMERA, ROM, BOOTDISK, FEATURES, BUILD, CARD, TEST, REPORT = (
+    "camera", "rom", "bootdisk", "features", "build", "card", "test", "report")
 ONE_TIME = (CAMERA, ROM, BOOTDISK)
+# Steps that used to be separate: the compiler check is part of Build, and the boot markers and
+# the copy are one card step. Saved progress that stopped on one of them reopens on its new home.
+MERGED_STEPS = {"toolchain": BUILD, "bootcard": CARD, "copy": CARD}
 
-TEST_RECOVERY = ("If the camera freezes or shows an error, remove the battery, then the card, "
-                 "and power on without the card.")
+TEST_RECOVERY = ("If the camera freezes or shows an error, take out the battery, then the SD card. "
+                 "Put the battery back and turn the camera on without the card.")
 CAMERA_CARD_CHECKLIST = ("Eject the prepared SD card from the computer. With the camera off, insert only this SD card. "
          "Use a full battery, remove any CFexpress card and disconnect USB and HDMI.",
          "Power on, press Playback, then press SET once.",
@@ -53,18 +56,45 @@ CAMERA_CARD_CHECKLIST = ("Eject the prepared SD card from the computer. With the
          "Switch the camera off and return the SD card to your computer.")
 
 TEST_CHECKLIST = (
-    "Camera off, USB and HDMI unplugged; only the prepared SD card inserted (no CFexpress for the first test).",
-    "Powered on normally; the camera started as usual.",
-    "Took a full-frame photo as a control: it looks normal.",
-    "Tried the features in this build (for XPan: chose XPan in the menu, took landscape and portrait shots, "
-    "checked the review and playback on the LCD and in the viewfinder; with the screenshot: pressed RATE on a "
-    "photo in playback, heard the click and found the new JPEG).",
-    "Waited for the card light to go out before switching off.",
+    "Eject the card from your computer.",
+    "With the camera off, put in only this card. Leave the CFexpress card out and unplug any cables.",
+    "Turn the camera on. It should start as usual.",
+    "Take a normal photo. It should look normal.",
+    "Try your new mods. For XPan, choose XPan in the menu and take a wide and a tall photo. With the "
+    "screenshot button, press RATE on a photo in playback and listen for the click.",
+    "Wait for the card light to go out before you turn the camera off.",
+)
+# The mods are built for and tested on this camera only. Any other camera can still go through the
+# one-time setup steps as a test, after the person reads what that means and agrees (test mode).
+SUPPORTED_MODEL, SUPPORTED_FIRMWARE = "EOS R5", "2.2.1"
+OTHER_MODEL = "Other EOS R camera"
+CAMERA_MODELS = ("EOS R5", "EOS R5 C", "EOS R5 Mark II", "EOS R6", "EOS R6 Mark II", "EOS R6 Mark III", "EOS R3",
+                 "EOS R1", "EOS R7", "EOS R8", "EOS R10", "EOS R50", "EOS R50 V", "EOS R100", "EOS RP", "EOS R",
+                 OTHER_MODEL)
+FIRMWARE_MAX = 20
+# The ROM-copy and BootDisk steps were written for the EOS R5 2.2.1. Until the owner has reviewed them for
+# other cameras (see the review checklist), test mode shows those two steps as "not ready for your camera
+# yet" instead of running them. Set this to True once that review is done.
+OTHER_CAMERA_SETUP_READY = False
+CONSENT_POINTS = (
+    "Nobody has tried this on your camera yet. What happens is unknown.",
+    "The camera may freeze. Take out the battery, then the SD card, to recover.",
+    "A repair by Canon can’t be ruled out.",
+    "R Mod isn’t made or supported by Canon. Whether to test is your choice.",
+    "No mods are built for your camera yet. A test checks the one-time setup steps, and your report helps "
+    "bring the mods to your camera.",
 )
 REPORT_URLS = {
-    "xpan-crop": "https://github.com/WhiteAvocad0/canon-r5-mod/issues/new?template=xpan-test-report.yml",
-    "shutter-feedback": "https://github.com/WhiteAvocad0/canon-r5-mod/issues/new?template=r5-test-report.yml",
+    "xpan-crop": "https://github.com/WhiteAvocad0/r-mod/issues/new?template=xpan-test-report.yml",
+    "extras": "https://github.com/WhiteAvocad0/r-mod/issues/new?template=xpan-test-report.yml",
+    "shutter-feedback": "https://github.com/WhiteAvocad0/r-mod/issues/new?template=r5-test-report.yml",
 }
+
+
+# The sidebar groups the steps under these headings.
+START, CAMERA_SETUP, MAKE, PUT_ON, FEEDBACK = "start", "camera-setup", "make", "put-on", "feedback"
+GROUPS = {START: "Get started", CAMERA_SETUP: "One-time camera setup", MAKE: "Make your mod",
+          PUT_ON: "Put it on your camera", FEEDBACK: "Help other owners"}
 
 
 @dataclass(frozen=True)
@@ -75,20 +105,26 @@ class StepInfo:
     summary: str
     one_time: bool = False
     placeholder: bool = False
+    group: str = START
+    camera_visit: bool = False  # the person takes the card to the camera during this step
 
 
 STEPS = (
-    StepInfo(CAMERA, 1, "Check your camera", "Check the model on the camera body and the firmware version in the menu.", True),
-    StepInfo(ROM, 2, "Copy camera firmware", "Your own copy of the camera's firmware, needed to build (one time, read-only).", True),
+    StepInfo(CAMERA, 1, "Your camera", "Choose your camera and type its firmware version.",
+             True, group=START),
+    StepInfo(ROM, 2, "Copy camera firmware", "Your own copy of the camera's firmware, needed to build (one time, read-only).",
+             True, group=CAMERA_SETUP, camera_visit=True),
     StepInfo(BOOTDISK, 3, "Enable card startup", "A one-time, permanent camera setting that lets it start a program "
-             "from the card.", True),
-    StepInfo(FEATURES, 4, "Choose features", "Pick what the mod does."),
-    StepInfo(TOOLCHAIN, 5, "Build tools", "The free GNU Arm compiler that turns the source into autoexec.bin."),
-    StepInfo(BUILD, 6, "Build your mod", "Build autoexec.bin on this computer and check it."),
-    StepInfo(BOOTCARD, 7, "Prepare the mod card", "Write the two boot markers onto a camera-formatted SD card."),
-    StepInfo(COPY, 8, "Copy the mod to the card", "Put the build on the prepared card."),
-    StepInfo(TEST, 9, "Test your camera", "A short checklist for the first power-on, and where to report."),
+             "from the card.", True, group=CAMERA_SETUP, camera_visit=True),
+    StepInfo(FEATURES, 4, "Choose your mods", "Tick what you want the mod to do.", group=MAKE),
+    StepInfo(BUILD, 5, "Build your mod", "The app makes the mod on this computer and double-checks it.", group=MAKE),
+    StepInfo(CARD, 6, "Get your card ready", "Put the mod on the SD card you take photos with.", group=PUT_ON),
+    StepInfo(TEST, 7, "Try it on your camera", "A short checklist for the first time you turn the camera on.",
+             group=PUT_ON, camera_visit=True),
+    StepInfo(REPORT, 8, "Tell us how it went", "A few questions. Nothing is sent until you press Send report.",
+             group=FEEDBACK),
 )
+TEST_PATH = (CAMERA, ROM, BOOTDISK, FEATURES, REPORT)  # an untested camera: setup checks and a report
 STEP_BY_ID = {s.id: s for s in STEPS}
 
 
@@ -102,7 +138,11 @@ class StepStatus:
 class Saved:
     """What survives closing the window. Facts that can be re-checked are re-checked on resume."""
     language: str = "en"
-    camera_confirmed: bool = False
+    camera_confirmed: bool = False  # older progress: the person ticked "EOS R5 with firmware 2.2.1"
+    camera_model: str = ""
+    camera_firmware: str = ""
+    test_consent: str | None = None  # when the person agreed to test on an untested camera
+    report_id: str | None = None  # the number the report service gave the last report
     bootdisk: str = "unknown"  # "unknown", "confirmed" (by the person), "verified" (readback), "disabled"
     bootdisk_rom_path: str | None = None
     bootdisk_rom_sha256: str | None = None
@@ -116,6 +156,7 @@ class Saved:
     features_confirmed: bool = False
     build_dir: str | None = None
     card_prepared: str | None = None  # "prepared" (tab result) or "elsewhere" (the person says so)
+    no_mods: bool = False  # the person unticked every mod on the Features step
     copied_sha256: str | None = None
     test_checked: list = field(default_factory=list)
     mode: str = "full"
@@ -139,10 +180,20 @@ class Saved:
             saved.rom_page = "file"
         if saved.rom_page not in ("prepare", "camera", "return", "file"):
             saved.rom_page = "prepare"
+        saved.current = MERGED_STEPS.get(saved.current, saved.current)
         if saved.current not in STEP_BY_ID:
             saved.current = CAMERA
         if saved.bootdisk not in ("unknown", "confirmed", "verified", "disabled"):
             saved.bootdisk = "unknown"
+        if not isinstance(saved.camera_model, str) or saved.camera_model not in CAMERA_MODELS:
+            saved.camera_model = ""
+        if not isinstance(saved.camera_firmware, str):
+            saved.camera_firmware = ""
+        saved.camera_firmware = saved.camera_firmware.strip()[:FIRMWARE_MAX]
+        if saved.camera_confirmed and not saved.camera_model:
+            saved.camera_model, saved.camera_firmware = SUPPORTED_MODEL, SUPPORTED_FIRMWARE
+        if not isinstance(saved.test_consent, str):
+            saved.test_consent = None
         return saved
 
 
@@ -155,6 +206,7 @@ class Wizard:
         self.build_summary = None  # a runner.BuildSummary that still verifies
         self.build_note: str | None = None
         self.copy_ok_session = False
+        self._rom_size: tuple | None = None  # ((path, mtime), size) for the report
 
     # -- persistence ---------------------------------------------------------------
 
@@ -217,9 +269,45 @@ class Wizard:
 
     # -- facts the person confirms or the window records -----------------------------
 
-    def set_camera_confirmed(self, value: bool) -> None:
-        self.saved.camera_confirmed = bool(value)
+    @property
+    def test_mode(self) -> bool:
+        """The chosen camera is not the one the mods are built for: only the setup steps and a report."""
+        s = self.saved
+        return bool(s.camera_model) and (s.camera_model, s.camera_firmware) != (SUPPORTED_MODEL, SUPPORTED_FIRMWARE)
+
+    def set_camera(self, model: str, firmware: str) -> None:
+        """The camera the person says they have. A different camera asks for consent again."""
+        model = model if model in CAMERA_MODELS else ""
+        firmware = firmware.strip()[:FIRMWARE_MAX]
+        s = self.saved
+        if (model, firmware) == (s.camera_model, s.camera_firmware):
+            return
+        s.camera_model, s.camera_firmware = model, firmware
+        s.camera_confirmed = (model, firmware) == (SUPPORTED_MODEL, SUPPORTED_FIRMWARE)
+        s.test_consent = None
+        if self.test_mode and s.mode == "update":
+            s.mode = "full"
         self.save()
+
+    def set_camera_confirmed(self, value: bool) -> None:
+        """The tested camera (an EOS R5 with firmware 2.2.1), or no camera chosen."""
+        self.set_camera(SUPPORTED_MODEL, SUPPORTED_FIRMWARE) if value else self.set_camera("", "")
+
+    def set_consent(self, agreed: bool) -> None:
+        self.saved.test_consent = datetime.now().astimezone().isoformat(timespec="seconds") if agreed else None
+        self.save()
+
+    def set_report_sent(self, report_id: str) -> None:
+        self.saved.report_id = report_id
+        self.save()
+
+    def number(self, step_id: str) -> int:
+        """The step's number as shown: its place on the full setup, or on the shorter test path."""
+        steps = TEST_PATH if self.test_mode else tuple(s.id for s in STEPS)
+        return steps.index(step_id) + 1 if step_id in steps else STEP_BY_ID[step_id].number
+
+    def total(self) -> int:
+        return len(TEST_PATH) if self.test_mode else len(STEPS)
 
     def set_bootdisk(
         self,
@@ -284,14 +372,33 @@ class Wizard:
     # -- statuses ------------------------------------------------------------------------
 
     def _build_matches(self, summary) -> bool:
-        options = {k: v for k, v in self.a.options.items()} if self.a.profile == "xpan-crop" else {}
+        options = dict(self.a.options) if any(self.a.profile in o.profiles for o in self.a.manifest.options.values()) \
+            else {}
         return summary.profile == self.a.profile and summary.options == options and summary.sha256_matches_build_json
 
     def status(self, step_id: str) -> StepStatus:
         a, s = self.a, self.saved
         if step_id == CAMERA:
-            return StepStatus(DONE, "Camera and firmware confirmed.") if s.camera_confirmed \
-                else StepStatus(NEEDS_ACTION, "Check your camera's model and firmware, then confirm.")
+            if not s.camera_model:
+                return StepStatus(NEEDS_ACTION, "Choose your camera.")
+            if not firmware_looks_valid(s.camera_firmware):
+                return StepStatus(NEEDS_ACTION, "Type your camera’s firmware version, for example 2.2.1.")
+            if not self.test_mode:
+                return StepStatus(DONE, "EOS R5 with firmware 2.2.1: the mods are tested on this camera.")
+            if not s.test_consent:
+                return StepStatus(NEEDS_ACTION, "Read the note about untested cameras and decide whether to test.")
+            return StepStatus(DONE, message("{model}, firmware {firmware}: untested. You chose to test.",
+                                            model=s.camera_model, firmware=s.camera_firmware))
+        if step_id == REPORT:
+            if s.report_id:
+                return StepStatus(DONE, message("Report sent. Its number is {id}.", id=s.report_id))
+            return StepStatus(NEEDS_ACTION, "Optional: answer a few questions and send your report.")
+        if self.test_mode and step_id in (ROM, BOOTDISK) and not OTHER_CAMERA_SETUP_READY:
+            return StepStatus(SKIPPED, "Skipped: this step isn’t ready for your camera yet.")
+        if self.test_mode and step_id == FEATURES:
+            return StepStatus(SKIPPED, "Skipped: no mods are built for your camera yet.")
+        if self.test_mode and step_id in (BUILD, CARD, TEST):
+            return StepStatus(BLOCKED, "No mods are built for your camera yet.")
         if step_id == ROM:
             check = a.rom_check()
             if a.rom_path is None:
@@ -316,56 +423,49 @@ class Wizard:
             return StepStatus(DONE, message(
                 "{label}.",
                 label=phrase(a.manifest.profiles[a.profile].label))) if s.features_confirmed \
-                else StepStatus(NEEDS_ACTION, "Check your choice, then press Next to use it.")
-        if step_id == TOOLCHAIN:
-            check = a.toolchain_check()
-            if check.status == OK:
-                return StepStatus(DONE, check.message)
-            if a.toolchain_path is None:
-                return StepStatus(NEEDS_ACTION, "Install the GNU Arm 15.2.1 toolchain and choose its bin folder.")
-            return StepStatus(NEEDS_ACTION, message(
-                "The toolchain was refused: {reason}",
-                reason=phrase(check.message)) if check.status == FAILED
-                              else "Checking the toolchain...")
+                else StepStatus(NEEDS_ACTION, "Check your choice, then press Continue.")
         if step_id == BUILD:
-            needed = [STEP_BY_ID[x].title for x in (ROM, FEATURES, TOOLCHAIN) if self.status(x).status != DONE]
+            needed = [STEP_BY_ID[x].title for x in (ROM, FEATURES) if self.status(x).status != DONE]
             if self.build_summary is not None and self._build_matches(self.build_summary):
-                return StepStatus(DONE, message(
-                    "autoexec.bin built and verified (SHA-256 {sha256}...).",
-                    sha256=self.build_summary.sha256[:12]))
+                return StepStatus(DONE, "Your mod is built and double-checked.")
             if needed:
                 return StepStatus(BLOCKED, message("Finish first: {steps}.", steps=joined(", ", needed)))
-            return StepStatus(NEEDS_ACTION, self.build_note or "Press Build.")
-        if step_id == BOOTCARD:
-            if s.card_prepared == "prepared":
-                return StepStatus(DONE, "The card has its boot markers.")
-            if s.card_prepared == "elsewhere":
-                return StepStatus(SKIPPED, "Skipped: you said your card is already prepared.")
-            if not self.prep_supported:
-                return StepStatus(NEEDS_ACTION, "Preparing cards is offered on macOS only: prepare the card on a Mac, "
-                                                "then say it is already prepared here.")
-            if s.mode == "update":
-                return StepStatus(NEEDS_ACTION, "Formatting the card in the camera removes its boot markers. Press "
-                                                "Prepare card to check: it writes nothing if they are still there.")
-            return StepStatus(NEEDS_ACTION, "Prepare the card, or say it is already prepared.")
-        if step_id == COPY:
+            check = a.toolchain_check()
+            if check.status == FAILED:
+                return StepStatus(NEEDS_ACTION, message("The compiler was refused: {reason}", reason=phrase(check.message)))
+            if check.status != OK:
+                return StepStatus(NEEDS_ACTION, "Checking the compiler..." if a.toolchain_path is not None else
+                                  "The compiler is needed to build. Choose its bin folder below.")
+            return StepStatus(NEEDS_ACTION, self.build_note or "Press Build my mod.")
+        if step_id == CARD:
             if self.status(BUILD).status != DONE:
-                return StepStatus(BLOCKED, "Build autoexec.bin first.")
+                return StepStatus(BLOCKED, "Build your mod first.")
             if s.copied_sha256 and self.build_summary and s.copied_sha256 == self.build_summary.sha256:
-                return StepStatus(DONE, "This build is on the card and was read back.")
-            return StepStatus(NEEDS_ACTION, "Copy autoexec.bin to the prepared card.")
+                return StepStatus(DONE, "Your mod is on the card and was checked.")
+            if s.card_prepared is None:
+                if not self.prep_supported:
+                    return StepStatus(NEEDS_ACTION, "Getting a card ready works on macOS only. Get the card ready on "
+                                                    "a Mac, then say it is already done here.")
+                if s.mode == "update":
+                    return StepStatus(NEEDS_ACTION, "Formatting the card in the camera removes what lets it start the "
+                                                    "mod. Get the card ready again: nothing is written if it is "
+                                                    "still in place.")
+                return StepStatus(NEEDS_ACTION, "Choose your SD card and get it ready.")
+            return StepStatus(NEEDS_ACTION, "Now put the mod on the card.")
         if step_id == TEST:
-            if self.status(COPY).status != DONE:
-                return StepStatus(BLOCKED, "Copy autoexec.bin to the card first.")
+            if self.status(CARD).status != DONE:
+                return StepStatus(BLOCKED, "Put the mod on your card first.")
             if len(s.test_checked) == len(TEST_CHECKLIST):
-                return StepStatus(DONE, "Checklist complete. Please send a test report.")
+                return StepStatus(DONE, "All checked. Please tell us how it went.")
             return StepStatus(NEEDS_ACTION, message(
-                "{checked} of {total} items checked.",
+                "{checked} of {total} checked. Tick every item to finish.",
                 checked=len(s.test_checked), total=len(TEST_CHECKLIST)))
         raise KeyError(step_id)
 
     def _feature_problems(self) -> list[str]:
         """What the chosen features still need (the WAV files), before they can be used."""
+        if self.saved.no_mods:
+            return ["Tick at least one mod."]
         problems = []
         for view in self.a.input_views():
             if view.policy == "required" and view.path is None:
@@ -387,15 +487,18 @@ class Wizard:
         return [STEP_BY_ID[x].title for x in ONE_TIME if self.status(x).status != DONE]
 
     def path(self) -> list[str]:
+        if self.test_mode:
+            return list(TEST_PATH)
         if self.saved.mode == "update":
-            # The boot card stays on the short path: a format in the camera removes its markers, and
-            # Prepare card writes nothing when they are still there.
-            return [FEATURES] + ([TOOLCHAIN] if self.status(TOOLCHAIN).status != DONE else []) \
-                + [BUILD, BOOTCARD, COPY]
+            # The card step stays on the short path: a format in the camera removes its boot markers,
+            # and getting the card ready writes nothing when they are still there.
+            return [FEATURES, BUILD, CARD]
         return [s.id for s in STEPS]
 
     def start_update(self) -> list[str]:
         """Switch to the short path; returns the reasons it isn't available (empty on success)."""
+        if self.test_mode:
+            return ["No mods are built for your camera yet, so there is no card to update."]
         missing = self.one_time_done()
         if missing:
             return [message('First finish the one-time steps: {steps}.', steps=joined(', ', missing))]
@@ -407,7 +510,7 @@ class Wizard:
         return []
 
     def start_full(self) -> None:
-        """Back to all nine steps, staying on the current step."""
+        """Back to every step, staying on the current step."""
         self.saved.mode = "full"
         self.save()
 
@@ -431,6 +534,8 @@ class Wizard:
             return []
         if self.current == FEATURES and not self._feature_problems():
             return []  # pressing Next is what confirms the choice
+        if self.current == REPORT:
+            return []  # the report is optional
         return [st.message]
 
     def next(self) -> bool:
@@ -467,6 +572,51 @@ class Wizard:
         self.save()
         return True
 
+    # -- the report ------------------------------------------------------------------------
+
+    def _result(self, step_id: str) -> str:
+        """A step as the report records it."""
+        st = self.status(step_id).status
+        if st == DONE:
+            return "ok"
+        if st == SKIPPED or (self.test_mode and step_id not in self.path()):
+            return "skipped"
+        return "not_recorded"
+
+    def setup_facts(self) -> dict:
+        """What the ROM-copy and BootDisk steps recorded, for the report.
+
+        ``firmware_fingerprint`` is meant for a SHA-256 of the camera's fixed program code only. A hash of
+        the whole software copy is not sent: the copy holds per-camera settings, so that hash would single
+        out one camera. ``camera_reported`` is the model and firmware as a card script read them from the
+        camera (no script does yet). Anything left as None is sent as "not recorded"."""
+        size = None
+        path = self.a.rom_path
+        if path is not None and self.status(ROM).status == DONE:
+            try:
+                size = path.stat().st_size
+            except OSError:
+                pass
+        return {"firmware_fingerprint": None, "rom_size": size, "rom_result": self._result(ROM),
+                "bootdisk_result": self._result(BOOTDISK), "camera_reported": None}
+
+    def report_facts(self) -> report.Facts:
+        setup = self.setup_facts()
+        built = self.build_summary if self.status(BUILD).status == DONE else None
+        mods = ()
+        if built is not None:
+            manifest = self.a.manifest
+            mods = (built.profile,) + tuple(
+                f"{k}:{v}" for k, v in sorted(built.options.items())
+                if v and k in manifest.options and v != manifest.options[k].default)
+        return report.Facts(
+            mode="test" if self.test_mode else "supported",
+            model=self.saved.camera_model or "unknown", firmware=self.saved.camera_firmware,
+            steps={"rom": setup["rom_result"], "bootdisk": setup["bootdisk_result"], "build": self._result(BUILD),
+                   "card": self._result(CARD), "test": self._result(TEST)},
+            rom_sha256=setup["firmware_fingerprint"], rom_size=setup["rom_size"],
+            camera_reported=setup["camera_reported"], mods=mods)
+
     def report_url(self) -> str:
         return REPORT_URLS.get(self.a.profile, REPORT_URLS["xpan-crop"])
 
@@ -474,8 +624,14 @@ class Wizard:
 # -- the words on each step: what and why, what you do, and technical details ----------
 
 
+def firmware_looks_valid(text: str) -> bool:
+    """A firmware version as the camera shows it, such as 2.2.1 or 1.0.2."""
+    parts = text.split(".")
+    return 2 <= len(parts) <= 4 and all(p.isdigit() and len(p) <= 3 for p in parts) and len(text) <= FIRMWARE_MAX
+
+
 SMALL_CARD, ANY_CARD = "small", "any"
-CARD_BADGES = {SMALL_CARD: "SD card ≤ 32 GB", ANY_CARD: "Shooting card"}  # highlighted on the step and sidebar
+CARD_BADGES = {SMALL_CARD: "SD card ≤ 32 GB", ANY_CARD: "Photo SD card"}  # named on the step
 
 
 @dataclass(frozen=True)
@@ -508,24 +664,22 @@ _SMALL_CARD = Need("SD card", "32 GB or smaller (SDHC, FAT32), formatted in the 
 
 GUIDE = {
     CAMERA: Guide(
-        "This setup is for the original Canon EOS R5 running firmware 2.2.1.",
-        ("On the camera, press MENU and open the yellow Setup (wrench) tab.",
-         "On the last Setup page, open Firmware to see the installed version.",
-         "Read the model name on the camera body.",
-         "Tick the box below."),
-        "If the model or firmware differs, stop here. Keep the firmware version already installed on your "
-        "camera. Step 2 checks the firmware file itself.",
-        (Need("Camera", "A fully charged camera battery."),
-         Need("SD card", "Steps 2 and 3 (ROM dump and BootDisk): 32 GB or smaller (SDHC). You only need these "
-              "steps once.", SMALL_CARD),
-         Need("SD card", "Steps 7 to 9: the SD card you use for shooting. Larger SDXC cards can be used here.", ANY_CARD),
-         Need("Computer", "A Mac with a built-in SD card slot for the card steps (2, 3 and 7). On Windows or "
-              "Linux the app can build and copy, but not prepare cards."),
-         Need("Compiler", "GNU Arm 15.2.1 is included in this app." if bundle.is_frozen() else
-              "The free GNU Arm 15.2.1 compiler (step 5). Start the download now: it can finish "
-              "while you do the camera steps."),
-         Need("Camera visits", "Up to three: the ROM dump (step 2), BootDisk (step 3) and the first test "
-              "(step 9)."))),
+        "The mods are built for and tested on the original Canon EOS R5 with firmware 2.2.1. Any other EOS R "
+        "camera can help test the setup steps.",
+        ("On the camera, press MENU and open the yellow Setup tab (the wrench).",
+         "Go to the last Setup page and choose Firmware. The version is shown there.",
+         "Check the model name on the front of the camera."),
+        "Keep the firmware version that is already on your camera. Step 2 checks the copy of the camera’s "
+        "software itself. Mods for other cameras need a port first: see docs/porting.md.",
+        (Need("Camera", "Your EOS R camera and a fully charged battery. The mods work on an EOS R5 with "
+              "firmware 2.2.1."),
+         Need("Small SD card", "32 GB or less, for steps 2 and 3. You only need it once.", SMALL_CARD),
+         Need("Photo SD card", "The SD card you take photos with, for steps 6 and 7. Any size works.", ANY_CARD),
+         Need("Computer", "A Mac with a built-in SD card slot to get cards ready. On Windows or Linux the app "
+              "can build the mod and copy it, but it can’t get cards ready."),
+         Need("Compiler", "Included in this app." if bundle.is_frozen() else
+              "The free GNU Arm 15.2.1 compiler. Step 5 helps you set it up."),
+         Need("Camera visits", "Three: steps 2, 3 and 7 ask you to take the card to the camera."))),
     ROM: Guide(
         "Make a private copy of your camera’s firmware for the build. This step reads the camera’s "
         "firmware and saves a copy on your computer.",
@@ -552,64 +706,56 @@ GUIDE = {
         "camera flash or NVRAM: you run the card in the camera.",
         (_SMALL_CARD, _MAC, _CAMERA_READY)),
     FEATURES: Guide(
-        "The mod comes in two versions. XPan adds a 2.71:1 panoramic crop; Custom sounds plays your own startup "
-        "and shutter sounds. They can't be combined.",
-        ("Choose XPan or Custom sounds below.",
-         "For XPan, choose a movie record cue or the one-press screenshot if you want them. For Custom sounds, "
-         "choose your startup and shutter WAV files.",
-         "Press Next to use these features."),
-        "Step 9 walks you through testing the features you choose on your camera.",
+        "Tick only what you want. Each mod works on its own, except custom sounds, which is a separate "
+        "build.",
+        ("Tick the mods you want.",
+         "For custom sounds, choose your startup and shutter sound files.",
+         "Press Continue."),
+        "XPan adds a 2.71:1 panoramic crop. The screenshot button and the recording sounds work with or "
+        "without XPan; without it they are a separate build that has not been tested on a camera yet. Custom sounds play your own startup and shutter "
+        "sounds; their files must be WAV, 48 kHz, mono, 16-bit PCM (see docs/usage.md for an ffmpeg command). "
+        "They are embedded unchanged. Step 7 walks you through testing what you chose.",
         (Need("Files", "Custom sounds only: two WAV files, 48 kHz, mono, 16-bit PCM."),)),
-    TOOLCHAIN: Guide(
-        "GNU Arm 15.2.1 is included in this app.",
-        "When the compiler check passes, press Next.",
-        "To use another installation of GNU Arm 15.2.1, choose its bin folder. "
-        "Choose ‘Use included compiler’ to switch back.") if bundle.is_frozen() else Guide(
-        "A free compiler (GNU Arm 15.2.1) turns the source code into autoexec.bin on your computer.",
-        ("Look at the status line below: the app searches for the compiler when it starts. If it was found, "
-         "press Next.",
-         "Otherwise press 'Open the xPack releases page' and download xPack GNU Arm Embedded GCC 15.2.1-1.1 for "
-         "your computer.",
-         "Unpack it anywhere, for example into a 'tools' folder in your home folder.",
-         "Press 'Choose bin folder...' and choose its 'bin' folder."),
-        "Each candidate goes through the builder's toolchain admission (target arm-none-eabi, GCC 15.2.1). "
-        "The app never downloads anything itself.",
-        (Need("Internet", "Once, to download the compiler yourself. The app never downloads anything."),)),
     BUILD: Guide(
-        "Now the app builds the mod from your ROM and the features you chose, all on this computer.",
-        ("Press 'Build my mod'.",
-         "Wait until the result appears, usually in under a minute. It shows the file and its checksum.",
-         "Press Next."),
-        "The build runs python3 tools/build.py with the exact arguments shown in the log, in a separate process. "
-        "The result is re-hashed and compared with build.json, and BUILD-CONTENTS.txt lists what is inside."),
-    BOOTCARD: Guide(
-        "You can switch cards now. If the small setup card is still in your computer, eject it and insert "
-        "your shooting card. You can use an SDXC card larger than 32 GB from this step onward.",
-        ("Copy your photos and videos from the card to your computer.",
-         "If the shooting card needs formatting, format it in the camera after backing up its contents.",
-         "Insert the shooting card into the Mac’s built-in SD slot. Click ‘Find SD cards’ to refresh the list.",
-         "Choose the card in the list and press 'Prepare card'. Check the card's name in the dialog and press OK.",
-         "If your card is already prepared, choose 'My card is already prepared'."),
-        "The assistant backs up the card’s boot sectors before preparing it. Formatting removes the "
-        "startup markers. If you format the card again, repeat this step.",
-        (Need("SD card", "A shooting card formatted in the camera (SDHC or SDXC).", ANY_CARD), _MAC)),
-    COPY: Guide(
-        "Copy the verified build to the card you prepared in step 7. The camera loads AUTOEXEC.BIN from this card.",
-        ("Keep the card from step 7 in the computer. If it is mounted, it is chosen for you.",
-         "Otherwise press 'Choose card folder...' and choose the card's top folder (for example "
-         "/Volumes/EOS_DIGITAL on a Mac or E:\\ on Windows).",
-         "Press 'Copy mod to this card'.",
-         "Eject the card in Finder (on Windows: Safely Remove Hardware)."),
-        "Any existing autoexec.bin is backed up to the build folder first. The copy goes to a temporary file, is "
-        "read back, renamed, and read back again against build.json.",
-        (Need("SD card", "The card you prepared in step 7.", ANY_CARD),)),
+        "The app turns your choices into the mod, on this computer. It usually takes under a minute. "
+        "Nothing is uploaded.",
+        ("Check the list of mods. Press Change to pick again.",
+         "Press Build my mod and wait for the result.",
+         "Press Continue."),
+        "The build runs python3 tools/build.py with the exact arguments shown in the build log, in a separate "
+        "process. The result is hashed again and compared with build.json, and BUILD-CONTENTS.txt lists what "
+        "is inside. The compiler (GNU Arm 15.2.1) goes through the builder’s toolchain check (target "
+        "arm-none-eabi, GCC 15.2.1) first. The app never downloads anything."),
+    CARD: Guide(
+        "Put the mod on the SD card you take photos with. Any size of card works from here on.",
+        ("Copy your photos and videos to your computer, just in case.",
+         "If you want to format the card, do it in the camera, not on your computer.",
+         "Put the card in your Mac’s built-in SD card slot, then choose it below.",
+         "Press Get this card ready, then Put the mod on the card."),
+        "Getting the card ready writes two Canon boot markers (EOS_DEVELOP and BOOTDISK) so a camera that can "
+        "start the mod loads it from this card. The app saves a backup of the card’s boot sectors first, so you "
+        "can undo it. Formatting the card in the camera removes the markers: get the card ready again after a "
+        "format. Then autoexec.bin is copied to a temporary file, read back, renamed and read back again against "
+        "build.json. Any autoexec.bin already on the card is backed up to the build folder first.",
+        (Need("SD card", "The card you take photos with, formatted in the camera.", ANY_CARD), _MAC)),
     TEST: Guide(
-        "A short, careful first test tells you whether everything works, and helps others if you report it.",
-        ("Work through the checklist below with the camera, ticking each item as you go.",
+        "Take your camera and go through this list. Tick each item as you go.",
+        ("Work through the checklist with your camera.",
          TEST_RECOVERY,
-         "Press 'Open the test report form' and report what you saw, including what didn't work."),
-        "Never upload your ROM, photos or card images in a report. Quote the source_manifest_sha256 from "
-        "build.json so others can tell which build you tested.",
-        (Need("SD card", "Only the card you prepared and copied to; no CFexpress card for the first test.",
+         "Tell us how it went in the next step."),
+        "Never attach your camera software copy (ROM), photos or card images to a report. Quote the "
+        "source_manifest_sha256 from build.json so others can tell which build you tested.",
+        (Need("SD card", "Only the card with the mod on it. Leave the CFexpress card out for the first test.",
               ANY_CARD), _CAMERA_READY)),
+    REPORT: Guide(
+        "Your answers help decide which cameras get the mods next. Nothing is sent until you press Send report.",
+        ("Answer the questions.",
+         "Check what will be sent.",
+         "Press Send report, then Finish."),
+        "The report goes to reports.rcount.app, a small service run by the R Mod maintainer on Cloudflare. It "
+        "stores the answers, the app version, your computer’s system name, the camera model and firmware you "
+        "chose, which steps finished, the size of your software copy and the mods you built. It never receives "
+        "the software copy or its fingerprint, photos, serial numbers, file paths, names or email addresses, and "
+        "it doesn’t store your IP address. To have a report deleted, open an issue quoting its "
+        "number."),
 }

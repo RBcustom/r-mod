@@ -1,8 +1,10 @@
-# Canon R5 Mod
+# R Mod
+
+Unofficial mods for Canon EOS R cameras, with R Mod Assistant, a step-by-step desktop app. **Fully tested on the original EOS R5 on firmware `2.2.1` only.** Owners of other EOS R cameras can volunteer through the app's [test mode](docs/gui.md#testing-on-another-camera) and send a short report; mods for other cameras need a port first ([docs/porting.md](docs/porting.md)).
 
 **Source-preview resident firmware modifications for the original Canon EOS R5 on firmware `2.2.1` only.**
 
-This repository provides two separate offline-buildable profiles for `BOOTDISK`-enabled EOS R5 `2.2.1` cameras:
+This repository provides two separate offline-buildable profiles for `BOOTDISK`-enabled EOS R5 `2.2.1` cameras (plus `extras`, the opt-in extras of the second one without its crop, which is hardware-untested):
 
 1. **`shutter-feedback` (default)** — Plays a user-supplied **Startup** WAV clip after Canon initialization and a separate user-supplied **Shutter** WAV clip through the built-in speaker when the release counter advances on single-shot capture.
 2. **`xpan-crop` (experimental, silent by default)** — Replaces the `16:9` aspect option with a **`2.71:1` (`512:189` ~ `2.709:1`) XPan** crop mode (`8192x3024` Large JPEG, `8192x5464` CR3 RAW with crop `(0, 1220, 8192, 3024)`), live LCD/EVF framing bars, Quick Control (`Q`) `"XPan"` label, playback masking and immediate XPan bars in the automatic post-shot review. Added startup/shutter audio is disabled (`0` WAVs, `0` mod audio/PCM code linked); Canon's own Beep setting is unchanged. The opt-in `--record-indicator ding` adds a generated cue on the Movie REC press.
@@ -21,21 +23,21 @@ This repository provides two separate offline-buildable profiles for `BOOTDISK`-
 
 - [x] **XPan `2.71:1` crop mode** (`xpan-crop`): an XPan option replacing 16:9, with live LCD/EVF framing, immediate review bars, playback masking and saved XPan JPEG/RAW. See [docs/xpan.md](docs/xpan.md).
 - [x] **Startup and shutter sounds** (`shutter-feedback`): your own clips through the camera speaker.
-- [x] **Movie record indicator** ([#14](https://github.com/WhiteAvocad0/canon-r5-mod/issues/14)): start + stop cues, a short `ding` when you press Movie REC and a `dong` when the take ends (opt-in `--record-indicator ding`, `--record-stop-indicator dong`).
-- [x] **One-press screenshot** ([#15](https://github.com/WhiteAvocad0/canon-r5-mod/issues/15)): RATE while a photo is shown in ▶ saves a 2400×1600 JPEG of the whole screen, made by Canon's own encoder (opt-in `--screenshot rate`); RATE in live view or a menu makes its JPEG by itself about 2.5–3 s after you next open ▶. See [docs/screenshot.md](docs/screenshot.md).
+- [x] **Movie record indicator** ([#14](https://github.com/WhiteAvocad0/r-mod/issues/14)): start + stop cues, a short `ding` when you press Movie REC and a `dong` when the take ends (opt-in `--record-indicator ding`, `--record-stop-indicator dong`).
+- [x] **One-press screenshot** ([#15](https://github.com/WhiteAvocad0/r-mod/issues/15)): RATE while a photo is shown in ▶ saves a 2400×1600 JPEG of the whole screen, made by Canon's own encoder (opt-in `--screenshot rate`); RATE in live view or a menu makes its JPEG by itself about 2.5–3 s after you next open ▶. See [docs/screenshot.md](docs/screenshot.md).
 - [x] **Cards**: `16 GB` SDHC and `128 GB` SDXC exFAT, with CFexpress in the other slot.
 
-Short owner checks have run on two public images (the `ding` image `0adff001` and the `ding` + `dong` image `01956513`); the public `--screenshot` image `809d3767` passed a short owner check on 22 November 2026; for screenshot anywhere, its automatic INFO and the JPEG-only XPan review fix ([#31](https://github.com/WhiteAvocad0/canon-r5-mod/issues/31)), this version has code identical to the public RC image `e2e7048d` checked on camera on 23 Nov 2026 (every object; only the source digest text differs); this exact image was not separately camera-run. RAW-only XPan shots now get the review bars from the first frame instead of about 0.3 s late: checked on a private lab build on 23 November 2026, the public image with this change not yet ([details](docs/xpan.md#32-raw-only-review)). See the [Support & Proof Matrix](#support--proof-matrix) for evidence.
+Short owner checks have run on two public images (the `ding` image `0adff001` and the `ding` + `dong` image `01956513`); the public `--screenshot` image `809d3767` passed a short owner check on 22 November 2026; for screenshot anywhere, its automatic INFO and the JPEG-only XPan review fix ([#31](https://github.com/WhiteAvocad0/r-mod/issues/31)), this version has code identical to the public RC image `e2e7048d` checked on camera on 23 Nov 2026 (every object; only the source digest text differs); this exact image was not separately camera-run. RAW-only XPan shots now get the review bars from the first frame instead of about 0.3 s late: checked on a private lab build on 23 November 2026, the public image with this change not yet ([details](docs/xpan.md#32-raw-only-review)). See the [Support & Proof Matrix](#support--proof-matrix) for evidence.
 
 ### Planned / in progress
 
-- [ ] [#12 29:59 recording-limit removal](https://github.com/WhiteAvocad0/canon-r5-mod/issues/12): private builds now record past 30 minutes and split seamlessly into new files on exFAT; a long-take test of the real split is pending before a public port.
-- [ ] [#15 Screen recording](https://github.com/WhiteAvocad0/canon-r5-mod/issues/15): full-frame-rate recording isn't feasible on camera, but the R5's HDMI output to an external recorder is a practical route. (The one-press screenshot is above.)
-- [ ] [#13 Live Photos](https://github.com/WhiteAvocad0/canon-r5-mod/issues/13): a host-side packager works on the Mac; the iPhone check is pending. Not in this repository.
-- [ ] [#16 R5 Mod Assistant](https://github.com/WhiteAvocad0/canon-r5-mod/issues/16): a desktop *prototype* for building, preparing a camera-formatted card's boot markers (macOS; exFAT verified on the owner's Mac and camera, FAT32 untested) and copying without a terminal; see [docs/gui.md](docs/gui.md).
-- [ ] [#7 Sound packs, volume and quick mute](https://github.com/WhiteAvocad0/canon-r5-mod/issues/7): host prototype only.
-- [ ] Research only: [#5 anamorphic desqueeze](https://github.com/WhiteAvocad0/canon-r5-mod/issues/5), [#6 still-photo zebras/false colour/waveform](https://github.com/WhiteAvocad0/canon-r5-mod/issues/6), [#8 preset libraries](https://github.com/WhiteAvocad0/canon-r5-mod/issues/8), [#9 JSON colour recipes](https://github.com/WhiteAvocad0/canon-r5-mod/issues/9), [#10 exposure sequences](https://github.com/WhiteAvocad0/canon-r5-mod/issues/10), [#11 M-Film](https://github.com/WhiteAvocad0/canon-r5-mod/issues/11), [#4 HNCS-inspired profiles](https://github.com/WhiteAvocad0/canon-r5-mod/issues/4).
-- [ ] [#1 R6-family ports](https://github.com/WhiteAvocad0/canon-r5-mod/issues/1): not started.
+- [ ] [#12 29:59 recording-limit removal](https://github.com/WhiteAvocad0/r-mod/issues/12): private builds now record past 30 minutes and split seamlessly into new files on exFAT; a long-take test of the real split is pending before a public port.
+- [ ] [#15 Screen recording](https://github.com/WhiteAvocad0/r-mod/issues/15): full-frame-rate recording isn't feasible on camera, but the R5's HDMI output to an external recorder is a practical route. (The one-press screenshot is above.)
+- [ ] [#13 Live Photos](https://github.com/WhiteAvocad0/r-mod/issues/13): a host-side packager works on the Mac; the iPhone check is pending. Not in this repository.
+- [ ] [#16 R Mod Assistant](https://github.com/WhiteAvocad0/r-mod/issues/16): a desktop *prototype* for building, preparing a camera-formatted card's boot markers (macOS; exFAT verified on the owner's Mac and camera, FAT32 untested) and copying without a terminal; see [docs/gui.md](docs/gui.md).
+- [ ] [#7 Sound packs, volume and quick mute](https://github.com/WhiteAvocad0/r-mod/issues/7): host prototype only.
+- [ ] Research only: [#5 anamorphic desqueeze](https://github.com/WhiteAvocad0/r-mod/issues/5), [#6 still-photo zebras/false colour/waveform](https://github.com/WhiteAvocad0/r-mod/issues/6), [#8 preset libraries](https://github.com/WhiteAvocad0/r-mod/issues/8), [#9 JSON colour recipes](https://github.com/WhiteAvocad0/r-mod/issues/9), [#10 exposure sequences](https://github.com/WhiteAvocad0/r-mod/issues/10), [#11 M-Film](https://github.com/WhiteAvocad0/r-mod/issues/11), [#4 HNCS-inspired profiles](https://github.com/WhiteAvocad0/r-mod/issues/4).
+- [ ] [#1 R6-family ports](https://github.com/WhiteAvocad0/r-mod/issues/1): not started.
 
 Details and evidence for each proposal are in [docs/research.md](docs/research.md).
 
@@ -46,7 +48,7 @@ Details and evidence for each proposal are in [docs/research.md](docs/research.m
 | Target Model / Firmware | Profile | Status | Verified Evidence & Boundaries |
 | --- | --- | --- | --- |
 | **Canon EOS R5 (original), Firmware `2.2.1`** | `shutter-feedback` (default) | **Experimental Source Preview** | Private `build36` (`562,144` B, `3579cecf...`) user-confirmed for Startup + Shutter audio and normal photo capture on `16 GB` SDHC FAT32 and `128 GB` SDXC exFAT (returned SDXC photos/logs uninspected). **Public repackaged build: hardware-untested.** |
-| **Canon EOS R5 (original), Firmware `2.2.1`** | `xpan-crop` (silent by default; opt-in record indicator) | **Experimental Source Preview** | On **17 November 2026**, the owner reported the four-case normal ▶ playback session working on private reference `4838eb81` / source `427bb28d`: rear-LCD landscape/portrait and EVF portrait/landscape, with control/display-switch checks. Returned diagnostics support crop projection and guide suppression. Earlier private trials confirmed menu/Q, live LCD/EVF and saved XPan output; the earlier 128 GB/CFexpress trial used an older build. On **18 November 2026**, private build `a7e92a3d` (on a 128 GB card) was reported working for immediate XPan bars in automatic review with the outline hidden for XPan only, stock Full-frame review, bursts, EVF, and the REC-press `ding`. **Public build** (`05e9612`, `--record-indicator ding`, `0adff001...`): owner-checked on 18 November 2026 on a 128 GB exFAT card for boot, live XPan framing, immediate XPan bars in automatic review, a Full-frame control and the REC `ding`. Normal ▶ playback and the EVF were not repeated on the public image. Private lab build `fbf31293` (`ding` plus record-stop `dong`) was owner-tested on 18 November 2026 ("confirmed that the dong works perfectly good"). The public `ding` + `dong` image `01956513` (built from `f4b2848`) passed a short owner check on 18 November 2026 (boot, live XPan framing, immediate review bars, a Full-frame control, the ding and dong over several takes, no dong in the played clip, the AF beep); `ding`-only and `dong`-only images from this version are new images and hardware-untested. On **22 November 2026**, private lab build-22 (on a 128 GB exFAT card) was reported working for the one-press screenshot: RATE in ▶ saved an all-layers 2400×1600 JPEG, with the screen-to-Y22 work at about 0.6 s. The public image `809d3767` (`ding` + `dong` + `--screenshot rate`) passed a short owner check that day: boot, XPan, both cues, and RATE in ▶ on 3:2 JPEG and RAW+JPEG photos saving all-layers JPEGs. RATE on an XPan photo is cancelled (three bips, a known limit). On **23 November 2026** the owner checked the public release-candidate image `e2e7048d` (`--record-indicator ding --record-stop-indicator dong --screenshot rate`, the same code as this version, including the JPEG-only XPan review fix of [#31](https://github.com/WhiteAvocad0/canon-r5-mod/issues/31)): boot, both cues, RATE in ▶, screenshot anywhere with the automatic INFO from live view and from a menu, and a joystick cancel followed by INFO worked, and the RAW+L XPan review was normal. One JPEG-only XPan review late in that long first session was stretched; it has not been reproduced and remains an open observation. A fresh-boot check (two JPEG-only XPan photos) and a full repeat of the session ending with three JPEG-only XPan photos were reported correct the same day. This version: code identical to the public RC image `e2e7048d` checked on camera on 23 Nov 2026 (every object; only the source digest text differs); this exact image was not separately camera-run. Other screenshot images are hardware-untested. |
+| **Canon EOS R5 (original), Firmware `2.2.1`** | `xpan-crop` (silent by default; opt-in record indicator) | **Experimental Source Preview** | On **17 November 2026**, the owner reported the four-case normal ▶ playback session working on private reference `4838eb81` / source `427bb28d`: rear-LCD landscape/portrait and EVF portrait/landscape, with control/display-switch checks. Returned diagnostics support crop projection and guide suppression. Earlier private trials confirmed menu/Q, live LCD/EVF and saved XPan output; the earlier 128 GB/CFexpress trial used an older build. On **18 November 2026**, private build `a7e92a3d` (on a 128 GB card) was reported working for immediate XPan bars in automatic review with the outline hidden for XPan only, stock Full-frame review, bursts, EVF, and the REC-press `ding`. **Public build** (`05e9612`, `--record-indicator ding`, `0adff001...`): owner-checked on 18 November 2026 on a 128 GB exFAT card for boot, live XPan framing, immediate XPan bars in automatic review, a Full-frame control and the REC `ding`. Normal ▶ playback and the EVF were not repeated on the public image. Private lab build `fbf31293` (`ding` plus record-stop `dong`) was owner-tested on 18 November 2026 ("confirmed that the dong works perfectly good"). The public `ding` + `dong` image `01956513` (built from `f4b2848`) passed a short owner check on 18 November 2026 (boot, live XPan framing, immediate review bars, a Full-frame control, the ding and dong over several takes, no dong in the played clip, the AF beep); `ding`-only and `dong`-only images from this version are new images and hardware-untested. On **22 November 2026**, private lab build-22 (on a 128 GB exFAT card) was reported working for the one-press screenshot: RATE in ▶ saved an all-layers 2400×1600 JPEG, with the screen-to-Y22 work at about 0.6 s. The public image `809d3767` (`ding` + `dong` + `--screenshot rate`) passed a short owner check that day: boot, XPan, both cues, and RATE in ▶ on 3:2 JPEG and RAW+JPEG photos saving all-layers JPEGs. RATE on an XPan photo is cancelled (three bips, a known limit). On **23 November 2026** the owner checked the public release-candidate image `e2e7048d` (`--record-indicator ding --record-stop-indicator dong --screenshot rate`, the same code as this version, including the JPEG-only XPan review fix of [#31](https://github.com/WhiteAvocad0/r-mod/issues/31)): boot, both cues, RATE in ▶, screenshot anywhere with the automatic INFO from live view and from a menu, and a joystick cancel followed by INFO worked, and the RAW+L XPan review was normal. One JPEG-only XPan review late in that long first session was stretched; it has not been reproduced and remains an open observation. A fresh-boot check (two JPEG-only XPan photos) and a full repeat of the session ending with three JPEG-only XPan photos were reported correct the same day. This version: code identical to the public RC image `e2e7048d` checked on camera on 23 Nov 2026 (every object; only the source digest text differs); this exact image was not separately camera-run. Other screenshot images are hardware-untested. |
 | Canon EOS R5, other firmware versions | Any | **Porting / testing pending** | **Binary-incompatible.** Requires separate firmware-specific ROM dump, immutable code fingerprints, and verified bindings. **Never downgrade** or cross-flash. |
 | Canon EOS R5 C / EOS R5 Mark II | Any | **Porting / testing pending** | **Binary-incompatible.** Different hardware/firmware; never run EOS R5 `2.2.1` binaries on these bodies. |
 | Canon EOS R6 / R6 Mark II / R6 Mark III | Any | **Porting / testing pending** | **Binary-incompatible.** Requires target-specific port and read-only recon; never cross-flash R5 binaries. |
@@ -60,15 +62,15 @@ Community ports and firmware-specific validation are welcome. See [docs/porting.
 > [!TIP]
 > **New to this?** Start with the plain-language **[Getting started guide](docs/getting-started.md)**. It explains how the pieces fit together and walks through building, installing on a prepared card, testing and recovery.
 >
-> **Prefer a window to a terminal?** **[R5 Mod Assistant](docs/gui.md)** (*prototype*, `python3 tools/gui/app.py`) guides you step by step: camera check, ROM, BootDisk, features, build tools, build, boot card, copy and first test, with a check at every step and saved progress. On a Mac it can also prepare a card you formatted in the camera (backup first, one confirmation, Undo). The exFAT card path was verified on the owner's Mac and camera; FAT32 is untested. Its guided Canon Basic ROM-dump and BootDisk steps prepare a `<= 32 GB` FAT32 SDHC card for you to run in the camera and verify the returned dump or `gang200.bin`/`gang201.bin` readback (host-tested only; `DisableBootDisk` is hardware-untested). It runs the same builder and checks. You can [download it as an unsigned app](docs/gui.md#download-the-app) for macOS (`.dmg`, Apple Silicon or Intel) or Windows (`.zip`, x64, untested; card preparation stays macOS-only); desktop packages built from 0.2.0 include the GNU Arm toolchain for offline use. The earlier 0.1.x packages and source checkouts need a separate compiler.
+> **Prefer a window to a terminal?** **[R Mod Assistant](docs/gui.md)** (*prototype*, `python3 tools/gui/app.py`) guides you step by step: camera check, ROM, BootDisk, features, build tools, build, boot card, copy and first test, with a check at every step and saved progress. On a Mac it can also prepare a card you formatted in the camera (backup first, one confirmation, Undo). The exFAT card path was verified on the owner's Mac and camera; FAT32 is untested. Its guided Canon Basic ROM-dump and BootDisk steps prepare a `<= 32 GB` FAT32 SDHC card for you to run in the camera and verify the returned dump or `gang200.bin`/`gang201.bin` readback (host-tested only; `DisableBootDisk` is hardware-untested). It runs the same builder and checks. You can [download it as an unsigned app](docs/gui.md#download-the-app) for macOS (`.dmg`, Apple Silicon or Intel) or Windows (`.zip`, x64, untested; card preparation stays macOS-only); desktop packages built from 0.2.0 include the GNU Arm toolchain for offline use. The earlier 0.1.x packages and source checkouts need a separate compiler.
 
 Full prerequisites, ROM acquisition guidance, card preparation notes, and recovery limits are in **[docs/usage.md](docs/usage.md)**. For deep XPan internals, see **[docs/xpan.md](docs/xpan.md)**.
 
 ### Clone and Run Host Tests (No ROM or ARM Toolchain Needed)
 
 ```sh
-git clone https://github.com/WhiteAvocad0/canon-r5-mod.git
-cd canon-r5-mod
+git clone https://github.com/WhiteAvocad0/r-mod.git
+cd r-mod
 python3 -m unittest discover -s tests -v
 ```
 
@@ -111,7 +113,20 @@ Add `--record-indicator ding` to the same command for the opt-in movie record st
 > [!NOTE]
 > `--profile xpan-crop` is **silent by default (no audio)** and rejects `--startup-wav` / `--shutter-wav`. It derives `target-page.bin`, `frame_row_constants.h`, `menu-vector.bin`, and `feature-targets.h` into `--output` **only after** strict verification of R5 `2.2.1` immutable code, table, and vector resource fingerprints (`tools/contracts.py`), while admitting per-camera settings variance outside immutable code and recording your actual ROM SHA-256 as provenance.
 
-Both commands never contact a camera or write removable media and produce `autoexec.bin`, `build.json`, `source-manifest.json`, `symbols.json`, and `handoff.map` inside `--output`. Next, follow **[docs/usage.md](docs/usage.md)** for card backup, existing `BootDisk` prerequisite checks, native `EOS_DEVELOP`/`BOOTDISK` card metadata, and recovery limits (no bootflag activator is provided; the only card writer is R5 Mod Assistant's opt-in boot-marker step).
+### Build Option C: Extras Without XPan (`extras`, Hardware-Untested)
+
+```sh
+python3 tools/build.py \
+  --profile extras \
+  --rom /path/to/eos-r5-221-rom.bin \
+  --toolchain /path/to/arm-none-eabi-15.2.1/bin \
+  --screenshot rate --record-indicator ding --record-stop-indicator dong \
+  --output build/my-r5-extras
+```
+
+`--profile extras` builds the one-press screenshot and the movie record cues **without the XPan crop**: pick any of the three options, at least one (no WAV files). Canon's `16:9` option stays stock. **No camera has run an `extras` image yet.** See [docs/usage.md](docs/usage.md#extras-without-xpan---profile-extras).
+
+All of these commands never contact a camera or write removable media and produce `autoexec.bin`, `build.json`, `source-manifest.json`, `symbols.json`, and `handoff.map` inside `--output`. Next, follow **[docs/usage.md](docs/usage.md)** for card backup, existing `BootDisk` prerequisite checks, native `EOS_DEVELOP`/`BOOTDISK` card metadata, and recovery limits (no bootflag activator is provided; the only card writer is R Mod Assistant's opt-in boot-marker step).
 
 ---
 
@@ -120,7 +135,7 @@ Both commands never contact a camera or write removable media and produce `autoe
 Copy this prompt into an agent that can read this repository and inspect your computer. Replace the goal and any details you know; the agent should inspect what it can and ask only for missing information. The longer [agent-assisted setup guide](docs/agent-setup.md) explains the lessons behind the prompt.
 
 ```text
-Help me use https://github.com/WhiteAvocad0/canon-r5-mod.
+Help me use https://github.com/WhiteAvocad0/r-mod.
 My goal is [silent XPan cropping / custom startup and shutter audio].
 My camera model and firmware are [fill in, or ask me to check].
 My computer/OS, card and input files are [fill in what I know].
@@ -144,7 +159,7 @@ Keep the silent XPan and audio profiles separate.
 Inspect the card's actual device identity, capacity, filesystem and
 writability before preparing anything. Preserve existing files and
 honor my backup instructions. This builder does not enable BootDisk
-or prepare boot sectors; only R5 Mod Assistant's opt-in Prepare
+or prepare boot sectors; only R Mod Assistant's opt-in Prepare
 card tab writes boot markers, when I choose it. Do not invent other
 steps, format media, write camera flags, or force an unmount. If a required prerequisite
 is unknown, explain it and continue only the independent offline work.
@@ -201,9 +216,9 @@ For `--profile xpan-crop`, the primary/secondary boot handoff places resident co
 ## Community Testing and Ports
 
 Original EOS R5 `2.2.1` owners who meet the boot-enabled prerequisites can submit:
-- **[XPan Test Report](https://github.com/WhiteAvocad0/canon-r5-mod/issues/new?template=xpan-test-report.yml)** — report quality, display (`LCD`/`EVF`), orientation, first-open vs away/back behavior, `source_manifest_sha256`, and exact reproduction steps.
-- **[R5 2.2.1 Test Report](https://github.com/WhiteAvocad0/canon-r5-mod/issues/new?template=r5-test-report.yml)** — report `shutter-feedback` audio or general R5 `2.2.1` host/hardware tests.
-- **[Port Request](https://github.com/WhiteAvocad0/canon-r5-mod/issues/new?template=port-request.yml)** — start read-only recon for other R5 firmware versions or R5 C / R5 II / R6-family bodies per [docs/porting.md](docs/porting.md). Never run R5 `2.2.1` binaries on other cameras.
+- **[XPan Test Report](https://github.com/WhiteAvocad0/r-mod/issues/new?template=xpan-test-report.yml)** — report quality, display (`LCD`/`EVF`), orientation, first-open vs away/back behavior, `source_manifest_sha256`, and exact reproduction steps.
+- **[R5 2.2.1 Test Report](https://github.com/WhiteAvocad0/r-mod/issues/new?template=r5-test-report.yml)** — report `shutter-feedback` audio or general R5 `2.2.1` host/hardware tests.
+- **[Port Request](https://github.com/WhiteAvocad0/r-mod/issues/new?template=port-request.yml)** — start read-only recon for other R5 firmware versions or R5 C / R5 II / R6-family bodies per [docs/porting.md](docs/porting.md). Never run R5 `2.2.1` binaries on other cameras.
 
 **Never upload Canon ROM dumps, `.FIR` updates, `.CR3`/`.JPG` photos, copyrighted audio clips, or raw SD card images.**
 

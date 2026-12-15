@@ -1,9 +1,9 @@
 """Entry point of the packaged macOS and Windows app (PyInstaller runs this file frozen).
 
-It runs R5 Mod Assistant from the repository tree the app carries unchanged as data
+It runs R Mod Assistant from the repository tree the app carries unchanged as data
 (sys._MEIPASS/r5-mod: Contents/Resources/r5-mod on macOS, _internal/r5-mod on Windows),
 not from frozen copies of its modules, so the paths the modules derive from __file__ and
-the builder's source manifest match a checkout. r5-mod-assistant.spec leaves the tree's
+the builder's source manifest match a checkout. r-mod-assistant.spec leaves the tree's
 own modules out of the frozen archive; only the Python standard library they need is
 frozen. See tools/gui/bundle.py for the modes.
 """

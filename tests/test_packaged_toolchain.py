@@ -28,7 +28,7 @@ class ToolchainFixture(unittest.TestCase):
             zf.writestr(f"{prefix}/lib/empty/", b"")
 
     def target(self, platform, arch):
-        target = build_app.target_for(self.base / "dist", "R5 Mod Assistant", platform, arch)
+        target = build_app.target_for(self.base / "dist", "R Mod Assistant", platform, arch)
         for group in ("common", "windows", "macos"):
             notices = target.tree / "packaging" / "xpack-notices" / group
             notices.mkdir(parents=True)
@@ -63,7 +63,7 @@ class PackagedToolchainTests(ToolchainFixture):
         with mock.patch.object(build_app, "write_extras"):
             build_app.make_zip(target, package, {}, "", self.base)
         with zipfile.ZipFile(package) as zf:
-            root = "R5 Mod Assistant/_internal/arm-toolchain/"
+            root = "R Mod Assistant/_internal/arm-toolchain/"
             self.assertEqual(zf.read(root + "bin/arm-none-eabi-gcc.exe"), b"compiler")
             self.assertEqual(zf.read(root + "distro-info/licenses/gcc/COPYING"), b"license")
             self.assertTrue(zf.getinfo(root + "lib/empty/").is_dir())

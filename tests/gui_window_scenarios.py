@@ -73,8 +73,8 @@ class VisibleWindowScenario(WindowFixture):
         app = self.build("light")
         self.assertEqual(app.language_menu.get(), "English")
         app.wizard.goto(self.wizard_mod.FEATURES)
-        app.profile_var.set("xpan-crop")
-        app._profile_changed()
+        app.profile_rows["xpan-crop"][0].set(True)
+        app._tick_profile("xpan-crop")
         app.bootdisk_ack.set(True)
         app._append_log("raw build output {untouched}")
         app.result.set(theme.SUCCESS, "Built and verified", message("Folder: {root}", root="/card/{Next}"))
@@ -90,7 +90,9 @@ class VisibleWindowScenario(WindowFixture):
                 self.assertEqual(app.shots_button.cget("text"), action)
                 self.assertTrue(app.language_menu.winfo_ismapped())
                 right = self.root.winfo_rootx() + self.root.winfo_width()
-                self.assertLess(right - app.language_menu.winfo_rootx() - app.language_menu.winfo_width(), 50)
+                # Language sits at the right of the toolbar, before Help.
+                gap = right - app.language_menu.winfo_rootx() - app.language_menu.winfo_width()
+                self.assertLess(gap, app.help_button.winfo_width() + 50)
                 self.assertLess(app.language_menu.winfo_rooty() - self.root.winfo_rooty(), 30)
                 self.assertEqual(app.utility, "screenshots")
                 self.assertEqual(app.wizard.current, self.wizard_mod.FEATURES)
@@ -104,11 +106,11 @@ class VisibleWindowScenario(WindowFixture):
                     self.assertEqual(title, app.words.render("All done"))
                     self.assertNotIn("Setup is complete.", content)
         app._back()
-        combo = app.option_widgets["record_indicator"][0]
-        combo.current(1)
-        combo.event_generate("<<ComboboxSelected>>")
+        tick = app.option_widgets["record_indicator"][0]
+        tick.invoke()
         self.assertEqual(app.state.options["record_indicator"], "ding")
-        self.assertEqual(combo.get(), app.words.render("Ding: struck-bar chime, 250 ms"))
+        combo = app.option_widgets["record_indicator"][2]
+        self.assertEqual(combo.get(), app.words.render("Ding"))
         poll_timer = app._poll_timer
         root = self.root
         self._destroy()
@@ -119,7 +121,8 @@ class VisibleWindowScenario(WindowFixture):
         self.assertEqual(reopened.language_menu.get(), "Español")
         self.assertEqual(reopened.wizard.current, self.wizard_mod.FEATURES)
         self.assertEqual(reopened.state.options["record_indicator"], "ding")
-        self.assertEqual(reopened.next_button.cget("text"), "Siguiente")
+        self.assertEqual(reopened.next_button.cget("text"), reopened.words.render("Continue"))
+        self.assertNotEqual(reopened.next_button.cget("text"), "Continue")
         self.root.deiconify()
         self.root.update()
         self.assertTrue(reopened.language_menu.winfo_ismapped())
@@ -127,7 +130,7 @@ class VisibleWindowScenario(WindowFixture):
         reopened.language_menu.event_generate("<<ComboboxSelected>>")
         self.root.update()
         self.assertEqual(reopened.words.language, "en")
-        self.assertEqual(reopened.next_button.cget("text"), "Next")
+        self.assertEqual(reopened.next_button.cget("text"), "Continue")
 
     def compact_navigation(self):
         from tkinter import ttk
@@ -138,15 +141,9 @@ class VisibleWindowScenario(WindowFixture):
             app.language_menu.event_generate("<<ComboboxSelected>>")
             for size in ((640, 480), (800, 600), theme.DEFAULT_WINDOW):
                 self.root.geometry("%dx%d" % size)
-                app.wizard.saved.current = self.wizard_mod.BOOTCARD
+                app.wizard.saved.current = self.wizard_mod.CARD
                 app.utility = None
                 app.refresh()
-                undo = app.prep_undo.master.master
-                if not undo.winfo_manager():
-                    toggle = next(w for w in undo.master.winfo_children()
-                                  if isinstance(w, ttk.Button) and w.cget("text").endswith(
-                                      app.words.render("Restore a card backup")))
-                    toggle.invoke()
                 self.root.update_idletasks()
                 # The window manager may limit the requested size to its usable desktop.
                 shell = app.sidebar.master
@@ -156,7 +153,7 @@ class VisibleWindowScenario(WindowFixture):
                 with self.subTest(language=language, requested=size, viewport=viewport):
                     self.assertEqual(bool(app.step_menu_button.winfo_ismapped()), compact)
                     self.assertEqual(bool(app.sidebar.winfo_ismapped()), not compact)
-                    for button in (app.prep_restore, app.prep_undo, app.language_menu):
+                    for button in (app.prep_restore, app.prep_undo, app.language_menu, app.help_button):
                         self.assertTrue(button.winfo_ismapped())
                         self.assertGreaterEqual(button.winfo_width() + 1, button.winfo_reqwidth())
                         self.assertGreaterEqual(button.winfo_rootx(), shell.winfo_rootx())

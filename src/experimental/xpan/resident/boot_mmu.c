@@ -1,15 +1,21 @@
 #include "boot_mmu.h"
 #ifdef OBSERVER_FIRMWARE
 #include "../root_native.h"
+#if !defined(R5_XPAN_CROP_OFF) || !R5_XPAN_CROP_OFF
 #include "../menu_native.h"
+#endif
 #if !defined(R5_CROP_ONLY) || !R5_CROP_ONLY
 #include "../pcm_runtime.h"
 #endif
+#if !defined(R5_XPAN_CROP_OFF) || !R5_XPAN_CROP_OFF
 #include "../jpeg_crop_trace.h"
+#endif
 #include "../export_refresh.h"
+#if !defined(R5_XPAN_CROP_OFF) || !R5_XPAN_CROP_OFF
 #include "../frame_native.h"
 #include "../frame_disable_trace.h"
 #include "../playback_report.h"
+#endif
 #if defined(R5_RECORD_INDICATOR) && R5_RECORD_INDICATOR
 #include "../rec_tone.h"
 #endif
@@ -135,14 +141,21 @@ CODE void boot_mmu_emit_bundle(void *unused, unsigned reports)
         native_read_word(0x171dcu), native_read_word(0x158d0u),
         native_read_word(0x30830u), native_read_word(0x30840u));
     observer_api.debug(OBSERVER_CLASS, OBSERVER_LEVEL, end_fmt, reports);
+#if defined(R5_XPAN_CROP_OFF) && R5_XPAN_CROP_OFF
+    /* No XPan crop: only the private-root result rows (R5G1 U/T/L), without the menu rows. */
+    root_report(reports,&late);
+#else
     menu_report(reports,&late);
+#endif
 #if !defined(R5_CROP_ONLY) || !R5_CROP_ONLY
     pcm_runtime_report(reports);
 #endif
+#if !defined(R5_XPAN_CROP_OFF) || !R5_XPAN_CROP_OFF
     jpeg_crop_trace_report(reports);
     frame_native_report(reports);
     frame_disable_report(reports);
     playback_report(reports);
+#endif
 #if defined(R5_RECORD_INDICATOR) && R5_RECORD_INDICATOR
     rec_tone_report(reports);
 #endif

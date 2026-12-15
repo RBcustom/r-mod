@@ -22,7 +22,7 @@ Native exFAT boot and Canon Basic debug export are separate paths. The full-capa
 
 Our earlier host verification confused a read-only mounted volume with physically unwritable media. An agent should distinguish physical-media writability from volume/mount state. If normal unmount/verification is blocked by the macOS login screen, ask for unlock and wait; do not force the unmount or repeat the payload write. A password belongs in the local OS prompt, never in chat.
 
-The public builder writes offline build outputs only. It does not activate the camera's persistent BootDisk flag or install card boot markers. R5 Mod Assistant's opt-in [Prepare card](gui.md#step-7-prepare-the-boot-card) tab (macOS; exFAT verified on the owner's Mac and camera, FAT32 untested) is the one supported way to write the markers, and the owner runs it. An unknown activation prerequisite remains unknown. Any separately proposed persistent or destructive operation needs the owner's specific authorization.
+The public builder writes offline build outputs only. It does not activate the camera's persistent BootDisk flag or install card boot markers. R Mod Assistant's opt-in [Get your card ready](gui.md#step-6-get-your-card-ready) step (macOS; exFAT verified on the owner's Mac and camera, FAT32 untested) is the one supported way to write the markers, and the owner runs it. An unknown activation prerequisite remains unknown. Any separately proposed persistent or destructive operation needs the owner's specific authorization.
 
 ## Test one coherent session
 
