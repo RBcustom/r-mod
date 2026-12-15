@@ -97,7 +97,7 @@ class ToolchainTests(unittest.TestCase):
             non_exec = root / "non_exec"
             non_exec.mkdir()
             write_mock_toolchain(non_exec, non_exec={"arm-none-eabi-nm"})
-            if os.geteuid() != 0 and not (os.stat(non_exec / "arm-none-eabi-nm").st_mode & stat.S_IXUSR):
+            if os.name == "posix" and os.geteuid() != 0 and not (os.stat(non_exec / "arm-none-eabi-nm").st_mode & stat.S_IXUSR):
                 with self.assertRaisesRegex(ValueError, "not executable"):
                     admit_toolchain(non_exec)
 

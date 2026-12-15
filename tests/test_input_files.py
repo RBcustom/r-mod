@@ -1,4 +1,5 @@
 """Regular-file admission and bounded input reads at the owning I/O boundary."""
+import os
 import hashlib
 from pathlib import Path
 import tempfile
@@ -38,7 +39,7 @@ class InputFilesTests(unittest.TestCase):
         import build
         self.assertTrue(hasattr(build, "read_regular_file"), "regular input admission missing")
         with tempfile.TemporaryDirectory() as d:
-            for p in [Path(d), Path("/dev/null")]:
+            for p in [Path(d), *([Path("/dev/null")] if os.name == "posix" else [])]:
                 with self.subTest(path=p), mock.patch("os.open", side_effect=AssertionError("nonregular open")):
                     with self.assertRaisesRegex(ValueError, "regular file"):
                         build.read_regular_file(p, exact_bytes=1)

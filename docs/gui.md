@@ -38,7 +38,7 @@ Packages built from version 0.2.0 include xPack GNU Arm Embedded GCC 15.2.1-1.1,
 3. Leave the extracted app folder together. It contains the compiler and the files GCC uses to build your mod.
 4. **Card preparation is macOS only.** Writing a card's boot markers ([step 6](#step-6-get-your-card-ready)) and the one-click Canon Basic cards in steps 2 and 3 are offered on a Mac only. On Windows, prepare the card on a Mac first, choose *My card is already ready* in step 6, then put the mod on that card in [part 2 of step 6](#part-2-put-the-mod-on-the-card).
 
-The Windows app has only been checked by its CI self-test on GitHub's `windows-latest` runner. A real build (toolchain, ROM) and the copy to a card haven't been tried on Windows.
+The Windows app has been checked by its CI self-test on GitHub's `windows-latest` runner, and on one Windows 11 PC (15 December 2026), where it was built, passed the same self-test and its window was timed and resized. A real build with a ROM and the copy to a card haven't been tried on Windows.
 
 ### Licences and source code
 

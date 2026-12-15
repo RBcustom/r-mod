@@ -241,22 +241,32 @@ def _flat(style, name, colour, **extra):
     style.configure(name, lightcolor=colour, darkcolor=colour, **extra)
 
 
+# ttk repeats a button face's centre to fit each label, one paint per repeat. A one-pixel centre means
+# thousands of paints per window, which takes Windows seconds; this one covers most buttons in one.
+FACE_CENTRE = (256, 64)
+
+
 def _button_face(root, name, radius, outside, edge, fill):
-    """A small anti-aliased corner tile. ttk stretches its centre to fit each label."""
+    """Anti-aliased corners around a flat centre of FACE_CENTRE pixels. ttk repeats the centre to fit each label."""
     def rgb(colour):
         return tuple(int(colour[i:i + 2], 16) for i in (1, 3, 5))
 
     outer, stroke, inner = map(rgb, (outside, edge, fill))
     side = 2 * radius + 1
-    pixels = bytearray()
+    width, height = (2 * radius + n for n in FACE_CENTRE)
+    rows = []
     for y in range(side):
+        pixels = bytearray()
         for x in range(side):
             distance = hypot(abs(x - radius), abs(y - radius))
             coverage = max(0, min(1, radius + 0.5 - distance))
             interior = max(0, min(1, radius - 0.5 - distance))
             for a, b, c in zip(outer, stroke, inner):
                 pixels.append(round(a * (1 - coverage) + b * (coverage - interior) + c * interior))
-    ppm = f"P6\n{side} {side}\n255\n".encode() + pixels
+        left, middle, right = pixels[:3 * radius], pixels[3 * radius:3 * radius + 3], pixels[3 * radius + 3:]
+        rows.append(bytes(left + middle * FACE_CENTRE[0] + right))
+    data = b"".join(rows[:radius]) + rows[radius] * FACE_CENTRE[1] + b"".join(rows[radius + 1:])
+    ppm = f"P6\n{width} {height}\n255\n".encode() + data
     root.tk.call("image", "create", "photo", name, "-format", "ppm", "-data", ppm)
     return name
 
@@ -344,7 +354,8 @@ def _push_buttons(root, style, p, appearance, radius):
                                  ("pressed", face("pressed", outline, pressed)),
                                  ("focus", face("focus", p.focus, normal)),
                                  ("active", face("hover", outline, hover)),
-                                 border=radius, padding=2, sticky="nswe")
+                                 border=radius, padding=2, sticky="nswe",
+                                 width=2 * radius + 1, height=2 * radius + 1)  # the smallest button, not the image
         style.layout(widget_style, [(element, {"sticky": "nswe", "children": [
             ("Button.padding", {"sticky": "nswe", "children": [("Button.label", {"sticky": "nswe"})]})
         ]})])

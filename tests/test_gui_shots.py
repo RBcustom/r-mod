@@ -1,6 +1,7 @@
 """The Screenshots utility: its widget-free state, and the real window (skipped without Tk)."""
 from datetime import date
 from pathlib import Path
+import os
 import sys
 import tempfile
 import time
@@ -48,7 +49,7 @@ class StateTests(Folders):
         self.assertEqual(source.describe(), f"2 screenshots in {self.r5shots}.")
         st.set_source(source)
         self.assertEqual(st.blockers(), [])
-        for bad in (self.r5shots / "png", self.card, self.home, Path("/"), Path("/usr/share")):
+        for bad in (self.r5shots / "png", self.card, self.home, Path("/"), *([Path("/usr/share")] if os.name == "posix" else [])):
             st.set_output(bad)
             self.assertTrue(st.blockers(), bad)
         st.set_output(self.home / "Pictures" / "R5")

@@ -280,7 +280,7 @@ class ScreenshotFolderTests(unittest.TestCase):
         self.assertEqual(list((self.card / "DCIM" / "R5SHOTS").iterdir()), [])
         self.assertIn("Created the empty screenshot folder DCIM/R5SHOTS on the card.", result.messages)
         after = snapshot(self.card)
-        self.assertEqual({k: v for k, v in after.items() if k.casefold() not in ("autoexec.bin", "dcim/r5shots")}, before)
+        self.assertEqual({k: v for k, v in after.items() if Path(k).as_posix().casefold() not in ("autoexec.bin", "dcim/r5shots")}, before)
 
     def test_without_the_option_no_folder_is_made(self):
         self.copy()

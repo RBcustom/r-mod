@@ -2,6 +2,7 @@
 from pathlib import Path
 import sys
 import tempfile
+import time
 import unittest
 from unittest import mock
 
@@ -56,6 +57,16 @@ class WindowFixture(unittest.TestCase):
         self.root.update_idletasks()
         return app
 
+    def settle(self):
+        """Finish the layout after a change. Windows shows, resizes and maps a visible window only
+        while its messages are processed, so idle tasks alone leave the old geometry there."""
+        self.root.update_idletasks()
+        if sys.platform == "win32":
+            end = time.monotonic() + 0.3
+            while time.monotonic() < end:
+                self.root.update()
+                time.sleep(0.01)
+
     def _descendants(self, widget):
         for child in widget.winfo_children():
             yield child
@@ -85,7 +96,7 @@ class VisibleWindowScenario(WindowFixture):
             for language, label, action in (("zh_CN", "语言", "转换为 PNG"), ("es", "Idioma", "Convertir a PNG")):
                 app.language_menu.current(list(LANGUAGES).index(language))
                 app.language_menu.event_generate("<<ComboboxSelected>>")
-                self.root.update_idletasks()
+                self.settle()
                 self.assertEqual(app.language_label.cget("text"), label)
                 self.assertEqual(app.shots_button.cget("text"), action)
                 self.assertTrue(app.language_menu.winfo_ismapped())
@@ -144,7 +155,7 @@ class VisibleWindowScenario(WindowFixture):
                 app.wizard.saved.current = self.wizard_mod.CARD
                 app.utility = None
                 app.refresh()
-                self.root.update_idletasks()
+                self.settle()
                 # The window manager may limit the requested size to its usable desktop.
                 shell = app.sidebar.master
                 viewport = shell.winfo_width(), shell.winfo_height()
@@ -181,7 +192,7 @@ class VisibleWindowScenario(WindowFixture):
 
         def geometry(width, height):
             self.root.geometry(f"{width}x{height}")
-            self.root.update_idletasks()
+            self.settle()
             return (app._inners["screenshots"].winfo_width(), folder_field.winfo_width(),
                     int(str(status.text.cget("wraplength"))), status.text.winfo_reqheight())
 
