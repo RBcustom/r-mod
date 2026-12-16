@@ -13,6 +13,7 @@
 #include "playback_mask_native.h"
 #include "q_label.h"
 #include "export_refresh.h"
+#include "preview_fix.h"
 #include "review_crop.h"
 #include "xpan_authority.h"
 #include "xpan_review_gate.h"

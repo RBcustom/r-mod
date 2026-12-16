@@ -408,8 +408,8 @@ class Admission(unittest.TestCase):
             for choice in ("total", "both"):
                 got = self.admit(choice, crop)
                 self.assertEqual([h["destination"] for h in got.hooks if int(h["va"], 16) == shc.HOOK[0]], [owner])
-                self.assertEqual(len(got.hooks), 34 if crop else 3)
-        self.assertEqual(len(self.admit("off", True).hooks), 34)
+                self.assertEqual(len(got.hooks), 40 if crop else 3)
+        self.assertEqual(len(self.admit("off", True).hooks), 40)
 
     def test_pages_are_checked_only_with_the_option(self):
         manifest = self.inputs[0]

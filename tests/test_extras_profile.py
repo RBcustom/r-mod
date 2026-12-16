@@ -80,9 +80,9 @@ class HookInventory(unittest.TestCase):
 
     def test_crop_on_inventory_is_unchanged(self):
         contract, hooks, _ = feature_contract.load_hooks()
-        self.assertEqual((len(hooks), len(contract["source_guard_pages"])), (34, 137))
+        self.assertEqual((len(hooks), len(contract["source_guard_pages"])), (40, 143))
         self.assertNotIn("xpan_crop", contract)
-        self.assertEqual(len(contract["hook_extensions"]), 5)
+        self.assertEqual(len(contract["hook_extensions"]), 6)
         again = feature_contract.load_hooks(crop=True)
         self.assertEqual((again[0], again[1]), (contract, hooks))
 
@@ -126,7 +126,7 @@ class HookInventory(unittest.TestCase):
                 self.assertNotIn(name, targets)
             self.assertEqual(record["pages"], [0xE0100000, 0xE02A7000, 0xE07C6000])
             self.assertFalse(record["xpan_crop"])
-            self.assertEqual(record["capacity"], {"pages": 21, "tables": 10, "patches": 35})
+            self.assertEqual(record["capacity"], {"pages": 23, "tables": 10, "patches": 41})
 
 
 class CropSymbols(unittest.TestCase):
@@ -181,8 +181,8 @@ class Admission(unittest.TestCase):
                     expected = SIZES[extensions(start, stop, shot)][0]
                     self.assertEqual(len(a.hooks), expected)
                     self.assertEqual([h["destination"] for h in a.hooks[:2]], list(RUNTIME))
-                    # 3 boot tables + 148 code pages + the selected extras' pages; no framing table, no menu vector.
-                    regions = 3 + 148 + (3 if start or stop else 0) + (25 if shot else 0)
+                    # 3 boot tables + 156 code pages + the selected extras' pages; no framing table, no menu vector.
+                    regions = 3 + 156 + (3 if start or stop else 0) + (25 if shot else 0)
                     self.assertEqual(a.rom_provenance["verified_xpan_regions"], regions)
                     self.assertFalse(a.rom_provenance["xpan_crop"])
                     names = {e["name"] for e in a.rom_provenance["xpan_fingerprints"]}
@@ -190,9 +190,9 @@ class Admission(unittest.TestCase):
 
     def test_crop_on_admission_is_unchanged(self):
         a = self.admit(self.inputs[-1], True)
-        self.assertEqual(a.rom_provenance["verified_xpan_regions"], 2 + 3 + 148 + 3 + 25)
+        self.assertEqual(a.rom_provenance["verified_xpan_regions"], 2 + 3 + 156 + 3 + 25)
         self.assertNotIn("xpan_crop", a.rom_provenance)
-        self.assertEqual(len(a.hooks), 38)
+        self.assertEqual(len(a.hooks), 44)
         self.assertIsNotNone(a.vector_bytes)
 
     def test_crop_resources_are_not_checked_but_runtime_and_extras_pages_are(self):
@@ -209,7 +209,7 @@ class Admission(unittest.TestCase):
         self.admit(flipped(vector), False)
         with self.assertRaisesRegex(ValueError, "menu_vector_resource"):
             self.admit(flipped(vector), True)
-        # The framing table is not checked as a table, but its page is one of the 148 code pages
+        # The framing table is not checked as a table, but its page is one of the 156 code pages
         # every build keeps, so a changed table is still refused, by the page's name.
         table = xpan_contract["framing_table"]["address"] + 8
         with self.assertRaisesRegex(ValueError, "framing_table"):
@@ -254,7 +254,7 @@ class Admission(unittest.TestCase):
             summary = build_mod.check_rom(path, profile="extras", record_indicator="ding", screenshot="rate", **kwargs)
             self.assertEqual((summary["profile"], summary["record_indicator"], summary["record_stop_indicator"],
                               summary["screenshot"]), ("extras", "ding", "off", "rate"))
-            self.assertEqual(summary["verified_xpan_regions"], 3 + 148 + 3 + 25)
+            self.assertEqual(summary["verified_xpan_regions"], 3 + 156 + 3 + 25)
             with self.assertRaisesRegex(ValueError, "--profile extras needs at least one of"):
                 build_mod.check_rom(path, profile="extras", **kwargs)
             self.assertEqual(list(Path(tmp).iterdir()), [path])

@@ -184,6 +184,7 @@
     "playback-native-hooks.json",
     "playback-mask-hooks.json",
     "q-label-hooks.json",
-    "xpan-review-hooks.json"
+    "xpan-review-hooks.json",
+    "xpan-preview-hooks.json"
   ]
 }

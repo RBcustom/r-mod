@@ -77,6 +77,9 @@ def compute_symbols():
         "xpan_review_authority_entry", "xpan_review_authority_observe", "xpan_review_outline_entry",
         "xpan_review_outline_decide", "xpan_review_gate_crop", "review_crop_entry", "review_crop_original",
         "review_crop_native_post", "review_crop_apply",
+        "xpan_preview_resize_entry", "xpan_preview_thumb_entry", "xpan_preview_encode_entry",
+        "xpan_preview_resize2_entry", "xpan_preview_thumb2_entry", "xpan_preview_encode2_entry",
+        "xpan_preview_resize", "xpan_preview_thumb", "xpan_preview_record", "xpan_preview_note",
     ]
     for p in MANIFEST["patches"]:
         if p["symbol"] not in code_names:

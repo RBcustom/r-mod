@@ -1456,8 +1456,10 @@ def _synthetic_indicator_rom():
 # E0711000, which moves that page's witness (feature-targets.h) and the ROM digest
 # (frame_row_constants.h); feature-contract.json carries the new
 # playback-mask-hooks.json digest. Image and commands are unchanged.
+# Updated for issue #34: the preview fix adds preview_fix.c, six hooks, pages
+# E0CD8000 and E0167000 and five guard pages to every crop build.
 DEFAULT_OFF_MOCK_IMAGE_SHA256 = "d947aeb135c56d02c169d967bb363bc3c48a7fbdfc6b49a47c52d648bbc2241a"
-DEFAULT_OFF_MOCK_DIGEST = "ce186ba537f342978e75674c5b45506f5a8ddcb51e2d0338835a0b0af4603aa0"
+DEFAULT_OFF_MOCK_DIGEST = "2c4a914073a3f99240f8dfa86290e295fde00e57f3c5bfa7f507e4a27567c6ff"
 # Outputs that carry the source digest (every tracked input change moves it) or
 # temporary host paths; everything else must be byte-identical.
 DIGEST_OR_PATH_OUTPUTS = {"build.json", "build.log", "source-manifest.json", "observer-source.h",
@@ -1597,9 +1599,9 @@ class MockBuildTests(unittest.TestCase):
         self.assertNotIn("R5_RECORD_INDICATOR", log)
         self.assertNotIn("rec_state_hook.S", log)
         feature = json.loads((out / "feature-contract.json").read_text())
-        self.assertEqual(len(feature["hooks"]), 34)
-        self.assertEqual(len(feature["pages"]), 20)
-        self.assertEqual(len(feature["source_guard_pages"]), 137)
+        self.assertEqual(len(feature["hooks"]), 40)
+        self.assertEqual(len(feature["pages"]), 22)
+        self.assertEqual(len(feature["source_guard_pages"]), 143)
 
     def test_default_build_refuses_a_retained_indicator_symbol(self):
         from unittest import mock
@@ -1638,9 +1640,9 @@ class MockBuildTests(unittest.TestCase):
                     self.assertIn(name, log)
                 # One hook inventory for any cue selection: the same capacity and fingerprinted pages.
                 feature = json.loads((out / "feature-contract.json").read_text())
-                self.assertEqual(len(feature["hooks"]), 35)
-                self.assertEqual(len(feature["pages"]), 21)
-                self.assertEqual(len(feature["source_guard_pages"]), 139)
+                self.assertEqual(len(feature["hooks"]), 41)
+                self.assertEqual(len(feature["pages"]), 23)
+                self.assertEqual(len(feature["source_guard_pages"]), 145)
                 manifest = json.loads((out / "source-manifest.json").read_text())
                 config = manifest["configuration"]["record_indicator"]
                 self.assertEqual((config["cue"], config["stop_cue"]), (start or "off", stop or "off"))
@@ -1697,7 +1699,7 @@ class RealBuildTests(unittest.TestCase):
         feature = json.loads((out / "feature-contract.json").read_text())
         self.assertIn("rec_state_entry", [h["destination"] for h in feature["hooks"]])
         self.assertEqual((len(feature["hooks"]), len(feature["pages"]), len(feature["source_guard_pages"])),
-                         (35, 21, 139))
+                         (41, 23, 145))
 
 
 if __name__ == "__main__":

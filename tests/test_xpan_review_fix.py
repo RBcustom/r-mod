@@ -310,9 +310,9 @@ class ReviewFixTests(unittest.TestCase):
         contract, hooks, _ = feature_contract.load_hooks()
         pages = {int(h["va"], 16) & ~4095 for h in hooks}
         tables = {(p >> 20) & 15 for p in pages}
-        self.assertEqual((len(hooks), len(pages), len(tables), len(contract["source_guard_pages"])), (34, 20, 10, 137))
-        self.assertEqual(feature_contract.native_limit("code_patch.h", "CODE_PATCH_MAX"), 35)
-        self.assertEqual(feature_contract.native_limit("multi_plan.h", "MULTI_MAX_PAGES"), 21)
+        self.assertEqual((len(hooks), len(pages), len(tables), len(contract["source_guard_pages"])), (40, 22, 10, 143))
+        self.assertEqual(feature_contract.native_limit("code_patch.h", "CODE_PATCH_MAX"), 41)
+        self.assertEqual(feature_contract.native_limit("multi_plan.h", "MULTI_MAX_PAGES"), 23)
         self.assertEqual(feature_contract.native_limit("multi_plan.h", "MULTI_MAX_TABLES"), 10)
         guards = [int(v, 16) for v in contract["source_guard_pages"]]
         validate_xpan_target_contract_consistency(MANIFEST, TARGET_CONTRACT, XPAN_TARGET_CONTRACT, hooks=hooks,

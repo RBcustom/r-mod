@@ -139,6 +139,7 @@ All addresses below belong exclusively to Canon EOS R5 `2.2.1` for `--profile xp
 | Framing row table | `0xE20CFC64` | ROM rodata table | `70` x `12`-word display framing table (`3,360` B; RAM `0x0002648C`). |
 | Live framing hooks (`frame_native`) | `0xE07C3DAA`..`0xE07C42DE`, `0xE07F671E`, `0xE0392184` | ROM hook sites | Live LCD (`display=1`) and EVF (`display=0x10`) bar projection. |
 | Saved crop / JPEG / ROI hooks | `0xE07D030C`, `0xE0CD98DA`, `0xE0CD986C`, `0xE017B61C`, `0xE098FB2C` | ROM hook sites | Saved `8192x3024` Large JPEG and `8192x5464` CR3 crop `(0,1220,8192,3024)`. |
+| Preview and thumbnail hooks (#34) | `0xE0CD95EA`, `0xE0CD87D6`, `0xE0CD8C7C`; `0xE01672AC`, `0xE0CD8AB4`, `0xE0CD8D7C` | ROM hook sites | Resize job entry, thumbnail request and preview encoder record, in Canon's first and second set of steps. Window register `0xD2144098` (read only) must be `2`. |
 | Playback Main / tags / cache | `0xE0334E4C`, `0xE03141E4`, `0xE0318FD0`, `0xE07732BE` | ROM hook sites | File-tag capture, `O+0x34==0` image-ready check, cache publication. |
 | Typed IFD high pool | `[0x44F86000, 0x45003000)` | RAM domain | Admitted typed IFD span (`44`-byte object, L1 descriptors `0x44054402`/`0x45054402`). |
 | `fit` (`playback_mask_fit_entry`) | `0xE0710D04` (caller `0xE07110FD`) | ROM hook site | Playback crop-ROI fit (`drawOneImage` `0xE071106E` -> `GRAPHICS_DrawOneImageForTrimImage` `0xE078DE84`). |

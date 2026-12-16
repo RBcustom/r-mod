@@ -294,7 +294,7 @@ class ContractsAndCatalog(unittest.TestCase):
                                                      ("multi_plan.h", "MULTI_MAX_TABLES"),
                                                      ("multi_plan.h", "MULTI_MAX_TABLES_SCREENSHOT"))}
         self.assertEqual((limits["CODE_PATCH_MAX_SCREENSHOT"], limits["MULTI_MAX_PAGES_SCREENSHOT"],
-                          limits["MULTI_MAX_TABLES_SCREENSHOT"]), (38, 24, 11))
+                          limits["MULTI_MAX_TABLES_SCREENSHOT"]), (44, 26, 11))
         for optional in ((), (ri.HOOK_EXTENSION,), (sc.HOOK_EXTENSION,), (ri.HOOK_EXTENSION, sc.HOOK_EXTENSION)):
             with self.subTest(optional=optional):
                 _, hooks, _ = feature_contract.load_hooks(optional_extensions=optional)
@@ -304,7 +304,7 @@ class ContractsAndCatalog(unittest.TestCase):
                 self.assertLessEqual(len(pages), limits["MULTI_MAX_PAGES" + suffix])
                 self.assertLessEqual(len({(p >> 20) & 15 for p in pages}), limits["MULTI_MAX_TABLES" + suffix])
                 self.assertEqual(len([h for h in hooks if h["destination"] in DESTINATIONS]), 3 if suffix else 0)
-                self.assertEqual(len(hooks), 34 + len(optional) + (2 if suffix else 0))
+                self.assertEqual(len(hooks), 40 + len(optional) + (2 if suffix else 0))
 
     def test_feature_manifest_option(self):
         build_mod.check_feature_catalog()
@@ -422,7 +422,7 @@ class MockBuild(unittest.TestCase):
                     self.assertNotIn(absent, log)
                 self.assertFalse((out / "capture-cue-bindings.c").exists())
                 feature = json.loads((out / "feature-contract.json").read_text())
-                self.assertEqual((len(feature["hooks"]), len(feature["pages"]), len(feature["source_guard_pages"])), (34, 20, 137))
+                self.assertEqual((len(feature["hooks"]), len(feature["pages"]), len(feature["source_guard_pages"])), (40, 22, 143))
 
     def test_default_build_refuses_a_retained_screenshot_symbol(self):
         call, _ = self.build(None)
@@ -449,10 +449,10 @@ class MockBuild(unittest.TestCase):
         self.assertEqual((out / "rec-tone-bindings.c").read_text(), sc.tone_api_bindings(manifest["audio"]))
         self.assertEqual((out / "capture-cue-bindings.c").read_text(), sc.capture_cue_bindings(sc.facts("rate")))
         feature = json.loads((out / "feature-contract.json").read_text())
-        self.assertEqual(len(feature["hooks"]), 37)
+        self.assertEqual(len(feature["hooks"]), 43)
         self.assertEqual({h["destination"] for h in feature["hooks"]} & DESTINATIONS, DESTINATIONS)
-        self.assertEqual(feature["capacity"], {"pages": 24, "tables": 11, "patches": 38})
-        self.assertEqual(len(feature["pages"]), 23)
+        self.assertEqual(feature["capacity"], {"pages": 26, "tables": 11, "patches": 44})
+        self.assertEqual(len(feature["pages"]), 25)
         source = json.loads((out / "source-manifest.json").read_text())
         self.assertEqual(source["configuration"]["screenshot"], sc.facts("rate"))
         self.assertIsNone(source["configuration"]["record_indicator"])
@@ -473,7 +473,7 @@ class MockBuild(unittest.TestCase):
         bindings = (out / "rec-tone-bindings.c").read_text()
         self.assertEqual(bindings, ri.bindings_source(ri.facts("ding"), self.inputs[0]["audio"]), "the indicator's own bindings")
         feature = json.loads((out / "feature-contract.json").read_text())
-        self.assertEqual((len(feature["hooks"]), len(feature["pages"]), feature["capacity"]["pages"]), (38, 24, 24))
+        self.assertEqual((len(feature["hooks"]), len(feature["pages"]), feature["capacity"]["pages"]), (44, 26, 26))
 
     def test_hook_inventory_must_agree_with_the_choice(self):
         manifest, _, _, base_hooks, _, _ = self.inputs
@@ -540,7 +540,7 @@ class RealBuild(unittest.TestCase):
                                  remaining_user_bytes=on_disk["reservation"]["remaining_user_bytes"])
         self.assertEqual(json.loads(json.dumps(again)), shot)
         self.assertEqual((len(feature["hooks"]), len(feature["pages"]), feature["capacity"]),
-                         (37, 23, {"pages": 24, "tables": 11, "patches": 38}))
+                         (43, 25, {"pages": 26, "tables": 11, "patches": 44}))
         for name in ("rec_tone_state", "rec_tone_step", "rec_tone_report", "rec_tone_cues", "rec_state_entry"):
             self.assertNotIn(name, symbols, "a screenshot-only build links the preflight alone")
         log = (out / "build.log").read_text()

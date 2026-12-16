@@ -1,0 +1,60 @@
+{
+  "schema": 1,
+  "role": "XPan JPEG preview and thumbnail: only the rows the crop filled (issue #34)",
+  "hooks": [
+    {
+      "role": "preview_resize_job",
+      "va": 3771569642,
+      "length": 10,
+      "original_bytes": "10b50446014618483022",
+      "destination_symbol": "xpan_preview_resize_entry",
+      "resume_thumb": 3771569653
+    },
+    {
+      "role": "preview_resize_job_second_set",
+      "va": 3759567532,
+      "length": 10,
+      "original_bytes": "10b50446014615483022",
+      "destination_symbol": "xpan_preview_resize2_entry",
+      "resume_thumb": 3759567543
+    },
+    {
+      "role": "thumbnail_request",
+      "va": 3771566038,
+      "length": 10,
+      "original_bytes": "68462df0ccff1fb0f0bd",
+      "destination_symbol": "xpan_preview_thumb_entry"
+    },
+    {
+      "role": "thumbnail_request_second_set",
+      "va": 3771566772,
+      "length": 10,
+      "original_bytes": "6846a9f426da1fb0f0bd",
+      "destination_symbol": "xpan_preview_thumb2_entry"
+    },
+    {
+      "role": "preview_encode_record",
+      "va": 3771567228,
+      "length": 8,
+      "original_bytes": "e068d4e90012401e",
+      "destination_symbol": "xpan_preview_encode_entry",
+      "resume_thumb": 3771567237
+    },
+    {
+      "role": "preview_encode_record_second_set",
+      "va": 3771567484,
+      "length": 8,
+      "original_bytes": "e068d4e90012401e",
+      "destination_symbol": "xpan_preview_encode2_entry",
+      "resume_thumb": 3771567493
+    }
+  ],
+  "source_guard_pages": [
+    "0xe000b000",
+    "0xe0171000",
+    "0xe0181000",
+    "0xe0d05000",
+    "0xe0d06000",
+    "0xe0e2d000"
+  ]
+}
