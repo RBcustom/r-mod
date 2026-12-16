@@ -243,13 +243,15 @@ def validate_xpan_target_contract_consistency(
     *,
     record_indicator: bool = False,
     screenshot: bool = False,
+    shutter_count: bool = False,
     guard_pages: list[int] | None = None,
 ) -> None:
     """Validate base R5 2.2.1 contract plus XPan extra pages, tables, and resources (no full dump lock).
 
-    record_indicator / screenshot admit the opt-in record_indicator_code_fingerprints /
-    screenshot_code_fingerprints as coverage for their hooks and guard_pages; without
-    the option those pages never count as covered."""
+    record_indicator / screenshot / shutter_count admit the opt-in
+    record_indicator_code_fingerprints / screenshot_code_fingerprints /
+    shutter_count_code_fingerprints as coverage for their hooks and guard_pages;
+    without the option those pages never count as covered."""
     validate_target_contract_consistency(manifest, contract)
     if "dump_sha256" in xpan_contract or "rom_sha256" in xpan_contract:
         raise ValueError("public XPan target profile must not enforce a single-device full dump_sha256")
@@ -296,14 +298,25 @@ def validate_xpan_target_contract_consistency(
         dump_bytes=dump_bytes,
         seen_names=seen_names,
     )
+    shutter_count_ranges = _validate_fingerprint_list(
+        xpan_contract.get("shutter_count_code_fingerprints"),
+        label="shutter_count_code_fingerprints",
+        rom_base=rom_base,
+        dump_bytes=dump_bytes,
+        seen_names=seen_names,
+    )
     if type(record_indicator) is not bool:
         raise ValueError("record_indicator must be bool")
     if type(screenshot) is not bool:
         raise ValueError("screenshot must be bool")
+    if type(shutter_count) is not bool:
+        raise ValueError("shutter_count must be bool")
     if record_indicator:
         page_ranges = [*page_ranges, *indicator_ranges]
     if screenshot:
         page_ranges = [*page_ranges, *screenshot_ranges]
+    if shutter_count:
+        page_ranges = [*page_ranges, *shutter_count_ranges]
     if hooks is not None:
         for h in hooks:
             va = int(h["va"], 16) if isinstance(h["va"], str) else int(h["va"])
@@ -374,6 +387,7 @@ def admit_xpan_rom_with_provenance(
     hooks: list[dict] | None = None,
     record_indicator: bool = False,
     screenshot: bool = False,
+    shutter_count: bool = False,
     guard_pages: list[int] | None = None,
     crop: bool = True,
 ) -> tuple[bytes, dict]:
@@ -387,7 +401,7 @@ def admit_xpan_rom_with_provenance(
         raise ValueError("crop must be bool")
     validate_xpan_target_contract_consistency(
         manifest, contract, xpan_contract, hooks=hooks, record_indicator=record_indicator, screenshot=screenshot,
-        guard_pages=guard_pages,
+        shutter_count=shutter_count, guard_pages=guard_pages,
     )
     startup, provenance = admit_rom_with_provenance(data, manifest=manifest, contract=contract)
     rom_base = manifest["rom_base"]
@@ -397,6 +411,7 @@ def admit_xpan_rom_with_provenance(
         *xpan_contract["extra_code_fingerprints"],
         *(xpan_contract["record_indicator_code_fingerprints"] if record_indicator else ()),
         *(xpan_contract["screenshot_code_fingerprints"] if screenshot else ()),
+        *(xpan_contract["shutter_count_code_fingerprints"] if shutter_count else ()),
     ]
     extra_verified = _verify_fingerprint_entries(data, extra_entries, rom_base=rom_base)
     if hooks is not None:

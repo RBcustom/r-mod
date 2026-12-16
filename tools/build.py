@@ -50,6 +50,7 @@ from image_format import finalize_image, inspect_image
 from input_files import hash_regular_file, read_regular_file
 import record_indicator as ri
 import screenshot as sc
+import shutter_count as shc
 from toolchain import POLICY_PATH, admit_toolchain, controlled_environment
 
 PROVENANCE_FILENAMES = ("conversion.json", "pcm-facts.json")
@@ -58,11 +59,13 @@ FEATURES = features.load()
 RECORD_INDICATOR = FEATURES.options["record_indicator"]
 RECORD_STOP_INDICATOR = FEATURES.options["record_stop_indicator"]
 SCREENSHOT = FEATURES.options["screenshot"]
+SHUTTER_COUNT = FEATURES.options["shutter_count"]
 # Option id (also the build_image parameter it fills) -> its owner module and choice catalog.
 OPTION_CATALOGS = {
     "record_indicator": (ri, "CHOICES"),
     "record_stop_indicator": (ri, "STOP_CHOICES"),
     "screenshot": (sc, "CHOICES"),
+    "shutter_count": (shc, "CHOICES"),
 }
 
 
@@ -339,6 +342,7 @@ def check_rom(
     record_indicator: str | None = None,
     record_stop_indicator: str | None = None,
     screenshot: str | None = None,
+    shutter_count: str | None = None,
     manifest: dict = M,
     target_contract: dict = TARGET_CONTRACT,
     xpan_contract: dict = XPAN_TARGET_CONTRACT,
@@ -351,6 +355,7 @@ def check_rom(
     # WAV inputs are not part of a ROM check; every other selection rule applies.
     options = {
         "record_indicator": record_indicator, "record_stop_indicator": record_stop_indicator, "screenshot": screenshot,
+        "shutter_count": shutter_count,
     }
     violations = [
         v
@@ -367,6 +372,7 @@ def check_rom(
             indicator=record_indicator,
             stop_indicator=record_stop_indicator,
             screenshot=screenshot,
+            shutter_count=shutter_count,
             manifest=manifest,
             target_contract=target_contract,
             xpan_contract=xpan_contract,
@@ -384,6 +390,7 @@ def check_rom(
             ri.admit_choice(record_stop_indicator, "stop") if profile in XPAN_BUILD_PROFILES else None
         ),
         "screenshot": sc.admit_choice(screenshot) if profile in XPAN_BUILD_PROFILES else None,
+        "shutter_count": shc.admit_choice(shutter_count) if profile in XPAN_BUILD_PROFILES else None,
         "target": provenance["target"],
         "resolved_path": str(rom_resolved),
         "bytes": provenance["bytes"],
@@ -414,6 +421,7 @@ def build_image(
     record_indicator: str | None = None,
     record_stop_indicator: str | None = None,
     screenshot: str | None = None,
+    shutter_count: str | None = None,
 ) -> dict:
     """Execute an offline build for shutter-feedback (default), xpan-crop or extras (xpan-crop's extras, no crop)."""
     error = api_selection_error(
@@ -422,7 +430,7 @@ def build_image(
         shutter_wav=shutter_wav,
         options={
             "record_indicator": record_indicator, "record_stop_indicator": record_stop_indicator,
-            "screenshot": screenshot,
+            "screenshot": screenshot, "shutter_count": shutter_count,
         },
     )
     if error:
@@ -446,6 +454,7 @@ def build_image(
             record_indicator=record_indicator,
             record_stop_indicator=record_stop_indicator,
             screenshot=screenshot,
+            shutter_count=shutter_count,
             **({} if XPAN_BUILD_PROFILES[profile] else {"crop": False}),
         )
     """Execute the full offline shutter-feedback build into a fresh output directory."""
@@ -1032,6 +1041,7 @@ def main(argv: list[str] | None = None) -> int:
         record_indicator=args.record_indicator,
         record_stop_indicator=args.record_stop_indicator,
         screenshot=args.screenshot,
+        shutter_count=args.shutter_count,
     )
     indicator = record.get("record_indicator") or {}
     print(
@@ -1052,6 +1062,8 @@ def main(argv: list[str] | None = None) -> int:
                 else None,
                 **({"screenshot": (record.get("screenshot") or {}).get("trigger", "off")}
                    if args.profile in SCREENSHOT.profiles else {}),
+                **({"shutter_count": (record.get("shutter_count") or {}).get("choice", "off")}
+                   if args.profile in SHUTTER_COUNT.profiles else {}),
             }
         )
     )

@@ -7,6 +7,9 @@
 #if defined(R5_SCREENSHOT) && R5_SCREENSHOT
 #include "combo_observe.h"
 #endif
+#if defined(R5_SHUTTER_COUNT) && R5_SHUTTER_COUNT
+#include "shutter_count.h"
+#endif
 
 _Static_assert(sizeof(unsigned) == 4, "stock scalar ABI is u32");
 _Static_assert(sizeof(int) == 4, "stock signed scalar ABI is i32");
@@ -239,6 +242,10 @@ CODE void sound_worker_entry(void *arg)
 #if defined(R5_SCREENSHOT) && R5_SCREENSHOT
         /* --screenshot: drain the GUI dispatch ring, run the RATE detector, capture and one-press. */
         combo_observe_step();
+#endif
+#if defined(R5_SHUTTER_COUNT) && R5_SHUTTER_COUNT
+        /* --shutter-count: read the lifetime counters while Canon is idle, refresh the menu lines. */
+        shutter_count_step();
 #endif
         boot_mmu_tick();
         if (sound_worker_api.sleep_ms) {

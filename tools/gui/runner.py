@@ -139,12 +139,13 @@ def summarize(output_dir: Path) -> BuildSummary:
     sha = hashlib.sha256(data).hexdigest()
     profile = record.get("build_profile", record["profile"])
     # Builds without either cue record no indicator; builds from before the stop cue record no stop_cue;
-    # builds without --screenshot (or from before it) record no screenshot.
+    # builds without --screenshot or --shutter-count (or from before them) record neither.
     indicator = record.get("record_indicator") or {}
     options = {
         "record_indicator": indicator.get("cue", "off"),
         "record_stop_indicator": indicator.get("stop_cue", "off"),
         "screenshot": (record.get("screenshot") or {}).get("trigger", "off"),
+        "shutter_count": (record.get("shutter_count") or {}).get("choice", "off"),
     } if profile in ("xpan-crop", "extras") else {}  # the builds that take the extras
     wavs = {}
     for key in ("startup_wav", "shutter_wav"):

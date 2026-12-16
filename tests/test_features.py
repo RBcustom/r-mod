@@ -26,8 +26,8 @@ from test_xpan_contracts import make_synthetic_xpan_contract_and_rom
 RAW = json.loads(features.FEATURES_PATH.read_text())
 
 
-NO_EXTRA = ("--profile extras needs at least one of --record-indicator, --record-stop-indicator, --screenshot "
-            "set to a value other than off")
+NO_EXTRA = ("--profile extras needs at least one of --record-indicator, --record-stop-indicator, --screenshot, "
+            "--shutter-count set to a value other than off")
 
 
 def legacy_parser():
@@ -46,7 +46,8 @@ def legacy_parser():
         help=(
             "Build profile: shutter-feedback (default, requires two WAVs), xpan-crop "
             "(no WAVs; silent unless --record-indicator or --record-stop-indicator) or extras "
-            "(no WAVs, no XPan crop; needs at least one of --record-indicator, --record-stop-indicator, --screenshot)"
+            "(no WAVs, no XPan crop; needs at least one of --record-indicator, --record-stop-indicator, --screenshot, "
+            "--shutter-count)"
         ),
     )
     ap.add_argument("--rom", type=Path, required=True, help="Path to user's 64 MiB Canon EOS R5 2.2.1 ROM dump")
@@ -81,6 +82,15 @@ def legacy_parser():
             "(default off; 'rate' saves an in-camera JPEG of the playback screen)"
         ),
     )
+    ap.add_argument(
+        "--shutter-count",
+        choices=("off", "total", "both"),
+        default=None,
+        help=(
+            "xpan-crop or extras: opt-in lifetime shutter count in the Setup menu, English menus only "
+            "(default off; 'total' shows all pictures, 'both' adds the mechanical shutter)"
+        ),
+    )
     return ap
 
 
@@ -100,7 +110,8 @@ def legacy_cli(argv):
             elif args.profile == "extras":
                 if args.startup_wav is not None or args.shutter_wav is not None:
                     ap.error("--profile extras forbids --startup-wav / --shutter-wav")
-                if all(v in (None, "off") for v in (args.record_indicator, args.record_stop_indicator, args.screenshot)):
+                if all(v in (None, "off") for v in (args.record_indicator, args.record_stop_indicator, args.screenshot,
+                                                    args.shutter_count)):
                     ap.error(NO_EXTRA)
             else:
                 if args.record_indicator is not None:
@@ -109,6 +120,8 @@ def legacy_cli(argv):
                     ap.error("--record-stop-indicator requires --profile xpan-crop or extras")
                 if args.screenshot is not None:
                     ap.error("--screenshot requires --profile xpan-crop or extras")
+                if args.shutter_count is not None:
+                    ap.error("--shutter-count requires --profile xpan-crop or extras")
                 missing = [
                     flag
                     for flag, val in (("--startup-wav", args.startup_wav), ("--shutter-wav", args.shutter_wav))
@@ -122,7 +135,7 @@ def legacy_cli(argv):
         rom_path=args.rom, startup_wav=args.startup_wav, shutter_wav=args.shutter_wav,
         toolchain_dir=args.toolchain, output_dir=args.output, profile=args.profile,
         record_indicator=args.record_indicator, record_stop_indicator=args.record_stop_indicator,
-        screenshot=args.screenshot,
+        screenshot=args.screenshot, shutter_count=args.shutter_count,
     ))
 
 
@@ -226,14 +239,21 @@ class ManifestLoadingTests(unittest.TestCase):
         self.assertIn("both recording cues enabled", screenshot.status_detail)
         self.assertIn("RATE captured live view, menus and playback", screenshot.status_detail)
         self.assertIn("without either cue are untested", screenshot.status_detail)
+        count = m.options["shutter_count"]
+        self.assertEqual((count.values, count.default, count.profiles), (("off", "total", "both"), "off", ("xpan-crop", "extras")))
+        for value in ("total", "both"):
+            self.assertEqual(count.choice(value).status, "private-lab-verified")
+            self.assertIn("total matched", count.choice(value).status_detail)
+        self.assertIn("not a photo count", count.choice("both").status_detail)
+        self.assertIn("English camera menus only", count.description)
         self.assertIn("earlier versions", m.status_levels["private-lab-verified"].text)
         self.assertIn("still needs a camera test", m.public_build_note)
         self.assertEqual(m.profiles["xpan-crop"].inputs_with("forbidden"), ("startup_wav", "shutter_wav"))
-        # The extras profile: xpan-crop's options without the crop, untested on camera, never empty.
+        # The extras profile: xpan-crop's options without the crop, never empty.
         extras = m.profiles["extras"]
         self.assertEqual(extras.inputs_with("forbidden"), ("startup_wav", "shutter_wav"))
-        self.assertEqual(extras.status, "hardware-untested")
-        self.assertIn("No camera test", extras.status_detail)
+        self.assertEqual(extras.status, "private-lab-verified")
+        self.assertIn("are unconfirmed", extras.status_detail)
         self.assertTrue(extras.requires_option)
         self.assertFalse(m.profiles["xpan-crop"].requires_option)
         self.assertFalse(m.profiles["shutter-feedback"].requires_option)
@@ -335,13 +355,15 @@ class ConflictRuleTests(unittest.TestCase):
         self.assertEqual(self.kinds("xpan-crop"), [])
 
     def test_extras_profile_takes_the_same_options_and_needs_one(self):
-        needs = [(features.PROFILE_REQUIRES_OPTION, ("record_indicator", "record_stop_indicator", "screenshot"))]
+        needs = [(features.PROFILE_REQUIRES_OPTION, ("record_indicator", "record_stop_indicator", "screenshot",
+                                                     "shutter_count"))]
         self.assertEqual(self.kinds("extras"), needs)
         self.assertEqual(self.kinds("extras", indicator="off", stop="off"), needs)  # a default is not a selection
         self.assertEqual(self.kinds("extras", indicator="ding"), [])
         self.assertEqual(self.kinds("extras", stop="dong"), [])
         shots = self.m.selection_violations("extras", inputs={}, options={"screenshot": "rate"})
         self.assertEqual(shots, [])
+        self.assertEqual(self.m.selection_violations("extras", inputs={}, options={"shutter_count": "total"}), [])
         self.assertEqual(self.kinds("extras", True, False, "ding"), [(features.FORBIDDEN_INPUT, ("startup_wav",))])
         self.assertEqual(self.kinds("extras", True), [(features.FORBIDDEN_INPUT, ("startup_wav",)), *needs])
         for oid in self.m.options:

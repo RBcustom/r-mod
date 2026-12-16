@@ -307,7 +307,7 @@ class WindowSmokeTests(WindowFixture):
         self.assertFalse(profile("xpan-crop").get())
         self.assertFalse(profile("shutter-feedback").get())
         self.assertFalse(any(row.winfo_manager() for *_x, row in app.input_widgets.values()))
-        self.assertEqual(app.option_widgets["record_indicator"][3].cget("text"), "Not tested yet")
+        self.assertEqual(app.option_widgets["record_indicator"][3].cget("text"), "Tested")
         tick(profile("xpan-crop"), True, app._tick_profile, "xpan-crop")
         self.assertEqual(app.state.profile, "xpan-crop")
         self.assertEqual(app.state.options["record_indicator"], "ding", "XPan keeps the ticked extras")
@@ -320,6 +320,9 @@ class WindowSmokeTests(WindowFixture):
         combo.current(1)
         app._choose_option("record_indicator")
         self.assertEqual(app.state.options["record_indicator"], "chirp2")
+        self.assertEqual(app.state.profile, "extras")
+        self.assertEqual(app.option_widgets["record_indicator"][3].cget("text"), "Not tested yet",
+                         "a tested build does not make an untested sound tested")
         tick(option("record_indicator"), False, app._tick_option, "record_indicator")
         self.assertEqual(app.state.options["record_indicator"], "off")
         tick(option("record_indicator"), True, app._tick_option, "record_indicator")

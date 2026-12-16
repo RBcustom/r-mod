@@ -2,7 +2,7 @@
 
 `--screenshot rate` is an opt-in option of the experimental `xpan-crop` profile, from issue [#15](https://github.com/WhiteAvocad0/r-mod/issues/15). It is **off by default**, and with it off the build links none of the code below.
 
-It can also be built **without the XPan crop**, with `--profile extras --screenshot rate` (alone or with the record cues). That profile is **hardware-untested**: no camera has run an `extras` image. Everything on this page describes `xpan-crop` images unless it says otherwise; the one behaviour that differs is in [Without the XPan crop](#without-the-xpan-crop---profile-extras).
+It can also be built **without the XPan crop**, with `--profile extras --screenshot rate` (alone or with the record cues). One `extras` image, with the record cues and the shutter count, gave a RATE screenshot in ▶ on the owner's R5 on 16 December 2026; the screenshot alone in that profile has not run on a camera. Everything on this page describes `xpan-crop` images unless it says otherwise; the one behaviour that differs is in [Without the XPan crop](#without-the-xpan-crop---profile-extras).
 
 When you press **RATE** while a photo is shown in ▶ playback, the camera saves a **2400×1600 JPEG of the whole screen**: the photo, the shooting information and every overlay. Canon's own JPEG encoder makes the file and saves it next to your photos, so ▶ can show it like any other JPEG.
 
@@ -107,7 +107,7 @@ flowchart LR
 
 - **No XPan pre-check.** The source check reads the shown photo's aspect from ▶'s cache, which the XPan playback hooks fill. Those hooks are not installed, so the pre-check always answers "unknown" and Canon's Resize check and the dry run decide, as described under [The source photo](#how-it-works).
 - **An XPan photo left on the card** by an earlier `xpan-crop` build is therefore started and then cancelled by the dry run (its S2 resize is 2400×1344): a click, then three low bips, no JPEG, and the photo never becomes the last good photo. The last good photo is not used in its place. Show a 3:2 JPEG photo and press INFO.
-- **Evidence.** Host tests cover this path through the `one_press.c` host seam and check that the build links no crop symbol. **Nothing here has run on a camera**; the three cancel bips on XPan photos were seen only with the first public `xpan-crop` image.
+- **Evidence.** Host tests cover this path through the `one_press.c` host seam and check that the build links no crop symbol. On 16 December 2026 one `extras` image (`b02aa6c6`, with both record cues and the shutter count) gave the JPEG of a 3:2 photo in ▶ on the owner's R5. The XPan-photo case above has not run on a camera in this profile; the three cancel bips on XPan photos were seen only with the first public `xpan-crop` image.
 
 ## Limits
 

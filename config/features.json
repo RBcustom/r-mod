@@ -29,7 +29,7 @@
       "cli_help": "Path to 48 kHz mono 16-bit PCM WAVE shutter clip"
     }
   },
-  "profile_cli_help": "Build profile: shutter-feedback (default, requires two WAVs), xpan-crop (no WAVs; silent unless --record-indicator or --record-stop-indicator) or extras (no WAVs, no XPan crop; needs at least one of --record-indicator, --record-stop-indicator, --screenshot)",
+  "profile_cli_help": "Build profile: shutter-feedback (default, requires two WAVs), xpan-crop (no WAVs; silent unless --record-indicator or --record-stop-indicator) or extras (no WAVs, no XPan crop; needs at least one of --record-indicator, --record-stop-indicator, --screenshot, --shutter-count)",
   "profile_exclusivity": "Choose either XPan or custom startup and shutter sounds.",
   "profiles": [
     {
@@ -56,10 +56,10 @@
     },
     {
       "id": "extras",
-      "label": "Screenshot and recording sounds (no XPan)",
-      "description": "Adds the extras you pick (the one-press screenshot, a sound when recording starts, a sound when it stops) without the XPan crop. Canon's 16:9 option stays as it is. Pick at least one extra.",
-      "status": "hardware-untested",
-      "status_detail": "The extras were camera-tested only together with XPan. No camera test has covered a build without it.",
+      "label": "Screenshot, recording sounds and shutter count (no XPan)",
+      "description": "Adds the extras you pick (the one-press screenshot, a sound when recording starts, a sound when it stops, the shutter count in the Setup menu) without the XPan crop. Canon's 16:9 option stays as it is. Pick at least one extra.",
+      "status": "private-lab-verified",
+      "status_detail": "On the developer's R5, a build with every extra ran without XPan: the start ding, RATE in playback and the shutter count worked. The shutter count also ran alone. The other extras on their own, and the stop sound without XPan, are unconfirmed.",
       "requires_option": true,
       "inputs": {
         "startup_wav": "forbidden",
@@ -147,6 +147,21 @@
           "status": "private-lab-verified",
           "status_detail": "With both recording cues enabled, RATE captured live view, menus and playback. In the test, opening playback saved the pending JPEG automatically. Moving the joystick cancelled automatic saving; pressing INFO then saved it. Screenshots without either cue are untested."
         }
+      ]
+    },
+    {
+      "id": "shutter_count",
+      "flag": "--shutter-count",
+      "label": "Shutter count in the Setup menu",
+      "description": "Shows the camera's lifetime shutter count on the Setup menu page that has Firmware. Total shots takes the place of the item name Manual/software URL; with both counts, the mechanical shutter takes the place of Certification Logo Display. Both items still open as before. The numbers are read each time you open the menu page. English camera menus only: other languages keep Canon's names. The counters are only read, never changed.",
+      "profiles": ["xpan-crop", "extras"],
+      "unavailable_reason": "The shutter count cannot be combined with custom startup and shutter sounds (use xpan-crop or extras).",
+      "default": "off",
+      "cli_help": "xpan-crop or extras: opt-in lifetime shutter count in the Setup menu, English menus only (default off; 'total' shows all pictures, 'both' adds the mechanical shutter)",
+      "choices": [
+        {"value": "off", "label": "Off (Canon's menu names)", "status": null},
+        {"value": "total", "label": "Total shots", "status": "private-lab-verified", "status_detail": "On the developer's R5 the total matched the count stored in the photos, also after a burst. It counts electronic shutter photos too."},
+        {"value": "both", "label": "Total shots and mechanical shutter", "status": "private-lab-verified", "status_detail": "On the developer's R5 the total matched the photos. The mechanical number is Canon's own counter, not a photo count: single photos added one each, but a burst of 10 added 18. After one single photo it can be one low until the next photo or restart."}
       ]
     }
   ]

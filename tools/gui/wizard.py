@@ -712,7 +712,7 @@ GUIDE = {
          "For custom sounds, choose your startup and shutter sound files.",
          "Press Continue."),
         "XPan adds a 2.71:1 panoramic crop. The screenshot button and the recording sounds work with or "
-        "without XPan; without it they are a separate build that has not been tested on a camera yet. Custom sounds play your own startup and shutter "
+        "without XPan; without it they are a separate build. Custom sounds play your own startup and shutter "
         "sounds; their files must be WAV, 48 kHz, mono, 16-bit PCM (see docs/usage.md for an ffmpeg command). "
         "They are embedded unchanged. Step 7 walks you through testing what you chose.",
         (Need("Files", "Custom sounds only: two WAV files, 48 kHz, mono, 16-bit PCM."),)),

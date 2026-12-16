@@ -17,7 +17,8 @@ from gui.state import AssistantState
 class FakeSummary:
     def __init__(self, out: Path, profile="xpan-crop", options=None, sha="ab" * 32, ok=True):
         self.output_dir, self.profile, self.sha256 = out, profile, sha
-        self.options = {"record_indicator": "off", "record_stop_indicator": "off", "screenshot": "off"} if options is None else options
+        self.options = {"record_indicator": "off", "record_stop_indicator": "off", "screenshot": "off",
+                        "shutter_count": "off"} if options is None else options
         self.sha256_matches_build_json = ok
 
 
@@ -392,7 +393,8 @@ class TestMode(Base):
         self.a.set_option("screenshot", "rate")
         self.one_time()
         self.w.set_build(FakeSummary(self.tmp / "out", options={"record_indicator": "ding",
-                                                                "record_stop_indicator": "off", "screenshot": "rate"}))
+                                                                "record_stop_indicator": "off", "screenshot": "rate",
+                                                                "shutter_count": "off"}))
         facts = self.w.report_facts()
         self.assertEqual((facts.mode, facts.model, facts.firmware), ("supported", "EOS R5", "2.2.1"))
         self.assertIsNone(facts.rom_sha256)

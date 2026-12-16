@@ -1106,5 +1106,128 @@
       "bytes": 4096,
       "sha256": "add0fe7f3b4c6a2f90dc663376b750652cab06bd9739189b5d1d82f6c139ff52"
     }
+  ],
+  "shutter_count_note": "Opt-in --shutter-count only: the pages of Canon's read-only property getter E07F265E and of what it runs when it succeeds (request allocation and post, PropertyMgr event table and lookup handler, property lookup, semaphore calls), the pages that define the busy words it waits on (RecState, capture job, develop state), and the two property ids, the string table header, the two offsets and the two English strings the menu lines replace. The string getter's own page is in extra_code_fingerprints. Verified only when --shutter-count is selected.",
+  "shutter_count_code_fingerprints": [
+    {
+      "name": "shutter_count_page_e0387000",
+      "address": 3761795072,
+      "bytes": 4096,
+      "sha256": "49025b142c51b1ecf55f3d3c905f35d4f3da340d75d1a65c43751b49ac09bce5"
+    },
+    {
+      "name": "shutter_count_page_e05bc000",
+      "address": 3764109312,
+      "bytes": 4096,
+      "sha256": "70f5ca553aef756427e5899b8e1e6ec64e48b9fff3a40a0c59722d97be9acffc"
+    },
+    {
+      "name": "shutter_count_page_e0719000",
+      "address": 3765538816,
+      "bytes": 4096,
+      "sha256": "3cb12e1b3a9b261d0bb856af9127fa3460217aaa94035fa0d58a0f15dfb67cfd"
+    },
+    {
+      "name": "shutter_count_page_e07e6000",
+      "address": 3766378496,
+      "bytes": 4096,
+      "sha256": "96e21ecda070b9e17090a8bffa781c81c7ddee6910fba95c839980bb3ac1c4e3"
+    },
+    {
+      "name": "shutter_count_page_e07ef000",
+      "address": 3766415360,
+      "bytes": 4096,
+      "sha256": "93e99d5f51937e8801e531b5007c6a66b4c0f399d28c3c081991f7892abbbaf4"
+    },
+    {
+      "name": "shutter_count_page_e07f0000",
+      "address": 3766419456,
+      "bytes": 4096,
+      "sha256": "f548230ac45804a7544dd53cce667c7c0767f193c41c02d3c5169d249bda024c"
+    },
+    {
+      "name": "shutter_count_page_e07f2000",
+      "address": 3766427648,
+      "bytes": 4096,
+      "sha256": "6a9214305d6f5033cbb9b806f75ff51f1e585ac7e0bacb141a360bef7b1b0c7b"
+    },
+    {
+      "name": "shutter_count_page_e07f7000",
+      "address": 3766448128,
+      "bytes": 4096,
+      "sha256": "4b45e0169b35515923162306aa193f496288460d7dff0a2c47efc8a51155de19"
+    },
+    {
+      "name": "shutter_count_page_e0804000",
+      "address": 3766501376,
+      "bytes": 4096,
+      "sha256": "e5bc35d7a873813003d32ffbc538d14e1a588c4b669f7ac4135ca17923d51ff5"
+    },
+    {
+      "name": "shutter_count_page_e0805000",
+      "address": 3766505472,
+      "bytes": 4096,
+      "sha256": "75ec91b77bd2962e88061d4e2e0e672d8ecab51137a50d4876188849057164c0"
+    },
+    {
+      "name": "shutter_count_page_e0809000",
+      "address": 3766521856,
+      "bytes": 4096,
+      "sha256": "40b1ac0e918fbccefdd59af003c2fc9503ff0ae684983d0baebd4b5a339678ce"
+    },
+    {
+      "name": "shutter_count_page_e0a98000",
+      "address": 3769204736,
+      "bytes": 4096,
+      "sha256": "6b1b1d92f6babfc2670820247588efbcf1e19a3b1a94573f804286624a23775a"
+    },
+    {
+      "name": "shutter_count_page_e0e28000",
+      "address": 3772940288,
+      "bytes": 4096,
+      "sha256": "bbc90316dcbfe9517af6c01b7ebfe9898129256fb1eb3ef605a3f50b834c45ac"
+    },
+    {
+      "name": "shutter_count_total_property_id",
+      "address": 3766671032,
+      "bytes": 4,
+      "sha256": "4c8abb609ae53c796cc45a2653b4a8c7c777ded1a998fc4310558366a75f9c9b"
+    },
+    {
+      "name": "shutter_count_mechanical_property_id",
+      "address": 3760729380,
+      "bytes": 4,
+      "sha256": "19b270d1679f4b5b7843ce3d5649e4dd4566a0638c05ef74e1978a13bd9df115"
+    },
+    {
+      "name": "shutter_count_string_table",
+      "address": 3813670980,
+      "bytes": 8,
+      "sha256": "4e795d9735a4be699e326b7b926d3d07b6750fa7d58ab683000f84fe822278ee"
+    },
+    {
+      "name": "shutter_count_total_string_offset",
+      "address": 3813692532,
+      "bytes": 4,
+      "sha256": "efd1a9596cf88167ff006127806be966bc80d00e3ee25a6adaae39a246837e36"
+    },
+    {
+      "name": "shutter_count_mechanical_string_offset",
+      "address": 3813679792,
+      "bytes": 4,
+      "sha256": "8aa6b2d6e5590c9c981da66fa41a5ec8744a7d247cb503aef1329854380cbb3e"
+    },
+    {
+      "name": "shutter_count_total_english",
+      "address": 3815287257,
+      "bytes": 20,
+      "sha256": "05f836c6ef57e5a4e5d90e9e4e7de218f0d42fcfb0001d8e735287be937f162f"
+    },
+    {
+      "name": "shutter_count_mechanical_english",
+      "address": 3814393788,
+      "bytes": 27,
+      "sha256": "e945a3e2763c9c9da45c1bdd7e23fffc8e4bd3e61c1046ec70bce40a81667bf7"
+    }
   ]
 }

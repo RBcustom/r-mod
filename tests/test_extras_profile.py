@@ -405,11 +405,13 @@ class MockBuild(unittest.TestCase):
 
     def test_worker_limitation_names_every_step(self):
         text = xpan_build._worker_limitation
-        self.assertEqual(text(False, False, True), "Headless XPan worker runs boot_mmu_tick only; shutter audio disabled")
-        self.assertEqual(text(True, False, True), "XPan worker runs rec_tone_step then boot_mmu_tick; shutter audio disabled")
-        self.assertEqual(text(False, True, True),
+        self.assertEqual(text(False, False, False, True), "Headless XPan worker runs boot_mmu_tick only; shutter audio disabled")
+        self.assertEqual(text(True, False, False, True), "XPan worker runs rec_tone_step then boot_mmu_tick; shutter audio disabled")
+        self.assertEqual(text(False, True, False, True),
                          "XPan worker runs combo_observe_step then boot_mmu_tick; shutter audio disabled")
-        self.assertEqual(text(True, True, False), "Extras worker (no XPan crop) runs rec_tone_step, combo_observe_step "
+        self.assertEqual(text(False, False, True, False),
+                         "Extras worker (no XPan crop) runs shutter_count_step then boot_mmu_tick; shutter audio disabled")
+        self.assertEqual(text(True, True, False, False), "Extras worker (no XPan crop) runs rec_tone_step, combo_observe_step "
                                                   "then boot_mmu_tick; shutter audio disabled")
 
     def test_cli_refusals_and_acceptance(self):

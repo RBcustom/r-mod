@@ -85,8 +85,9 @@ class StateTests(unittest.TestCase):
         s.set_profile("xpan-crop")
         s.set_option("record_indicator", "ding")
         s.set_option("record_stop_indicator", "dong")
-        view, stop_view, shot_view = s.option_views()
-        self.assertEqual((view.id, stop_view.id, shot_view.id), ("record_indicator", "record_stop_indicator", "screenshot"))
+        view, stop_view, shot_view, count_view = s.option_views()
+        self.assertEqual((view.id, stop_view.id, shot_view.id, count_view.id),
+                         ("record_indicator", "record_stop_indicator", "screenshot", "shutter_count"))
         self.assertTrue(shot_view.enabled)
         self.assertEqual(shot_view.value, "off")
         self.assertTrue(stop_view.enabled)
@@ -306,7 +307,8 @@ class RunnerTests(unittest.TestCase):
             self.assertTrue(s.sha256_matches_build_json)
             self.assertEqual(s.heap_floor, 524304)
             self.assertEqual(s.heap_margin, 907256 - 524304)
-            self.assertEqual(s.options, {"record_indicator": "ding", "record_stop_indicator": "dong", "screenshot": "off"})
+            self.assertEqual(s.options, {"record_indicator": "ding", "record_stop_indicator": "dong", "screenshot": "off",
+                                         "shutter_count": "off"})  # a build from before the option
             self.assertIn("382,952", runner.memory_line(s))
             path = runner.write_contents(s, features.load())
             text = path.read_text()

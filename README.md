@@ -4,7 +4,7 @@ Unofficial mods for Canon EOS R cameras, with R Mod Assistant, a step-by-step de
 
 **Source-preview resident firmware modifications for the original Canon EOS R5 on firmware `2.2.1` only.**
 
-This repository provides two separate offline-buildable profiles for `BOOTDISK`-enabled EOS R5 `2.2.1` cameras (plus `extras`, the opt-in extras of the second one without its crop, which is hardware-untested):
+This repository provides two separate offline-buildable profiles for `BOOTDISK`-enabled EOS R5 `2.2.1` cameras (plus `extras`, the opt-in extras of the second one without its crop):
 
 1. **`shutter-feedback` (default)** — Plays a user-supplied **Startup** WAV clip after Canon initialization and a separate user-supplied **Shutter** WAV clip through the built-in speaker when the release counter advances on single-shot capture.
 2. **`xpan-crop` (experimental, silent by default)** — Replaces the `16:9` aspect option with a **`2.71:1` (`512:189` ~ `2.709:1`) XPan** crop mode (`8192x3024` Large JPEG, `8192x5464` CR3 RAW with crop `(0, 1220, 8192, 3024)`), live LCD/EVF framing bars, Quick Control (`Q`) `"XPan"` label, playback masking and immediate XPan bars in the automatic post-shot review. Added startup/shutter audio is disabled (`0` WAVs, `0` mod audio/PCM code linked); Canon's own Beep setting is unchanged. The opt-in `--record-indicator ding` adds a generated cue on the Movie REC press.
@@ -31,6 +31,7 @@ Short owner checks have run on two public images (the `ding` image `0adff001` an
 
 ### Planned / in progress
 
+- [x] [#42 Shutter count in the Setup menu](https://github.com/WhiteAvocad0/r-mod/issues/42): the opt-in `--shutter-count` shows the camera's lifetime total on the camera (English menus, read-only). It passed an owner check on one R5 on 16 December 2026, with and without XPan. See [docs/usage.md](docs/usage.md#shutter-count-in-the-menu---shutter-count).
 - [ ] [#12 29:59 recording-limit removal](https://github.com/WhiteAvocad0/r-mod/issues/12): private builds now record past 30 minutes and split seamlessly into new files on exFAT; a long-take test of the real split is pending before a public port.
 - [ ] [#15 Screen recording](https://github.com/WhiteAvocad0/r-mod/issues/15): full-frame-rate recording isn't feasible on camera, but the R5's HDMI output to an external recorder is a practical route. (The one-press screenshot is above.)
 - [ ] [#13 Live Photos](https://github.com/WhiteAvocad0/r-mod/issues/13): a host-side packager works on the Mac; the iPhone check is pending. Not in this repository.
@@ -113,7 +114,7 @@ Add `--record-indicator ding` to the same command for the opt-in movie record st
 > [!NOTE]
 > `--profile xpan-crop` is **silent by default (no audio)** and rejects `--startup-wav` / `--shutter-wav`. It derives `target-page.bin`, `frame_row_constants.h`, `menu-vector.bin`, and `feature-targets.h` into `--output` **only after** strict verification of R5 `2.2.1` immutable code, table, and vector resource fingerprints (`tools/contracts.py`), while admitting per-camera settings variance outside immutable code and recording your actual ROM SHA-256 as provenance.
 
-### Build Option C: Extras Without XPan (`extras`, Hardware-Untested)
+### Build Option C: Extras Without XPan (`extras`)
 
 ```sh
 python3 tools/build.py \
@@ -124,7 +125,7 @@ python3 tools/build.py \
   --output build/my-r5-extras
 ```
 
-`--profile extras` builds the one-press screenshot and the movie record cues **without the XPan crop**: pick any of the three options, at least one (no WAV files). Canon's `16:9` option stays stock. **No camera has run an `extras` image yet.** See [docs/usage.md](docs/usage.md#extras-without-xpan---profile-extras).
+`--profile extras` builds the one-press screenshot, the movie record cues and the shutter count in the Setup menu **without the XPan crop**: pick any of the four options, at least one (no WAV files). Canon's `16:9` option stays stock. Two `extras` images passed an owner check on 16 December 2026 (all extras together, and the shutter count alone); other selections are hardware-untested. See [docs/usage.md](docs/usage.md#extras-without-xpan---profile-extras).
 
 All of these commands never contact a camera or write removable media and produce `autoexec.bin`, `build.json`, `source-manifest.json`, `symbols.json`, and `handoff.map` inside `--output`. Next, follow **[docs/usage.md](docs/usage.md)** for card backup, existing `BootDisk` prerequisite checks, native `EOS_DEVELOP`/`BOOTDISK` card metadata, and recovery limits (no bootflag activator is provided; the only card writer is R Mod Assistant's opt-in boot-marker step).
 

@@ -127,12 +127,12 @@ For an earlier setup, expand **My camera already starts from a card**. Checking 
 
 ### Step 4. Choose your mods
 
-*Screenshot, described:* one list with a checkbox per mod, all at the same level: **XPan panorama**, **Screenshot button** (`--screenshot rate`), **Sound when recording starts** with a small menu (Ding, Chirp, Beep), **Sound when recording stops** (Dong) and **Custom startup and shutter sounds**. Tick only what you want. Each row says **Tested** or, in vermilion, **Not tested yet**, from the status in [`config/features.json`](../config/features.json); the full test notes are in `BUILD-CONTENTS.txt`. Ticking a start sound begins with the tested choice (Ding); untick and tick it again and it keeps the last one you chose.
+*Screenshot, described:* one list with a checkbox per mod, all at the same level: **XPan panorama**, **Screenshot button** (`--screenshot rate`), **Sound when recording starts** with a small menu (Ding, Chirp, Beep), **Sound when recording stops** (Dong), **Shutter count in the menu** (`--shutter-count`) with a small menu (Total, Total + mechanical) and **Custom startup and shutter sounds**. Tick only what you want. Each row says **Tested** or, in vermilion, **Not tested yet**, from the status in [`config/features.json`](../config/features.json); the full test notes are in `BUILD-CONTENTS.txt`. Ticking a start sound begins with the tested choice (Ding); untick and tick it again and it keeps the last one you chose.
 
 The app picks the build from your ticks:
 
 - XPan, with any extras you ticked: `--profile xpan-crop`.
-- The screenshot button and recording sounds without XPan: `--profile extras`, which leaves out all of the XPan code. That build has not run on a camera yet, so its rows say **Not tested yet** until it has.
+- The screenshot button, recording sounds and shutter count without XPan: `--profile extras`, which leaves out all of the XPan code. That build ran on the developer's R5 on 16 December 2026 ([what was checked](usage.md#extras-without-xpan---profile-extras)).
 - Custom sounds: `--profile shutter-feedback`. It is a separate build, so ticking it unticks the other mods and the other way round. Private lab estimates suggest XPan and custom sounds together would exceed the camera's free memory.
 
 Ding was tested on the REC press on a private lab build with XPan. Chirp ran in a private A/B trial with the same trigger, and Beep (the 2 kHz tone) ran on an earlier private build with a different trigger, so both are marked as not tested yet. Dong was tested together with the ding; without a start cue it has not run on hardware. If you untick everything, **Continue** waits until you tick a mod.

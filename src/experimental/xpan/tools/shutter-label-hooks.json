@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "role": "shutter count menu lines without the XPan crop (opt-in --shutter-count)",
+  "hooks": [
+    {
+      "role": "string_getter",
+      "va": 3770012204,
+      "length": 8,
+      "original_bytes": "70b5044601210e20",
+      "destination_symbol": "shutter_label_entry",
+      "resume_thumb": 3770012213
+    }
+  ],
+  "source_guard_pages": []
+}

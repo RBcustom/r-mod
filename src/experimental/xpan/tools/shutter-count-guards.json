@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "role": "shutter count guard pages (opt-in --shutter-count)",
+  "hooks": [],
+  "source_guard_pages": [
+    "0xe0387000",
+    "0xe05bc000",
+    "0xe0719000",
+    "0xe07e6000",
+    "0xe07ef000",
+    "0xe07f0000",
+    "0xe07f2000",
+    "0xe07f7000",
+    "0xe0804000",
+    "0xe0805000",
+    "0xe0809000",
+    "0xe0a98000",
+    "0xe0e28000"
+  ]
+}

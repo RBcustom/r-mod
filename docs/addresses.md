@@ -186,3 +186,25 @@ All hook pages and source guard pages below are admitted through `extra_code_fin
 | Guard pages | `0xE0190000`, `0xE0191000`, `0xE01BC000`, `0xE01BE000`, `0xE063B000`, `0xE0594000`, `0xE07FA000`, `0xE07FD000`, `0xE0803000`, `0xE0840000`, `0xE0E35000`, `0xE0F28000`, `0xE05FD000`, `0xE05FE000`, `0xE07C3000`, `0xE07D6000`, `0xE0A94000`, `0xE0B20000` | ROM pages | Callers, dispatch words, signature literal and getters the hooks depend on; checksummed again at boot. |
 | JPEG review token | `xpan_review_gate_event_current`: latest Job, aspect `7`, `flags & 0x101`, `flags & 0xF00000 == 0` (RAW mask, `0xE0840D88 tst.w r0,#0xF00000`) | Read-only check | Admits the JPEG-only Quick Review fit while the letterbox crop's shot is still the newest event ([xpan.md §3.1](xpan.md#31-jpeg-only-review-31)). |
 | Fit caller `r8` words | `0xE071107C` `ddf83880` (`ldr.w r8,[sp,#56]`), `0xE0711116` `b8f1010f` (`cmp.w r8,#1`), `0xE071115C` `bde8f083` (`ldmia.w sp!,{r4-r9,pc}`) | ROM words (pinned) | `r8 == 1` takes `0xE078DDC8` (aspect-table route, stretches `2.71:1`), else `0xE078DD3E`. For the admitted JPEG-only Quick Review the saved `r8` in the fit trampoline frame (`scope + 0xE0`) is set to `0`. Pinned in `playback-mask-hooks.json` `route_words`, checked at admission, inside guard page `0xE0711000`. |
+
+---
+
+## 11. Shutter Count in the Setup Menu (opt-in `--shutter-count`)
+
+The pages and strings below are admitted through `shutter_count_code_fingerprints` in `config/xpan_target_contract.json`, only when the option is selected.
+
+| Name | Address / Value | Type | Role |
+| --- | --- | --- | --- |
+| Property getter | `0xE07F265F` | ROM Thumb entry (odd) | `(id, &ptr, &len)`: posts event `7` to PropertyMgr and waits for the request's semaphore (10 s). Canon's `GetReleaseCounter` (`0xE082D302`) uses it. Asserts when PropertyMgr is absent, when the post fails or after 10 s without an answer. |
+| Lookup handler | `0xE05BC1DC` (event table word `0xE0E28ECC`) | ROM code | Stores pointer, length and result into the request only, then gives its semaphore. |
+| PropertyMgr slot | `0x0000513C` | Fixed RAM slot | Read first; `0` means no getter call. |
+| `PROP_RELEASE_COUNTER` | `0x12000003` (literal `0xE082D6B8`) | Property id | `u32` total pictures. |
+| `PROP_MECHA_COUNTER` | `0x12000001` (literal `0xE0282D24`) | Property id | `u32` shutter, `u32` mirror. |
+| Busy words | `0x00016DD4`, `0x0000A0D4`, `0x0000A0D8`, `0x00017454` | Fixed RAM slots | RecState, capture job main and sub bits, GUI develop state. All must be `0` before a read. |
+| String getter | `0xE0B5D22C` (8 bytes `70b5044601210e20`, resume `0xE0B5D235`) | ROM hook site | `q_label_entry` owns it with the XPan crop, `shutter_label_entry` without it. |
+| Menu page build | `0xE09F399E` (`UpdateMnMainWidgetProperty`) → `0xE0A3146A` → `0xE07C3274` | ROM code, not hooked | Asks for each item's name and copies it every time a menu page is built. The mod reads both counters inside that request, as Canon's `StartMnRegulatoryApp` (`0xE0BE00BE`, read at `0xE0BE00DE`) does for its own property. |
+| Mechanical publisher | `0xE02833E0` | ROM code, never called | Stores the shutter controller's number when a photo is reported. It leaves that photo out; the full number is there after the next start (camera, 16 December 2026). |
+| Total line | string id `0x150A`, English `0xE368A9D9` | ROM string | `Manual/software URL`. The pointer is compared, never read. |
+| Mechanical line | string id `0x0899`, English `0xE35B07BC` | ROM string | `Certification Logo Display`. |
+| Guard pages | `0xE0387000`, `0xE05BC000`, `0xE0719000`, `0xE07E6000`, `0xE07EF000`, `0xE07F0000`, `0xE07F2000`, `0xE07F7000`, `0xE0804000`, `0xE0805000`, `0xE0809000`, `0xE0A98000`, `0xE0E28000` | ROM pages | The getter's successful path and the code that owns the busy words; checksummed again at boot. If one differs, the mod stays off and the getter is not called. |
+| Refused entries | `0xE0C695EC`, `0xE0C695F2`, `0xE0C695C8`, `0xE054CB66`, `0xE0C96F84`, `0xE02833E0`, `0xE077295E`, `0xE07F2098` | ROM code | Counter and property writers. The builder refuses an image holding any of these words. |

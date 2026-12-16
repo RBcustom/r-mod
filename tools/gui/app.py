@@ -106,9 +106,12 @@ OPTION_TEXT = {
     "screenshot": ("Screenshot button", "Press RATE to save a picture of the camera’s screen."),
     "record_indicator": ("Sound when recording starts", "A short sound when you press the movie button."),
     "record_stop_indicator": ("Sound when recording stops", "A short sound when a video ends."),
+    "shutter_count": ("Shutter count in the menu", "See how many photos your camera has taken, in the Setup menu. "
+                      "Works when the camera’s menus are in English."),
 }
-OPTION_ORDER = ("screenshot", "record_indicator", "record_stop_indicator")
-CHOICE_TEXT = {"ding": "Ding", "chirp2": "Chirp", "2k150loud": "Beep", "dong": "Dong", "rate": "On"}
+OPTION_ORDER = ("screenshot", "record_indicator", "record_stop_indicator", "shutter_count")
+CHOICE_TEXT = {"ding": "Ding", "chirp2": "Chirp", "2k150loud": "Beep", "dong": "Dong", "rate": "On",
+               "total": "Total", "both": "Total + mechanical"}
 STATUS_SHORT = {"private-lab-verified": "Tested", "hardware-untested": "Not tested yet",
                 "experimental": "Not tested yet"}
 
@@ -1748,7 +1751,8 @@ class App:
             choices = [c for c in option.choices if c.value != option.default]
             combo = None
             if len(choices) > 1:
-                combo = ttk.Combobox(head, state="readonly", width=8)
+                width = max(8, max(len(self.words.render(CHOICE_TEXT.get(c.value, c.label))) for c in choices))
+                combo = ttk.Combobox(head, state="readonly", width=width)
                 combo.pack(side="left", padx=(S, 0))
                 combo.bind("<<ComboboxSelected>>", lambda _e, oid=option_id: self._choose_option(oid))
             self.option_widgets[option_id] = (check, var, combo, status, choices)
@@ -1875,8 +1879,9 @@ class App:
                 combo.configure(values=[self.words.render(CHOICE_TEXT.get(c.value, c.label)) for c in choices],
                                 state="readonly")
                 combo.current(choices.index(choice))
-            # Without XPan the extras are a newer build that no camera has run yet.
-            status_id = choice.status if xpan or not on else manifest.profiles[EXTRAS].status
+            # Without XPan the extras are another build: a choice counts as tested only if that build is too.
+            build_status = manifest.profiles[EXTRAS].status
+            status_id = choice.status if xpan or not on or build_status == "private-lab-verified" else build_status
             text, style = self._status_text(status_id)
             self.words.configure(status, text=text, style=style)
         any_wav = False

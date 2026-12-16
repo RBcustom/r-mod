@@ -27,6 +27,7 @@ import playback_native_profile
 import q_label_profile
 import record_indicator as ri
 import screenshot as sc
+import shutter_count as shc
 
 from contracts import (
     MANIFEST as M,
@@ -255,6 +256,7 @@ def _tracked_input_paths() -> list[Path]:
     paths.extend(XPAN_SRC_DIR / s for s, _ in XPAN_ASM_MODULES)
     paths.extend(XPAN_SRC_DIR / n for n in ri.SOURCE_NAMES)
     paths.extend(XPAN_SRC_DIR / n for n in sc.SOURCE_NAMES)
+    paths.extend(XPAN_SRC_DIR / n for n in shc.SOURCE_NAMES)
     paths.extend(
         CONFIG_DIR / n
         for n in (
@@ -286,26 +288,36 @@ def _tracked_input_paths() -> list[Path]:
             "xpan_font.json",
             *ri.TOOL_NAMES,
             *sc.TOOL_NAMES,
+            *shc.TOOL_NAMES,
         )
     )
     paths.append(TOOLS_DIR / "audio_profile.py")
     return paths
 
 
-def _optional_extensions(indicator_on: bool, screenshot_on: bool) -> tuple[str, ...]:
-    """Opt-in hook extensions in their fixed order (record indicator, then screenshot)."""
-    return (*((ri.HOOK_EXTENSION,) if indicator_on else ()), *((sc.HOOK_EXTENSION,) if screenshot_on else ()))
+def _optional_extensions(
+    indicator_on: bool, screenshot_on: bool, count_on: bool = False, crop: bool = True
+) -> tuple[str, ...]:
+    """Opt-in hook extensions in their fixed order (record indicator, screenshot, shutter count)."""
+    return (
+        *((ri.HOOK_EXTENSION,) if indicator_on else ()), *((sc.HOOK_EXTENSION,) if screenshot_on else ()),
+        *(shc.extensions(crop) if count_on else ()),
+    )
 
 
 NO_EXTRA_MESSAGE = (
-    "a build without the XPan crop needs at least one of --record-indicator, --record-stop-indicator, --screenshot"
+    "a build without the XPan crop needs at least one of --record-indicator, --record-stop-indicator, --screenshot, "
+    "--shutter-count"
 )
 
 
-def _worker_limitation(indicator_on: bool, screenshot_on: bool, crop: bool) -> str:
+def _worker_limitation(indicator_on: bool, screenshot_on: bool, count_on: bool, crop: bool) -> str:
     """What the resident worker runs each tick, for the build record."""
     name = "XPan worker" if crop else "Extras worker (no XPan crop)"
-    steps = [*(["rec_tone_step"] if indicator_on else []), *(["combo_observe_step"] if screenshot_on else [])]
+    steps = [
+        *(["rec_tone_step"] if indicator_on else []), *(["combo_observe_step"] if screenshot_on else []),
+        *(["shutter_count_step"] if count_on else []),
+    ]
     if not steps:
         return "Headless XPan worker runs boot_mmu_tick only; shutter audio disabled"
     return f"{name} runs {', '.join(steps)} then boot_mmu_tick; shutter audio disabled"
@@ -329,6 +341,7 @@ def admit_xpan_rom(
     indicator: str | None,
     stop_indicator: str | None,
     screenshot: str | None = None,
+    shutter_count: str | None = None,
     manifest: dict = M,
     target_contract: dict = TARGET_CONTRACT,
     xpan_contract: dict = XPAN_TARGET_CONTRACT,
@@ -352,7 +365,9 @@ def admit_xpan_rom(
     indicator_on = ri.enabled(indicator, stop_indicator)
     screenshot = sc.admit_choice(screenshot)
     screenshot_on = sc.enabled(screenshot)
-    optional_extensions = _optional_extensions(indicator_on, screenshot_on)
+    shutter_count = shc.admit_choice(shutter_count)
+    count_on = shc.enabled(shutter_count)
+    optional_extensions = _optional_extensions(indicator_on, screenshot_on, count_on, crop)
     if not crop and not optional_extensions:
         raise ValueError(NO_EXTRA_MESSAGE)
     rom_caller_path = str(rom_path)
@@ -377,6 +392,7 @@ def admit_xpan_rom(
     )
     if screenshot_records != (sorted((va, n, o, d) for va, n, o, d in sc.HOOKS) if screenshot_on else []):
         raise ValueError(f"screenshot hook inventory disagrees with --screenshot {screenshot}")
+    shc.check_hooks(hooks_to_check, selected=count_on, crop=crop)
 
     startup, rom_provenance = admit_xpan_rom_with_provenance(
         rom_bytes,
@@ -386,6 +402,7 @@ def admit_xpan_rom(
         hooks=hooks_to_check,
         record_indicator=indicator_on,
         screenshot=screenshot_on,
+        **({"shutter_count": True} if count_on else {}),
         guard_pages=[int(v, 16) for v in loaded_contract["source_guard_pages"]],
         **({} if crop else {"crop": False}),
     )
@@ -440,6 +457,7 @@ def build_xpan_image(
     record_indicator: str | None = None,
     record_stop_indicator: str | None = None,
     screenshot: str | None = None,
+    shutter_count: str | None = None,
     crop: bool = True,
 ) -> dict:
     """Execute the offline experimental XPan crop-only build into a fresh directory.
@@ -448,10 +466,12 @@ def build_xpan_image(
     and record_stop_indicator the stop cue (issue #14); with both "off" (the
     default) none of their code, hook or pages is linked. screenshot "rate" links the
     one-press screenshot (tools/screenshot.py); "off" (the default) links none of it.
+    shutter_count "total" or "both" links the lifetime counters in the Setup menu
+    (tools/shutter_count.py); "off" (the default) links none of it.
 
     crop=False (--profile extras) builds the same runtime and the selected extras
     without the XPan crop: no crop module, hook, framing row or menu vector, compiled
-    with R5_XPAN_CROP_OFF. It needs at least one cue or the screenshot. With
+    with R5_XPAN_CROP_OFF. It needs at least one of the options above. With
     crop=True nothing about the build differs from before this parameter existed."""
     if type(crop) is not bool:
         raise ValueError("crop must be bool")
@@ -460,11 +480,14 @@ def build_xpan_image(
     indicator_on = ri.enabled(indicator, stop_indicator)
     screenshot = sc.admit_choice(screenshot)
     screenshot_on = sc.enabled(screenshot)
-    optional_extensions = _optional_extensions(indicator_on, screenshot_on)
+    shutter_count = shc.admit_choice(shutter_count)
+    count_on = shc.enabled(shutter_count)
+    optional_extensions = _optional_extensions(indicator_on, screenshot_on, count_on, crop)
     if not crop and not optional_extensions:
         raise ValueError(NO_EXTRA_MESSAGE)
     indicator_facts = ri.facts(indicator, stop_indicator) if indicator_on else None
     screenshot_facts = sc.facts(screenshot) if screenshot_on else None
+    count_facts = shc.facts(shutter_count) if count_on else None
     env = controlled_environment()
     _check_profile_headers_sync()
     _, toolchain_admission = admit_toolchain(toolchain_dir, policy_path=policy_path)
@@ -477,6 +500,7 @@ def build_xpan_image(
         indicator=indicator,
         stop_indicator=stop_indicator,
         screenshot=screenshot,
+        shutter_count=shutter_count,
         manifest=manifest,
         target_contract=target_contract,
         xpan_contract=xpan_contract,
@@ -528,6 +552,8 @@ def build_xpan_image(
     }
     if screenshot_on:  # absent when off: the default configuration (and its source digest) is unchanged
         configuration["screenshot"] = screenshot_facts
+    if count_on:
+        configuration["shutter_count"] = count_facts
     if not crop:  # absent with the crop, for the same reason
         configuration["xpan_crop"] = False
 
@@ -676,6 +702,7 @@ def build_xpan_image(
 
     indicator_defines = [
         *([ri.DEFINE] if indicator_on else []), *([sc.DEFINE] if screenshot_on else []),
+        *([shc.define(shutter_count)] if count_on else []),
         *([] if crop else [CROP_OFF_DEFINE]),
     ]
     resident_modules, c_modules, asm_modules = _modules(crop)
@@ -692,7 +719,8 @@ def build_xpan_image(
         *((XPAN_SRC_DIR / f"{name}.c", f"{name}.o") for name in c_modules),
         *([(XPAN_ROW_DIR / "frame_row.c", "frame-row.o")] if crop else []),
     ]
-    option_modules = [*(ri.C_MODULES if indicator_on else ()), *(sc.C_MODULES if screenshot_on else ())]
+    option_modules = [*(ri.C_MODULES if indicator_on else ()), *(sc.C_MODULES if screenshot_on else ()),
+                      *(shc.C_MODULES if count_on else ())]
     c_sources += [(XPAN_SRC_DIR / f"{name}.c", f"{name}.o") for name in dict.fromkeys(option_modules)]
     if indicator_on or screenshot_on:
         c_sources.append((out / "rec-tone-bindings.c", "rec-tone-bindings.o"))
@@ -712,6 +740,7 @@ def build_xpan_image(
 
     for source_name, object_name in (
         *asm_modules, *(ri.ASM_MODULES if indicator_on else ()), *(sc.ASM_MODULES if screenshot_on else ()),
+        *(shc.ASM_MODULES if count_on and not crop else ()),
     ):
         run(
             "gcc", "-c", "-x", "assembler-with-cpp", "-DR5_CROP_ONLY=1", *indicator_defines, "-mcpu=cortex-a9",
@@ -815,12 +844,12 @@ def build_xpan_image(
         retained = [n for n in ri.ALL_SYMBOLS if n in symbols and n not in shared]
         if retained:
             raise ValueError("record indicator retained without opt-in: " + ", ".join(retained))
+    sizes = {
+        row.split()[3]: int(row.split()[1], 16)
+        for row in run("nm", "-S", "--defined-only", out / "handoff.elf").splitlines()
+        if len(row.split()) == 4
+    } if screenshot_on or count_on else {}
     if screenshot_on:
-        sizes = {
-            row.split()[3]: int(row.split()[1], 16)
-            for row in run("nm", "-S", "--defined-only", out / "handoff.elf").splitlines()
-            if len(row.split()) == 4
-        }
         screenshot_record = sc.verify_linked(
             data,
             symbols,
@@ -836,6 +865,26 @@ def build_xpan_image(
         retained = [n for n in sc.SYMBOLS if n in symbols]
         if retained:
             raise ValueError("screenshot retained without opt-in: " + ", ".join(retained))
+    if count_on:
+        shc.check_object(
+            run("nm", "-u", out / "shutter_count.o"), run("objdump", "-d", out / "shutter_count.o"),
+            screenshot=screenshot_on,
+        )
+        count_record = shc.verify_linked(
+            data,
+            symbols,
+            sizes,
+            count_facts,
+            feature["hooks"],
+            crop=crop,
+            minimum_user_left=manifest["minimum_user_left"],
+            remaining_user_bytes=layout["remaining_user_bytes"],
+        )
+    else:
+        count_record = None
+        retained = [n for n in (*shc.SYMBOLS, *shc.HOOK_SYMBOLS) if n in symbols]
+        if retained:
+            raise ValueError("shutter count retained without opt-in: " + ", ".join(retained))
 
     loc = lambda name: symbols["_resident_load_offset"] + symbols[name] - symbols["_resident_start"]
     props_expected = struct.pack(f"<{len(observer['properties'])}I", *observer["properties"])
@@ -948,6 +997,7 @@ def build_xpan_image(
         "shutter_audio": None,
         "record_indicator": indicator_record,
         "screenshot": screenshot_record,
+        "shutter_count": count_record,
         "shutter_feedback": shutter_feedback_record,
         "configuration": configuration,
         "host_build_ok": True,
@@ -985,7 +1035,7 @@ def build_xpan_image(
                 "Canonical registration can assert on request OOM",
                 "Stock logging/ACK internals have no proven nonblocking bound",
                 "8-byte MechaCounter second word is outside FIRST_U32 prefix",
-                _worker_limitation(indicator_on, screenshot_on, crop),
+                _worker_limitation(indicator_on, screenshot_on, count_on, crop),
             ],
         },
     }

@@ -24,6 +24,9 @@
 #include "combo_observe.h"
 #include "hw_jpeg_inject.h"
 #endif
+#if defined(R5_SHUTTER_COUNT) && R5_SHUTTER_COUNT && defined(R5_XPAN_CROP_OFF) && R5_XPAN_CROP_OFF
+extern void shutter_label_entry(void); /* shutter_label_hook.S */
+#endif
 #define CODE __attribute__((section(".resident_text")))
 #define DATA __attribute__((section(".resident_rodata")))
 extern uint32_t boot_shadow_page[];

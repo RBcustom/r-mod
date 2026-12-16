@@ -2,6 +2,9 @@
 .cpu cortex-a9
 .thumb
 #include "q_label.h"
+#if defined(R5_SHUTTER_COUNT) && R5_SHUTTER_COUNT
+#include "shutter_label.inc"
+#endif
 .section .text.q_label_hooks,"ax",%progbits
 .macro save_cpu
  stmdb sp!,{r0-r12,lr}
@@ -33,8 +36,15 @@ q_label_entry:
  eor.w r1,r1,lr
  cbz r1,.Lcandidate
 .Ldelegate:
+#if defined(R5_SHUTTER_COUNT) && R5_SHUTTER_COUNT
+ shutter_label_test .Lshutter
+#endif
  ldmia.w sp!,{r1,lr}
  b.w q_label_original_getter
+#if defined(R5_SHUTTER_COUNT) && R5_SHUTTER_COUNT
+.Lshutter:
+ shutter_label_serve q_label_original_getter
+#endif
 .Lcandidate:
  ldmia.w sp!,{r1,lr}
  save_cpu

@@ -128,7 +128,7 @@ Private lab builds 37 (`6b8da720`) and 39 carry the same fix plus logging. Their
 
 ## 4. Opt-In Movie Record Indicator (`--record-indicator`)
 
-`--record-indicator {off,ding,chirp2,2k150loud}` adds issue [#14](https://github.com/WhiteAvocad0/r-mod/issues/14)'s start cue on the Movie REC press, and `--record-stop-indicator {off,dong}` its stop cue once per ended take. They are independent and both default to `off`. Both can also be built without the XPan crop, with `--profile extras` (hardware-untested; see [usage.md](usage.md#extras-without-xpan---profile-extras)). With both `off`, none of the parts below is linked and admission checks exactly the default pages; either one links all of them except the other cue's buffer. Usage, cues and the evidence boundary are in [docs/usage.md](usage.md#movie-record-indicator---record-indicator).
+`--record-indicator {off,ding,chirp2,2k150loud}` adds issue [#14](https://github.com/WhiteAvocad0/r-mod/issues/14)'s start cue on the Movie REC press, and `--record-stop-indicator {off,dong}` its stop cue once per ended take. They are independent and both default to `off`. Both can also be built without the XPan crop, with `--profile extras` (see [usage.md](usage.md#extras-without-xpan---profile-extras)). With both `off`, none of the parts below is linked and admission checks exactly the default pages; either one links all of them except the other cue's buffer. Usage, cues and the evidence boundary are in [docs/usage.md](usage.md#movie-record-indicator---record-indicator).
 
 ```mermaid
 flowchart LR
