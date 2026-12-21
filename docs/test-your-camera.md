@@ -1,6 +1,6 @@
 # Test R Mod on your EOS R camera
 
-This guide is for owners of **any EOS R camera other than the original EOS R5**, such as an R6, R7, R8 or R5 Mark II. It is also for an R5 on firmware other than `2.2.1`. It takes about 10 minutes.
+This guide is for owners of **any EOS R camera other than the original EOS R5**, such as an R6, R7, R8 or R5 Mark II. It is also for an R5 on firmware other than `2.2.1`. It takes about 10 minutes if you skip the two camera steps.
 
 ## What a test is today
 
@@ -17,18 +17,17 @@ Why are there no mods yet? The mods change exact places inside the R5's firmware
 
 ## 1. Open the app
 
-The app you can download (0.1.1) can't do this yet, so start the newest version yourself:
+1. Download **R Mod Assistant 0.2.0** from the [release page](https://github.com/WhiteAvocad0/r-mod/releases/tag/app-v0.2.0). It is about 350 MB.
 
-1. Install [Python](https://www.python.org/downloads/) 3.11 or newer.
-2. Download [R Mod as a ZIP](https://github.com/WhiteAvocad0/r-mod/archive/refs/heads/main.zip) and unpack it.
-3. Open a terminal in the unpacked `r-mod-main` folder and type:
-
-   | Computer | Command |
+   | Computer | File |
    | --- | --- |
-   | Mac or Linux | `python3 tools/gui/app.py` |
-   | Windows | `py tools\gui\app.py` |
+   | Mac with Apple Silicon | `R-Mod-Assistant-0.2.0-macos-arm64.dmg` |
+   | Intel Mac | `R-Mod-Assistant-0.2.0-macos-x86_64.dmg` |
+   | Windows 10 or 11 | `R-Mod-Assistant-0.2.0-windows-x64.zip` |
 
-If it says that Tkinter is missing, see [how to start the app](gui.md#launch).
+2. Open it. The app isn't signed, so your computer warns you the first time. Here is [how to open it](gui.md#download-the-app).
+
+On Linux, [start it from the source code](gui.md#launch).
 
 Press **Start setup**.
 

@@ -48,7 +48,7 @@ Follow the **[Getting started guide](docs/getting-started.md)**. It goes from ch
 
 There are two ways to build:
 
-- **With a window:** [R Mod Assistant](docs/gui.md) for Mac and Windows leads you through every step. It is a prototype, and the version you can download (0.1.1) doesn't have the newest features yet.
+- **With a window:** [R Mod Assistant](docs/gui.md) for Mac and Windows leads you through every step. [Download version 0.2.0](https://github.com/WhiteAvocad0/r-mod/releases/tag/app-v0.2.0). It is a prototype.
 - **With commands:** you need Python 3.11 or newer, the GNU Arm toolchain 15.2.1 and your firmware copy. For example, XPan with crop presets:
 
   ```sh
