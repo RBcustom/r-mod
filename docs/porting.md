@@ -43,3 +43,23 @@ A valid port to a new firmware version or model (such as an R6-family camera) mu
 - **Allowed in issues and PRs**: Source changes, host unit tests (running without private lab paths or copyrighted assets), sanitized memory bounds, and text SHA-256 digests (`build.json` / `source_manifest_sha256` / ROM digest text).
 - **No automatic binary releases**: Do not add CI workflows that build or publish `autoexec.bin` releases or embed Canon bytes.
 - **No compatibility promises**: Filing a port request does not promise that a model or firmware version is compatible or will be supported.
+
+---
+
+## 3. Opening the App's Camera Steps to Other Cameras
+
+R Mod Assistant's *Copy camera firmware* and *Enable card startup* steps were written for the EOS R5 on `2.2.1`. On any other camera they are closed (`OTHER_CAMERA_READY` in `tools/gui/wizard.py`). Owners may decide to take a risk, but the app has to tell them the truth about it first. A developer who knows Canon's firmware should do the following.
+
+**Before opening the firmware copy (`ROM`):**
+
+1. Know what the card script does on a camera it doesn't recognise. It should only read, and stop safely if it isn't sure.
+2. Let the app accept a copy from another camera in test mode, marked as not checked. Today it accepts only an R5 `2.2.1` copy. The builder's own check stays strict.
+3. Remove file sizes, file names and menu texts that are only right for the R5.
+
+**Before opening the BootDisk setting (`BOOTDISK`), also:**
+
+4. Know that the script changes only this one setting on that camera.
+5. Don't confirm the result with the R5's fixed position in the camera's boot information. On another camera it may be wrong.
+6. Say how to undo it, or that it can't be undone.
+
+The app is ready for this: each step has its own switch, an open step can be skipped, the note changes with the switches, and people are asked again when a step opens. Turning the setting on is of no use to an owner until a version of the mods exists for that camera.

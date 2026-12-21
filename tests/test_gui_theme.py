@@ -432,6 +432,22 @@ class WindowSmokeTests(WindowFixture):
         packed = [s for s, row in app.side_rows.items() if row["parts"][0].winfo_manager()]
         self.assertEqual(packed, list(w.TEST_PATH))
 
+    def test_an_open_camera_step_shows_a_skip_button_on_another_camera(self):
+        w = self.wizard_mod
+        with mock.patch.dict(w.OTHER_CAMERA_READY, {w.ROM: True}):
+            app = self.build("light")
+            self.assertFalse(app.skip_button.winfo_manager())
+            app.wizard.set_camera("EOS R6 Mark II", "1.5.0")
+            app.wizard.set_consent(True)
+            app.refresh()
+            app._next()
+            self.assertEqual(self.visible_step(app), [w.ROM], "the real step, not the stand-in page")
+            self.assertTrue(app.skip_button.winfo_manager())
+            self.assertTrue(app.next_button.instate(["disabled"]))
+            app._skip()
+            self.assertEqual(self.visible_step(app), ["bootdisk:pending"])
+            self.assertFalse(app.skip_button.winfo_manager())
+
     def test_finish_on_the_last_step(self):
         app = self.build("light")
         w = self.wizard_mod

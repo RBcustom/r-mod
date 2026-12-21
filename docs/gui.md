@@ -250,17 +250,22 @@ The report holds your answers, the app version, the computer's system name (for 
 
 For a short guide with pictures, see [Test R Mod on your EOS R camera](test-your-camera.md).
 
-Choosing any camera other than an EOS R5 on `2.2.1` shows *Untested on your camera*:
+Choosing any camera other than an EOS R5 on `2.2.1` shows *No mods for your camera yet*:
 
-- Nobody has tried this on your camera yet. What happens is unknown.
-- The camera may freeze. Take out the battery, then the SD card, to recover.
-- A repair by Canon can't be ruled out.
-- R Mod isn't made or supported by Canon. Whether to test is your choice.
-- No mods are built for your camera yet. A test checks the one-time setup steps, and your report helps bring the mods to your camera.
+- There are no mods for your camera yet.
+- For now, you choose your camera and send a short report. Nothing runs on your camera.
+- Your report shows which cameras owners are waiting for.
+- R Mod isn't made or supported by Canon.
 
-Ticking **I understand, and I want to test on my camera.** enables **Continue**; choosing another camera or firmware asks again. The path is then five steps: *Your camera*, the two one-time camera steps, *Choose your mods* (every mod is listed as *Not built for your camera yet*, and none can be ticked) and *Tell us how it went*. There is no build, card or **Update my card** path, because the builder accepts only an R5 `2.2.1` ROM.
+Ticking **I understand, and I want to help.** enables **Continue**; choosing another camera or firmware asks again. The path is then five steps: *Your camera*, the two one-time camera steps, *Choose your mods* (every mod is listed as *Not built for your camera yet*, and none can be ticked) and *Tell us how it went*. There is no build, card or **Update my card** path, because the builder accepts only an R5 `2.2.1` ROM: each camera needs its own version of the mods.
 
-**For now, the two one-time camera steps are skipped in test mode** with *This step isn't ready for your camera yet*: they were written for the R5 and are being reviewed for other cameras. Until that review is done (`OTHER_CAMERA_SETUP_READY` in `tools/gui/wizard.py`), a report from another camera tells us which cameras are waiting.
+**The two one-time camera steps are closed on other cameras for now**, with *This step isn't ready for your camera yet*. They were written for the R5. Each has its own switch in `OTHER_CAMERA_READY` (`tools/gui/wizard.py`), so the firmware copy can be opened before the BootDisk setting. When a step is open:
+
+- the note says what can happen, including that the BootDisk setting is a permanent change;
+- anyone who agreed earlier is asked again;
+- **Skip this step** leaves the step out, so the report can always be reached.
+
+What has to be checked before opening a step is in the [porting guide](porting.md#3-opening-the-apps-camera-steps-to-other-cameras).
 
 ### What this tool cannot do
 

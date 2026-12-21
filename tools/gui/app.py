@@ -43,7 +43,7 @@ import screenshots as screenshots_mod
 from gui.prep_state import EXPLAIN, PrepState
 from gui.state import CHECKING, FAILED, OK, AssistantState, default_output_dir
 from gui.theme import BUSY, DANGER, INFO, NEUTRAL, SPACE, SUCCESS, WARNING
-from gui.wizard import (BLOCKED, BOOTDISK, BUILD, CAMERA, CAMERA_MODELS, CARD, CARD_BADGES, CONSENT_POINTS, DONE,
+from gui.wizard import (BLOCKED, BOOTDISK, BUILD, CAMERA, CAMERA_MODELS, CARD, CARD_BADGES, DONE,
                         FEATURES, FIRMWARE_MAX, GROUPS, GUIDE, CAMERA_CARD_CHECKLIST, NEEDS_ACTION, OTHER_MODEL,
                         REPORT, ROM, SKIPPED, STEP_BY_ID, STEPS, TEST, TEST_CHECKLIST, Guide, Wizard)
 
@@ -796,10 +796,11 @@ class App:
         self.back_button.grid(row=0, column=0, sticky="w")
         self.next_button = self.words.widget(self.ttk.Button, nav, text="Continue", command=self._next,
                                              style="Primary.TButton")
-        self.next_button.grid(row=0, column=2, sticky="e")
+        self.next_button.grid(row=0, column=3, sticky="e")
         self.nav_note = self.words.widget(self.ttk.Label, nav, text="", style="Caption.TLabel", wraplength=380,
                                           justify="left")
         self.nav_note.grid(row=0, column=1, sticky="ew", padx=M)
+        self.skip_button = self.words.widget(self.ttk.Button, nav, text="Skip this step", command=self._skip)
         nav.columnconfigure(1, weight=1)
         self.nav_note.bind("<Configure>", lambda e: self.nav_note.configure(wraplength=max(100, e.width - 2)))
         return footer
@@ -824,7 +825,7 @@ class App:
         self.words.widget(ttk.Label, column, style="Body.TLabel", justify="left", wraplength=wrap, text=(
             "Add XPan and other mods to your Canon EOS R camera. The app guides you one step at a time, and "
             "tells you when to go to your camera. The mods are tested on the EOS R5 with firmware 2.2.1; owners "
-            "of other cameras can help test.")).pack(anchor="w", pady=(S, 0))
+            "of other cameras can help.")).pack(anchor="w", pady=(S, 0))
         box = ttk.Frame(column, style="List.TFrame")
         box.pack(fill="x", pady=(L, 0))
         self.welcome_rows = {}
@@ -1030,7 +1031,7 @@ class App:
 
     def _panel_key(self, step_id):
         """The panel that shows ``step_id``: the real step, or its stand-in for an untested camera."""
-        if step_id in (ROM, BOOTDISK) and self.wizard.test_mode and not wizard_mod.OTHER_CAMERA_SETUP_READY:
+        if self.wizard.pending(step_id):
             return self._pending_key(step_id)
         return step_id
 
@@ -1081,17 +1082,19 @@ class App:
 
         self.consent_slot = Slot(ttk, tab)
         consent = self.consent_box = ttk.Frame(self.consent_slot.frame)
-        self._section(consent, "Untested on your camera", strong=True)
-        self._list(consent, CONSENT_POINTS)
+        setup_open = bool(wizard_mod.open_setup_steps())
+        self._section(consent, "Untested on your camera" if setup_open else "No mods for your camera yet", strong=True)
+        self._list(consent, wizard_mod.consent_points())
         self.consent_var = tk.BooleanVar(value=False)
         self.words.widget(ttk.Checkbutton, consent, variable=self.consent_var, command=lambda: (
             self.wizard.set_consent(self.consent_var.get()), self.refresh()),
-            text="I understand, and I want to test on my camera.").pack(anchor="w", pady=(M, 0))
+            text="I understand, and I want to test on my camera." if setup_open else
+            "I understand, and I want to help.").pack(anchor="w", pady=(M, 0))
 
         needs = self._disclosure(tab, "What will I need for setup?", pady=(L, 0))
         self._needs_box(needs, GUIDE[CAMERA].needs, "Equipment and files")
-        self._aside_note(CAMERA, "Another camera?", "You can still help. Choose it, read what testing means, "
-                         "and decide. Don’t update or downgrade your camera’s firmware for this.")
+        self._aside_note(CAMERA, "Another camera?", "You can still help. Choose it and read the note. "
+                         "Don’t update or downgrade your camera’s firmware for this.")
 
     def _camera_changed(self):
         if self._syncing_camera:
@@ -1129,7 +1132,7 @@ class App:
             text, style = "Tested: the mods are built for this camera.", "Row.Caption.TLabel"
         self.words.configure(self.camera_fit, text=text, style=style)
         (self.consent_slot.show if w.test_mode else self.consent_slot.hide)(self.consent_box)
-        self.consent_var.set(bool(s.test_consent))
+        self.consent_var.set(w.consented)
 
     def _cbasic_card_selector(self, parent):
         row = self.ttk.Frame(parent)
@@ -1430,6 +1433,11 @@ class App:
         w.next()
         self.refresh()
 
+    def _skip(self):
+        self._hint = None
+        self.wizard.skip()
+        self.refresh()
+
     def _finish(self):
         if self.wizard.saved.mode == "update":
             text = ("Your card has the new mod, and the app checked it.\n\n"
@@ -1516,6 +1524,10 @@ class App:
                     frame.pack(fill="both", expand=True)
             elif frame.winfo_manager():
                 frame.pack_forget()
+        if self.utility is None and w.can_skip():
+            self.skip_button.grid(row=0, column=2, sticky="e", padx=(0, S))
+        else:
+            self.skip_button.grid_remove()
         if self.utility is not None:
             self.words.configure(self.toolbar_title, text="Tools")
             self.words.configure(self.back_button, state="normal", text="Back to setup")

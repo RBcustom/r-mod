@@ -6,6 +6,7 @@ import shutil
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
@@ -336,10 +337,10 @@ class TestMode(Base):
         self.assertTrue(self.w.test_mode)
         self.assertEqual(self.w.path(), list(wz.TEST_PATH))
         self.assertEqual((self.w.number(wz.REPORT), self.w.total()), (5, 5))
-        self.assertIn("untested cameras", self.w.next_blockers()[0])
+        self.assertIn("Read the note about your camera", self.w.next_blockers()[0])
         self.w.set_consent(True)
         self.assertEqual(self.w.status(wz.CAMERA).status, wz.DONE)
-        self.assertIn("untested", self.w.status(wz.CAMERA).message)
+        self.assertIn("no mods yet", self.w.status(wz.CAMERA).message)
         self.walk(wz.CAMERA)
         for step in (wz.ROM, wz.BOOTDISK, wz.FEATURES):
             self.assertEqual(self.w.status(step).status, wz.SKIPPED, step)
@@ -379,13 +380,94 @@ class TestMode(Base):
         self.assertFalse(self.w.test_mode)
         self.assertEqual(self.w.current, wz.ROM)
 
-    def test_setup_steps_run_once_they_are_reviewed_for_other_cameras(self):
+    def open_steps(self, **ready):
+        """Open camera steps to untested cameras for this test."""
+        patch = mock.patch.dict(wz.OTHER_CAMERA_READY, ready)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def test_both_camera_steps_are_closed_to_other_cameras(self):
+        """Opening one is a decision for a person who checked its code; see docs/porting.md."""
+        self.assertEqual(wz.OTHER_CAMERA_READY, {wz.ROM: False, wz.BOOTDISK: False})
+
+    def test_each_camera_step_has_its_own_switch(self):
+        self.w.set_camera("EOS R6", "1.8.2")
+        self.open_steps(rom=True)
+        self.w.set_consent(True)
+        self.assertFalse(self.w.pending(wz.ROM))
+        self.assertEqual(self.w.status(wz.ROM).status, wz.NEEDS_ACTION)
+        self.assertTrue(self.w.pending(wz.BOOTDISK))
+        self.assertEqual(self.w.status(wz.BOOTDISK).message, "This step isn’t ready for your camera yet.")
+        self.w.set_camera("EOS R5", "2.2.1")
+        self.assertFalse(self.w.pending(wz.BOOTDISK), "the tested camera always has both")
+
+    def test_an_open_camera_step_can_be_skipped_on_another_camera(self):
+        self.open_steps(rom=True, bootdisk=True)
         self.w.set_camera("EOS R6", "1.8.2")
         self.w.set_consent(True)
-        original = wz.OTHER_CAMERA_SETUP_READY
-        self.addCleanup(setattr, wz, "OTHER_CAMERA_SETUP_READY", original)
-        wz.OTHER_CAMERA_SETUP_READY = True
-        self.assertNotEqual(self.w.status(wz.ROM).status, wz.SKIPPED)
+        self.assertFalse(self.w.can_skip(), "not a camera step")
+        self.walk(wz.CAMERA)
+        for step in (wz.ROM, wz.BOOTDISK):
+            self.assertEqual(self.w.current, step)
+            self.assertFalse(self.w.next(), "it isn't done")
+            self.assertTrue(self.w.skip())
+            self.assertEqual((self.w.status(step).status, self.w.status(step).message), (wz.SKIPPED, "You skipped this step."))
+        self.walk(wz.FEATURES)
+        self.assertEqual(self.w.current, wz.REPORT)
+        self.assertEqual({self.w.report_facts().steps[k] for k in ("rom", "bootdisk")}, {"skipped"})
+        self.w.load()
+        self.assertEqual(self.w.saved.skipped_setup, [wz.ROM, wz.BOOTDISK], "kept for the next start")
+        self.w.goto(wz.ROM)
+        self.assertFalse(self.w.can_skip(), "already skipped: Continue works")
+        self.assertTrue(self.w.next())
+        self.w.set_camera("EOS R7", "1.6.0")
+        self.assertEqual(self.w.saved.skipped_setup, [], "another camera starts over")
+
+    def test_the_tested_camera_cannot_skip(self):
+        self.open_steps(rom=True)
+        self.w.set_camera("EOS R5", "2.2.1")
+        self.walk(wz.CAMERA)
+        self.assertEqual((self.w.can_skip(), self.w.skip(), self.w.current), (False, False, wz.ROM))
+
+    def test_opening_a_step_asks_for_consent_again(self):
+        self.w.set_camera("EOS R6", "1.8.2")
+        self.w.set_consent(True)
+        self.assertTrue(self.w.consented)
+        self.open_steps(rom=True)
+        self.assertFalse(self.w.consented, "they agreed to a report, not to a camera step")
+        self.assertEqual(self.w.status(wz.CAMERA).status, wz.NEEDS_ACTION)
+        self.w.set_consent(True)
+        self.assertTrue(self.w.consented)
+        self.open_steps(bootdisk=True)
+        self.assertFalse(self.w.consented)
+
+    def test_the_note_says_only_what_the_app_does(self):
+        closed = " ".join(wz.consent_points())
+        self.assertIn("Nothing runs on your camera", closed)
+        self.assertNotIn("freeze", closed)
+        self.open_steps(rom=True)
+        rom = " ".join(wz.consent_points())
+        self.assertNotIn("Nothing runs", rom)
+        self.assertIn("What happens is unknown", rom)
+        self.assertNotIn("permanent", rom)
+        self.open_steps(bootdisk=True)
+        self.assertIn("permanent change inside the camera", " ".join(wz.consent_points()))
+
+    def test_the_note_is_translated(self):
+        from gui.i18n import LANGUAGES, Translator
+        texts = set(wz.consent_points())
+        self.open_steps(rom=True, bootdisk=True)
+        texts |= {*wz.consent_points(), "Skip this step", "You skipped this step.", "I understand, and I want to help.",
+                  "This step isn’t ready for your camera yet.", "No mods for your camera yet"}
+        for language in LANGUAGES:
+            if language != "en":
+                self.assertEqual(texts - set(Translator(language).catalog), set(), language)
+
+    def test_damaged_progress_forgets_skips(self):
+        self.file.write_text(json.dumps({"version": wz.STATE_VERSION, "camera_model": "EOS R6", "camera_firmware": "1.8.2",
+                                         "skipped_setup": ["build", 3, "rom"], "test_consent_steps": "rom"}))
+        self.w.load()
+        self.assertEqual((self.w.saved.skipped_setup, self.w.saved.test_consent_steps), ([wz.ROM], []))
 
     def test_the_report_holds_no_fingerprint_of_the_software_copy(self):
         (self.tmp / "gang100.bin").write_bytes(b"\0" * 1024)

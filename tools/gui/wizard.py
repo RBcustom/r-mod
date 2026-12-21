@@ -72,18 +72,36 @@ CAMERA_MODELS = ("EOS R5", "EOS R5 C", "EOS R5 Mark II", "EOS R6", "EOS R6 Mark 
                  "EOS R1", "EOS R7", "EOS R8", "EOS R10", "EOS R50", "EOS R50 V", "EOS R100", "EOS RP", "EOS R",
                  OTHER_MODEL)
 FIRMWARE_MAX = 20
-# The ROM-copy and BootDisk steps were written for the EOS R5 2.2.1. Until the owner has reviewed them for
-# other cameras (see the review checklist), test mode shows those two steps as "not ready for your camera
-# yet" instead of running them. Set this to True once that review is done.
-OTHER_CAMERA_SETUP_READY = False
-CONSENT_POINTS = (
-    "Nobody has tried this on your camera yet. What happens is unknown.",
-    "The camera may freeze. Take out the battery, then the SD card, to recover.",
-    "A repair by Canon can’t be ruled out.",
-    "R Mod isn’t made or supported by Canon. Whether to test is your choice.",
-    "No mods are built for your camera yet. A test checks the one-time setup steps, and your report helps "
-    "bring the mods to your camera.",
-)
+# The ROM-copy and BootDisk steps were written for the EOS R5 2.2.1. Each has its own switch for other
+# cameras: while it is False, test mode shows a "not ready for your camera yet" page instead of the step.
+# Switch one on once its code has been checked for other cameras (docs/porting.md). A step that is on can
+# be skipped, so nobody gets stuck before the report.
+OTHER_CAMERA_READY = {ROM: False, BOOTDISK: False}
+
+
+def open_setup_steps() -> tuple[str, ...]:
+    """The one-time camera steps that run on an untested camera."""
+    return tuple(step for step, ready in OTHER_CAMERA_READY.items() if ready)
+
+
+def consent_points() -> tuple[str, ...]:
+    """What the owner of an untested camera agrees to: only what the app really does there."""
+    steps = open_setup_steps()
+    if not steps:
+        return ("There are no mods for your camera yet.",
+                "For now, you choose your camera and send a short report. Nothing runs on your camera.",
+                "Your report shows which cameras owners are waiting for.",
+                "R Mod isn’t made or supported by Canon.")
+    return ("There are no mods for your camera yet, so the camera steps add nothing to it.",
+            "Nobody has tried these steps on your camera. What happens is unknown.",
+            "The camera may freeze. Take out the battery, then the SD card, to recover.",
+            *(("Card startup is a permanent change inside the camera. Turning it off again hasn’t been tested.",)
+              if BOOTDISK in steps else ()),
+            "A repair by Canon can’t be ruled out.",
+            "You can skip these steps and still send a report.",
+            "R Mod isn’t made or supported by Canon. Whether to test is your choice.")
+
+
 REPORT_URLS = {
     "xpan-crop": "https://github.com/WhiteAvocad0/r-mod/issues/new?template=xpan-test-report.yml",
     "extras": "https://github.com/WhiteAvocad0/r-mod/issues/new?template=xpan-test-report.yml",
@@ -142,6 +160,8 @@ class Saved:
     camera_model: str = ""
     camera_firmware: str = ""
     test_consent: str | None = None  # when the person agreed to test on an untested camera
+    test_consent_steps: list = field(default_factory=list)  # the camera steps that were open then
+    skipped_setup: list = field(default_factory=list)  # camera steps skipped on an untested camera
     report_id: str | None = None  # the number the report service gave the last report
     bootdisk: str = "unknown"  # "unknown", "confirmed" (by the person), "verified" (readback), "disabled"
     bootdisk_rom_path: str | None = None
@@ -194,6 +214,9 @@ class Saved:
             saved.camera_model, saved.camera_firmware = SUPPORTED_MODEL, SUPPORTED_FIRMWARE
         if not isinstance(saved.test_consent, str):
             saved.test_consent = None
+        for name in ("test_consent_steps", "skipped_setup"):
+            value = getattr(saved, name)
+            setattr(saved, name, [s for s in OTHER_CAMERA_READY if s in value] if isinstance(value, list) else [])
         return saved
 
 
@@ -284,7 +307,7 @@ class Wizard:
             return
         s.camera_model, s.camera_firmware = model, firmware
         s.camera_confirmed = (model, firmware) == (SUPPORTED_MODEL, SUPPORTED_FIRMWARE)
-        s.test_consent = None
+        s.test_consent, s.test_consent_steps, s.skipped_setup = None, [], []
         if self.test_mode and s.mode == "update":
             s.mode = "full"
         self.save()
@@ -295,7 +318,30 @@ class Wizard:
 
     def set_consent(self, agreed: bool) -> None:
         self.saved.test_consent = datetime.now().astimezone().isoformat(timespec="seconds") if agreed else None
+        self.saved.test_consent_steps = list(open_setup_steps()) if agreed else []
         self.save()
+
+    @property
+    def consented(self) -> bool:
+        """The person agreed, and no camera step was opened to untested cameras since."""
+        s = self.saved
+        return bool(s.test_consent) and set(open_setup_steps()) <= set(s.test_consent_steps)
+
+    def pending(self, step_id: str) -> bool:
+        """A camera step that isn't ready for the chosen camera: its page only says so."""
+        return self.test_mode and not OTHER_CAMERA_READY.get(step_id, True)
+
+    def can_skip(self) -> bool:
+        """The current step is a camera step on an untested camera that isn't finished."""
+        return (self.test_mode and self.current in open_setup_steps() and
+                self.status(self.current).status not in (DONE, SKIPPED))
+
+    def skip(self) -> bool:
+        """Leave the current camera step out and go on; it can still be done later."""
+        if not self.can_skip():
+            return False
+        self.saved.skipped_setup.append(self.current)
+        return self.next()
 
     def set_report_sent(self, report_id: str) -> None:
         self.saved.report_id = report_id
@@ -377,6 +423,12 @@ class Wizard:
         return summary.profile == self.a.profile and summary.options == options and summary.sha256_matches_build_json
 
     def status(self, step_id: str) -> StepStatus:
+        st = self._status(step_id)
+        if self.test_mode and step_id in self.saved.skipped_setup and st.status != DONE:
+            return StepStatus(SKIPPED, "You skipped this step.")
+        return st
+
+    def _status(self, step_id: str) -> StepStatus:
         a, s = self.a, self.saved
         if step_id == CAMERA:
             if not s.camera_model:
@@ -385,18 +437,18 @@ class Wizard:
                 return StepStatus(NEEDS_ACTION, "Type your camera’s firmware version, for example 2.2.1.")
             if not self.test_mode:
                 return StepStatus(DONE, "EOS R5 with firmware 2.2.1: the mods are tested on this camera.")
-            if not s.test_consent:
-                return StepStatus(NEEDS_ACTION, "Read the note about untested cameras and decide whether to test.")
-            return StepStatus(DONE, message("{model}, firmware {firmware}: untested. You chose to test.",
+            if not self.consented:
+                return StepStatus(NEEDS_ACTION, "Read the note about your camera and decide whether to help.")
+            return StepStatus(DONE, message("{model}, firmware {firmware}: no mods yet. You chose to help.",
                                             model=s.camera_model, firmware=s.camera_firmware))
         if step_id == REPORT:
             if s.report_id:
                 return StepStatus(DONE, message("Report sent. Its number is {id}.", id=s.report_id))
             return StepStatus(NEEDS_ACTION, "Optional: answer a few questions and send your report.")
-        if self.test_mode and step_id in (ROM, BOOTDISK) and not OTHER_CAMERA_SETUP_READY:
-            return StepStatus(SKIPPED, "Skipped: this step isn’t ready for your camera yet.")
+        if self.pending(step_id):
+            return StepStatus(SKIPPED, "This step isn’t ready for your camera yet.")
         if self.test_mode and step_id == FEATURES:
-            return StepStatus(SKIPPED, "Skipped: no mods are built for your camera yet.")
+            return StepStatus(SKIPPED, "No mods are built for your camera yet.")
         if self.test_mode and step_id in (BUILD, CARD, TEST):
             return StepStatus(BLOCKED, "No mods are built for your camera yet.")
         if step_id == ROM:
@@ -664,8 +716,8 @@ _SMALL_CARD = Need("SD card", "32 GB or smaller (SDHC, FAT32), formatted in the 
 
 GUIDE = {
     CAMERA: Guide(
-        "The mods are built for and tested on the original Canon EOS R5 with firmware 2.2.1. Any other EOS R "
-        "camera can help test the setup steps.",
+        "The mods are built for and tested on the original Canon EOS R5 with firmware 2.2.1. Owners of "
+        "other EOS R cameras can help too.",
         ("On the camera, press MENU and open the yellow Setup tab (the wrench).",
          "Go to the last Setup page and choose Firmware. The version is shown there.",
          "Check the model name on the front of the camera."),

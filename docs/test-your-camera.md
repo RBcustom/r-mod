@@ -6,7 +6,7 @@ This guide is for owners of **any EOS R camera other than the original EOS R5**,
 
 **There are no mods for your camera yet, and nothing runs on it.** You choose your camera in the app and send a short report. The reports show which cameras people are waiting for.
 
-The camera steps were written for the EOS R5. They stay switched off for your camera until they have been checked for other models.
+Why not? The mods change exact places inside the R5's firmware. Your camera has different firmware, so it needs its own version. The camera steps in the app (copying the firmware and turning on BootDisk) were also written for the R5 and stay closed for your camera until a developer has checked them.
 
 > [!CAUTION]
 > Never put an EOS R5 mod (`autoexec.bin`) in another camera, and don't change your camera's firmware for this.
@@ -34,7 +34,7 @@ Press **Start setup**.
 
 1. Choose your **camera** from the list. If it isn't there, choose **Other EOS R camera**.
 2. Type its **firmware version**. In the camera's menu, it is under **Setup → Firmware**.
-3. Read the notes. If you agree, tick **I understand, and I want to test on my camera.**
+3. Read the note. If you agree, tick **I understand, and I want to help.**
 4. Press **Continue**.
 
 ![Step 1 with an EOS R6 Mark II chosen and the box ticked](images/assistant-other-camera.png)
