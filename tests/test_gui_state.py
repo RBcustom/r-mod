@@ -175,6 +175,22 @@ class StateTests(unittest.TestCase):
         s.building = True
         self.assertIn("A build is already running.", s.blockers())
 
+    def test_unchecked_rom_invalidates_when_switching_mode_and_cannot_build(self):
+        s = state.AssistantState()
+        ready(s, self.tmp)
+        s.set_strict_rom(False)
+        self.assertEqual(s.rom_check().status, state.UNCHECKED)
+        key = s.begin("rom")
+        s.finish("rom", key, True, "Saved (not checked)", {"verified": False, "bytes": 2 * 1024 * 1024})
+        self.assertEqual(s.rom_check().status, state.OK)
+        self.assertTrue(any("not checked for EOS R5 2.2.1" in b for b in s.blockers()))
+        with self.assertRaises(ValueError):
+            s.build_argv()
+        # Switching back to strict R5 mode invalidates the unchecked result immediately.
+        s.set_strict_rom(True)
+        self.assertEqual(s.rom_check().status, state.UNCHECKED)
+        self.assertIn(("rom", None), s.needs_check())
+
     def test_default_output_dir_is_under_ignored_build(self):
         m = features.load()
         path = state.default_output_dir("xpan-crop", {"record_indicator": "ding"}, m, datetime(2026, 11, 18, 9, 5, 7))
@@ -267,6 +283,44 @@ class CheckTests(unittest.TestCase):
                 res_bad = checks.check_bootinfo(p_bad, profile="shutter-feedback")
                 self.assertFalse(res_bad.ok)
                 self.assertIn("fingerprint", res_bad.message.lower())
+
+    def test_untested_rom_and_bootinfo_checks_never_claim_verified(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            tiny = tmp / "tiny.bin"
+            tiny.write_bytes(b"\x00" * 16384)
+            self.assertFalse(checks.check_rom_untested(tiny).ok)
+            self.assertFalse(checks.check_rom_untested(tmp / "missing.bin").ok)
+            self.assertFalse(checks.check_rom_untested(tmp).ok)
+
+            # Even a 64 MiB all-0xFF file (where R5 offset 0x3FF8004 would read 0xFFFFFFFF!) stays unverified.
+            dump_a = tmp / "r6ii_a.bin"
+            dump_b = tmp / "r6ii_b.bin"
+            two_mib = 2 * 1024 * 1024
+            dump_a.write_bytes(b"\xFF" * two_mib)
+            data_b = bytearray(b"\xFF" * two_mib)
+            data_b[0x400:0x404] = b"\x00\x00\x00\x00"
+            dump_b.write_bytes(bytes(data_b))
+
+            rom_res = checks.check_rom_untested(dump_a)
+            self.assertTrue(rom_res.ok, rom_res.message)
+            self.assertIs(rom_res.facts["verified"], False)
+            self.assertEqual(rom_res.facts["bytes"], two_mib)
+            self.assertIn("not checked", rom_res.message)
+
+            bd_single = checks.check_bootinfo_untested(dump_a)
+            self.assertTrue(bd_single.ok, bd_single.message)
+            self.assertEqual(bd_single.facts["boot_disk_state"], "unverified")
+            self.assertIsNone(bd_single.facts["boot_disk_raw"])
+            self.assertIn("Not verified", bd_single.message)
+
+            bd_diff = checks.check_bootinfo_untested(dump_b, before_path=dump_a)
+            self.assertTrue(bd_diff.ok, bd_diff.message)
+            self.assertEqual(bd_diff.facts["boot_disk_state"], "unverified")
+            self.assertEqual(bd_diff.facts["changed_bytes"], 4)
+            self.assertEqual(bd_diff.facts["changed_ranges"], 1)
+            self.assertEqual(bd_diff.facts["first_diff_offset"], 0x400)
+            self.assertIn("4 byte(s) changed in 1 region(s)", bd_diff.message)
 
 
 class RunnerTests(unittest.TestCase):

@@ -48,18 +48,9 @@ A valid port to a new firmware version or model (such as an R6-family camera) mu
 
 ## 3. Opening the App's Camera Steps to Other Cameras
 
-R Mod Assistant's *Copy camera firmware* and *Enable card startup* steps were written for the EOS R5 on `2.2.1`. On any other camera they are closed (`OTHER_CAMERA_READY` in `tools/gui/wizard.py`). Owners may decide to take a risk, but the app has to tell them the truth about it first. A developer who knows Canon's firmware should do the following.
+R Mod Assistant's *Copy camera firmware* (`ROM`) and *Enable card startup* (`BOOTDISK`) steps each have a switch in `OTHER_CAMERA_READY` (`tools/gui/wizard.py`). Both switches are currently open in test mode behind the honest consent warning and a **Skip this step** button, with the following safeguards and limits:
 
-**Before opening the firmware copy (`ROM`):**
-
-1. Know what the card script does on a camera it doesn't recognise. It should only read, and stop safely if it isn't sure.
-2. Let the app accept a copy from another camera in test mode, marked as not checked. Today it accepts only an R5 `2.2.1` copy. The builder's own check stays strict.
-3. Remove file sizes, file names and menu texts that are only right for the R5.
-
-**Before opening the BootDisk setting (`BOOTDISK`), also:**
-
-4. Know that the script changes only this one setting on that camera.
-5. Don't confirm the result with the R5's fixed position in the camera's boot information. On another camera it may be wrong.
-6. Say how to undo it, or that it can't be undone.
-
-The app is ready for this: each step has its own switch, an open step can be skipped, the note changes with the switches, and people are asked again when a step opens. Turning the setting on is of no use to an owner until a version of the mods exists for that camera.
+1. **Address-free Canon Basic scripts (`tools/cardprep/cbasic.py`):** All three scripts call only Canon's named event procedures (`SaveAllRomImageToFile()`, `EnableBootDisk()`, `DisableBootDisk()`) with no hardcoded R5 addresses or raw memory pokes. `DUMP_SCRIPT` makes no flash/NVRAM write calls. On an untested camera, exact camera-side behavior (whether the procedure is registered, what filenames/sizes it writes, whether `EnableBootDisk()` touches only one flag, and whether `DisableBootDisk()` exists or works) remains **hardware-untested** until observed on that model/firmware.
+2. **Unchecked firmware copies in test mode:** In test mode, returned `gang1NN.bin` dumps and picked files between `1 MiB` and `256 MiB` are accepted and saved privately with SHA-256 readback, marked **not checked** (`verified: False`), and `extend.m` / `script.req` are removed from the card. `tools/build.py` and `AssistantState.blockers()` remain strictly EOS R5 `2.2.1`-only and always refuse unchecked copies.
+3. **No R5 fixed BootInfo reads on other cameras:** `cbasic.inspect_bootinfo()` (which checks R5 `2.2.1` fingerprints and `BOOTINFO_OFFSET + 0x04` at `0x3FF8004`) is never called in test mode. Instead, `cbasic.inspect_untested_dump()` saves the returned copy, removes the script files, optionally byte-compares against Step 2's copy, and records state `unverified` (reported as `unknown` in the report).
+4. **No cross-model builds:** Turning BootDisk on adds no mods until an independent port exists for that camera model and firmware version. Never build or run an R5 `2.2.1` `autoexec.bin` on another camera.

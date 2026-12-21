@@ -54,6 +54,28 @@ def check_rom(path: Path, *, profile: str, options: dict[str, str | None]) -> Ch
     )
 
 
+def check_rom_untested(path: Path) -> CheckResult:
+    """Accept a regular firmware copy (1 MiB to 256 MiB) for an untested camera, marked as not checked.
+
+    Never passes the builder's strict admission: facts['verified'] is False so a build is always refused."""
+    from cardprep import cbasic
+
+    p = Path(path)
+    try:
+        size = cbasic._stat_regular_rom(p, min_bytes=cbasic.MIN_UNTESTED_ROM_BYTES, max_bytes=cbasic.MAX_UNTESTED_ROM_BYTES)
+        with cbasic._open_regular_readonly(p) as f:
+            f.read(4096)
+    except (cbasic.CBasicError, OSError) as exc:
+        return CheckResult(False, message("Firmware copy refused: {exc}", exc=exc))
+    return CheckResult(
+        True,
+        message(
+            "Saved (not checked): {bytes:,} bytes. This app only verifies EOS R5 (2.2.1) firmware.",
+            bytes=size),
+        {"verified": False, "bytes": size, "resolved_path": str(p.resolve())},
+    )
+
+
 def check_bootinfo(
     path: Path,
     *,
@@ -91,6 +113,36 @@ def check_bootinfo(
             "boot_disk_raw": info.boot_disk_raw,
             "rom_sha256": info.rom_sha256,
             "before_compared": info.before_compared,
+        },
+    )
+
+
+def check_bootinfo_untested(path: Path, *, before_path: Path | None = None) -> CheckResult:
+    """Compare an untested camera's firmware copy without reading R5 2.2.1's fixed BootInfo offset.
+
+    Always returns boot_disk_state='unverified' (never claims enabled or disabled)."""
+    from cardprep import cbasic
+
+    p = Path(path)
+    try:
+        size = cbasic._stat_regular_rom(p, min_bytes=cbasic.MIN_UNTESTED_ROM_BYTES, max_bytes=cbasic.MAX_UNTESTED_ROM_BYTES)
+        info = cbasic.inspect_untested_dump(p, before_path=Path(before_path) if before_path is not None else None)
+    except (cbasic.CBasicError, OSError) as exc:
+        return CheckResult(False, message("Firmware copy refused: {exc}", exc=exc))
+    return CheckResult(
+        True,
+        cbasic.describe_untested_bootinfo(info),
+        {
+            "verified": False,
+            "bytes": size,
+            "boot_disk_state": info.state,
+            "boot_disk_raw": None,
+            "rom_sha256": info.rom_sha256,
+            "before_compared": info.before_compared,
+            "changed_bytes": info.changed_bytes,
+            "changed_ranges": info.changed_ranges,
+            "first_diff_offset": info.first_diff_offset,
+            "size_changed": info.size_changed,
         },
     )
 

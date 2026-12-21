@@ -32,7 +32,7 @@ How each one works: [user guide](docs/usage.md). What was tested: [test history]
 
 **Have another EOS R camera?** You can help:
 
-- **Owners:** follow the [10-minute guide with pictures](docs/test-your-camera.md). You choose your camera in the app and send a short report, so we know which cameras people are waiting for. Nothing runs on your camera yet.
+- **Owners:** follow the [10-minute guide with pictures](docs/test-your-camera.md). You choose your camera in the app, optionally try or skip the camera setup steps, and send a short report, so we know which cameras people are waiting for.
 - **Developers:** read the [porting guide](docs/porting.md), then open a [port request](https://github.com/WhiteAvocad0/r-mod/issues/new?template=port-request.yml).
 
 ## Before you start

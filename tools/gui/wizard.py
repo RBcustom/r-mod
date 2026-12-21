@@ -49,7 +49,7 @@ MERGED_STEPS = {"toolchain": BUILD, "bootcard": CARD, "copy": CARD}
 TEST_RECOVERY = ("If the camera freezes or shows an error, take out the battery, then the SD card. "
                  "Put the battery back and turn the camera on without the card.")
 CAMERA_CARD_CHECKLIST = ("Eject the prepared SD card from the computer. With the camera off, insert only this SD card. "
-         "Use a full battery, remove any CFexpress card and disconnect USB and HDMI.",
+         "Use a full battery, remove any other memory card and disconnect USB and HDMI.",
          "Power on, press Playback, then press SET once.",
          "Wait for the card light to go out, then wait another 60 seconds. Keep the camera on and "
          "the card and battery doors closed during this time.",
@@ -72,11 +72,11 @@ CAMERA_MODELS = ("EOS R5", "EOS R5 C", "EOS R5 Mark II", "EOS R6", "EOS R6 Mark 
                  "EOS R1", "EOS R7", "EOS R8", "EOS R10", "EOS R50", "EOS R50 V", "EOS R100", "EOS RP", "EOS R",
                  OTHER_MODEL)
 FIRMWARE_MAX = 20
-# The ROM-copy and BootDisk steps were written for the EOS R5 2.2.1. Each has its own switch for other
-# cameras: while it is False, test mode shows a "not ready for your camera yet" page instead of the step.
-# Switch one on once its code has been checked for other cameras (docs/porting.md). A step that is on can
-# be skipped, so nobody gets stuck before the report.
-OTHER_CAMERA_READY = {ROM: False, BOOTDISK: False}
+# Each one-time camera step has its own switch for untested cameras (test mode). While a switch is
+# False, test mode shows a "not ready for your camera yet" page instead of the step. When True, the
+# step runs in untested mode (ROM saved as not checked; BootDisk never uses R5's fixed BootInfo offset
+# and records an unverified result), behind the honest consent warning, and can always be skipped.
+OTHER_CAMERA_READY = {ROM: True, BOOTDISK: True}
 
 
 def open_setup_steps() -> tuple[str, ...]:
@@ -94,6 +94,12 @@ def consent_points() -> tuple[str, ...]:
                 "R Mod isn’t made or supported by Canon.")
     return ("There are no mods for your camera yet, so the camera steps add nothing to it.",
             "Nobody has tried these steps on your camera. What happens is unknown.",
+            *(("The firmware-copy card calls Canon’s SaveAllRomImageToFile() to read the camera’s firmware onto "
+               "the SD card without writing inside the camera; on an unknown camera it may do nothing, save a "
+               "different file, or fail.",) if ROM in steps else ()),
+            *(("The card-startup card calls Canon’s EnableBootDisk() and SaveAllRomImageToFile() to write the "
+               "permanent BootDisk setting inside the camera and save firmware to the card; on an unknown camera "
+               "its effect is unverified and turning it off hasn’t been tested.",) if BOOTDISK in steps else ()),
             "The camera may freeze. Take out the battery, then the SD card, to recover.",
             *(("Card startup is a permanent change inside the camera. Turning it off again hasn’t been tested.",)
               if BOOTDISK in steps else ()),
@@ -163,7 +169,7 @@ class Saved:
     test_consent_steps: list = field(default_factory=list)  # the camera steps that were open then
     skipped_setup: list = field(default_factory=list)  # camera steps skipped on an untested camera
     report_id: str | None = None  # the number the report service gave the last report
-    bootdisk: str = "unknown"  # "unknown", "confirmed" (by the person), "verified" (readback), "disabled"
+    bootdisk: str = "unknown"  # "unknown", "confirmed", "verified" (R5 readback), "unverified" (test mode), "disabled"
     bootdisk_rom_path: str | None = None
     bootdisk_rom_sha256: str | None = None
     profile: str | None = None
@@ -203,7 +209,7 @@ class Saved:
         saved.current = MERGED_STEPS.get(saved.current, saved.current)
         if saved.current not in STEP_BY_ID:
             saved.current = CAMERA
-        if saved.bootdisk not in ("unknown", "confirmed", "verified", "disabled"):
+        if saved.bootdisk not in ("unknown", "confirmed", "verified", "unverified", "disabled"):
             saved.bootdisk = "unknown"
         if not isinstance(saved.camera_model, str) or saved.camera_model not in CAMERA_MODELS:
             saved.camera_model = ""
@@ -230,6 +236,7 @@ class Wizard:
         self.build_note: str | None = None
         self.copy_ok_session = False
         self._rom_size: tuple | None = None  # ((path, mtime), size) for the report
+        self.a.set_strict_rom(not self.test_mode)
 
     # -- persistence ---------------------------------------------------------------
 
@@ -249,22 +256,35 @@ class Wizard:
         except OSError:
             pass  # progress is a convenience; the wizard works without it
 
-    def load(self, *, verify_build=None, verify_bootdisk=None) -> None:
+    def load(self, *, verify_build=None, verify_bootdisk=None, verify_bootdisk_untested=None) -> None:
         """Restore saved progress into the assistant state; everything re-checkable is checked again
         (ROM, WAVs and toolchain by the window's normal check loop; the build by ``verify_build``;
-        verified BootDisk state by ``verify_bootdisk``)."""
+        verified BootDisk state by ``verify_bootdisk``; unverified test-mode BootDisk state by
+        ``verify_bootdisk_untested``)."""
         try:
             data = json.loads(self.state_file.read_text())
         except (OSError, ValueError):
             return
         self.saved = Saved.from_json(data)
         s, a = self.saved, self.a
+        a.set_strict_rom(not self.test_mode)
         if s.bootdisk == "verified":
-            if not s.bootdisk_rom_path or not s.bootdisk_rom_sha256:
+            if self.test_mode or not s.bootdisk_rom_path or not s.bootdisk_rom_sha256:
                 s.bootdisk = "unknown"
                 s.bootdisk_rom_path = None
                 s.bootdisk_rom_sha256 = None
             elif verify_bootdisk is not None and not verify_bootdisk(Path(s.bootdisk_rom_path), s.bootdisk_rom_sha256):
+                s.bootdisk = "unknown"
+                s.bootdisk_rom_path = None
+                s.bootdisk_rom_sha256 = None
+        elif s.bootdisk == "unverified":
+            if not self.test_mode or not s.bootdisk_rom_path or not s.bootdisk_rom_sha256:
+                s.bootdisk = "unknown"
+                s.bootdisk_rom_path = None
+                s.bootdisk_rom_sha256 = None
+            elif verify_bootdisk_untested is not None and not verify_bootdisk_untested(
+                Path(s.bootdisk_rom_path), s.bootdisk_rom_sha256
+            ):
                 s.bootdisk = "unknown"
                 s.bootdisk_rom_path = None
                 s.bootdisk_rom_sha256 = None
@@ -305,9 +325,18 @@ class Wizard:
         s = self.saved
         if (model, firmware) == (s.camera_model, s.camera_firmware):
             return
+        prev_model = s.camera_model
         s.camera_model, s.camera_firmware = model, firmware
         s.camera_confirmed = (model, firmware) == (SUPPORTED_MODEL, SUPPORTED_FIRMWARE)
         s.test_consent, s.test_consent_steps, s.skipped_setup = None, [], []
+        self.a.set_strict_rom(not self.test_mode)
+        if prev_model or (self.test_mode and s.bootdisk in ("verified", "disabled")) or (
+            not self.test_mode and s.bootdisk == "unverified"
+        ):
+            s.bootdisk = "unknown"
+            s.bootdisk_rom_path = None
+            s.bootdisk_rom_sha256 = None
+            s.bootdisk_page = "auto"
         if self.test_mode and s.mode == "update":
             s.mode = "full"
         self.save()
@@ -362,9 +391,9 @@ class Wizard:
         rom_path: Path | None = None,
         rom_sha256: str | None = None,
     ) -> None:
-        if value not in ("unknown", "confirmed", "verified", "disabled"):
+        if value not in ("unknown", "confirmed", "verified", "unverified", "disabled"):
             raise ValueError(f"unknown BootDisk state {value!r}")
-        if value == "verified":
+        if value in ("verified", "unverified"):
             if rom_path is None or not rom_sha256:
                 raise ValueError("Verified BootDisk state requires a readback ROM dump path and SHA-256")
             self.saved.bootdisk_rom_path = str(rom_path)
@@ -454,13 +483,23 @@ class Wizard:
         if step_id == ROM:
             check = a.rom_check()
             if a.rom_path is None:
+                if self.test_mode:
+                    return StepStatus(NEEDS_ACTION, "Copy your camera’s firmware, choose an existing file, or skip this step.")
                 return StepStatus(NEEDS_ACTION, "A verified firmware copy is needed to continue.")
             if check.status == OK:
+                if not self.test_mode and check.facts and check.facts.get("verified") is False:
+                    return StepStatus(NEEDS_ACTION, "Checking the ROM...")
                 return StepStatus(DONE, check.message)
             if check.status == FAILED:
                 return StepStatus(NEEDS_ACTION, message("The ROM was refused: {reason}", reason=phrase(check.message)))
             return StepStatus(NEEDS_ACTION, "Checking the ROM...")
         if step_id == BOOTDISK:
+            if self.test_mode:
+                if s.bootdisk == "unverified":
+                    return StepStatus(DONE, "Returned firmware copy saved (card startup could not be verified on this camera).")
+                if s.bootdisk == "confirmed":
+                    return StepStatus(DONE, "Card startup marked done by you (not verified by the app).")
+                return StepStatus(NEEDS_ACTION, "Run this step, confirm it yourself, or skip this step.")
             if s.bootdisk == "verified":
                 return StepStatus(DONE, "BootDisk is enabled (verified by ROM readback: BootInfo +0x04 = 0xFFFFFFFF).")
             if s.bootdisk == "confirmed":
@@ -629,11 +668,19 @@ class Wizard:
     def _result(self, step_id: str) -> str:
         """A step as the report records it."""
         st = self.status(step_id).status
+        if step_id == BOOTDISK and self.test_mode and st == DONE and self.saved.bootdisk == "unverified":
+            return "unknown"
         if st == DONE:
             return "ok"
         if st == SKIPPED or (self.test_mode and step_id not in self.path()):
             return "skipped"
         return "not_recorded"
+
+    def guide_for(self, step_id: str) -> Guide:
+        """The step copy for the active camera mode (removes R5-only sizes/addresses in test mode)."""
+        if self.test_mode and step_id in TEST_MODE_GUIDE:
+            return TEST_MODE_GUIDE[step_id]
+        return GUIDE[step_id]
 
     def setup_facts(self) -> dict:
         """What the ROM-copy and BootDisk steps recorded, for the report.
@@ -708,7 +755,7 @@ class Guide:
         return sizes.pop() if len(sizes) == 1 else None
 
 
-_CAMERA_READY = Need("Camera", "Fully charged battery. Remove the CFexpress card and unplug USB and HDMI.")
+_CAMERA_READY = Need("Camera", "Fully charged battery. Remove any other memory card and unplug USB and HDMI.")
 _MAC = Need("Computer", "A Mac with a built-in SD card slot (USB card readers are not offered).")
 _SMALL_CARD = Need("SD card", "32 GB or smaller (SDHC, FAT32), formatted in the camera, with at least 300 MiB "
                    "free and no AUTOEXEC.BIN on it. Bigger SDXC cards are refused for this step.", SMALL_CARD)
@@ -810,4 +857,32 @@ GUIDE = {
         "the software copy or its fingerprint, photos, serial numbers, file paths, names or email addresses, and "
         "it doesn’t store your IP address. To have a report deleted, open an issue quoting its "
         "number."),
+}
+
+TEST_MODE_GUIDE = {
+    ROM: Guide(
+        "Try making a private copy of your camera’s firmware. This step is untested on your camera and saves "
+        "the copy without checking it.",
+        CAMERA_CARD_CHECKLIST,
+        "The card script calls only Canon’s named SaveAllRomImageToFile() procedure (no hardcoded R5 addresses "
+        "and no flash or NVRAM writes). If your camera does not support Canon Basic script disks or does not "
+        "register that procedure, the script may do nothing or stop with an error. File names and sizes can "
+        "differ from the R5’s 64 MiB gang1NN.bin. In test mode the app accepts a regular firmware file from "
+        "1 MiB to 256 MiB, saves a private copy with SHA-256 readback, removes extend.m and script.req from "
+        "the card, and marks the copy as not checked. The builder still accepts only a verified EOS R5 (2.2.1) "
+        "copy. Keep your copy private; never upload or share it.",
+        (_SMALL_CARD, _MAC, _CAMERA_READY)),
+    BOOTDISK: Guide(
+        "A permanent setting inside the camera that lets it start a program from an SD card. There are no mods "
+        "for your camera yet, turning it off is untested, and the app cannot verify whether it worked on your "
+        "camera.",
+        CAMERA_CARD_CHECKLIST,
+        "The card script calls Canon’s named EnableBootDisk() procedure followed by SaveAllRomImageToFile() "
+        "(no hardcoded R5 addresses). Whether EnableBootDisk() or DisableBootDisk() exists, changes only one "
+        "setting, or can be undone on your camera has not been tested on hardware; even on the EOS R5 (2.2.1), "
+        "DisableBootDisk() is hardware-untested. Because BootInfo’s location is known only for the EOS R5 "
+        "(2.2.1), the app never reads that offset on another camera: it saves the returned copy, removes "
+        "extend.m and script.req from the card, compares bytes against your Step 2 copy if present, and "
+        "records the result as unverified.",
+        (_SMALL_CARD, _MAC, _CAMERA_READY)),
 }

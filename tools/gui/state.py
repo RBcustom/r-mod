@@ -89,6 +89,7 @@ class AssistantState:
         self.profile = self.manifest.default_profile
         self.options = {oid: o.default for oid, o in self.manifest.options.items()}
         self.rom_path: Path | None = None
+        self.strict_rom: bool = True
         self.rom = Check()
         self.input_paths: dict[str, Path | None] = {i: None for i in self.manifest.inputs}
         self.input_checks: dict[str, Check] = {i: Check() for i in self.manifest.inputs}
@@ -122,6 +123,10 @@ class AssistantState:
     def set_rom(self, path: Path | None) -> None:
         self.rom_path = None if path is None else Path(path)
 
+    def set_strict_rom(self, strict: bool) -> None:
+        """Whether ROM checks must pass strict EOS R5 2.2.1 builder admission (False in test mode)."""
+        self.strict_rom = bool(strict)
+
     def set_input(self, input_id: str, path: Path | None) -> None:
         self.input_paths[input_id] = None if path is None else Path(path)
 
@@ -145,16 +150,18 @@ class AssistantState:
     # -- check bookkeeping ----------------------------------------------------
 
     def rom_key(self) -> tuple | None:
-        """ROM admission depends on the profile and the record cues (extra fingerprinted pages).
+        """ROM admission depends on whether strict R5 2.2.1 checks apply, plus profile and options.
 
-        The key is (rom path, profile, ((option id, value or None if unavailable), ...))."""
+        The key is (rom path, profile, ((option id, value or None if unavailable), ...), strict_rom)."""
         if self.rom_path is None:
             return None
+        if not self.strict_rom:
+            return (str(self.rom_path), None, (), False)
         options = tuple(
             (oid, self.options[oid] if self.manifest.option_availability(self.profile, oid)[0] else None)
             for oid in self.manifest.options
         )
-        return (str(self.rom_path), self.profile, options)
+        return (str(self.rom_path), self.profile, options, True)
 
     def input_key(self, input_id: str) -> tuple | None:
         path = self.input_paths[input_id]
@@ -282,6 +289,8 @@ class AssistantState:
                 "The ROM was refused: {reason}",
                 reason=phrase(rom.message))}
                            .get(rom.status, "The ROM has not been checked for this selection."))
+        elif rom.facts and rom.facts.get("verified") is False:
+            reasons.append("This firmware copy was not checked for EOS R5 2.2.1 and cannot be used to build.")
         for view in self.input_views():
             if view.policy != "required":
                 continue

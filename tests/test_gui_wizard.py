@@ -335,6 +335,7 @@ class TestMode(Base):
     def test_an_untested_camera_asks_for_consent_then_takes_the_short_test_path(self):
         self.w.set_camera("EOS R6 Mark II", "1.5.0")
         self.assertTrue(self.w.test_mode)
+        self.assertFalse(self.a.strict_rom)
         self.assertEqual(self.w.path(), list(wz.TEST_PATH))
         self.assertEqual((self.w.number(wz.REPORT), self.w.total()), (5, 5))
         self.assertIn("Read the note about your camera", self.w.next_blockers()[0])
@@ -342,14 +343,87 @@ class TestMode(Base):
         self.assertEqual(self.w.status(wz.CAMERA).status, wz.DONE)
         self.assertIn("no mods yet", self.w.status(wz.CAMERA).message)
         self.walk(wz.CAMERA)
-        for step in (wz.ROM, wz.BOOTDISK, wz.FEATURES):
-            self.assertEqual(self.w.status(step).status, wz.SKIPPED, step)
-            self.walk(step)
+        # Step 2 (ROM) accepts an unchecked copy in test mode; Step 3 (BootDisk) records unverified -> report "unknown".
+        self.assertEqual(self.w.status(wz.ROM).status, wz.NEEDS_ACTION)
+        rom = self.tmp / "r6ii.bin"
+        rom.write_bytes(b"\x00" * 1024)
+        self.a.set_rom(rom)
+        self.a.finish("rom", self.a.rom_key(), True, "Saved (not checked)", {"verified": False, "bytes": 1024})
+        self.assertEqual(self.w.status(wz.ROM).status, wz.DONE)
+        self.walk(wz.ROM)
+        self.assertEqual(self.w.status(wz.BOOTDISK).status, wz.NEEDS_ACTION)
+        self.w.set_bootdisk("unverified", rom_path=rom, rom_sha256="cd" * 32)
+        self.assertEqual(self.w.status(wz.BOOTDISK).status, wz.DONE)
+        self.assertIn("could not be verified", self.w.status(wz.BOOTDISK).message)
+        self.walk(wz.BOOTDISK)
+        self.assertEqual(self.w.status(wz.FEATURES).status, wz.SKIPPED)
+        self.walk(wz.FEATURES)
         self.assertEqual(self.w.current, wz.REPORT)
         self.assertTrue(self.w.is_last())
         self.assertEqual(self.w.status(wz.BUILD).status, wz.BLOCKED)
         self.assertTrue(self.w.start_update(), "there is no card to update")
         self.assertEqual(self.w.saved.mode, "full")
+        facts = self.w.report_facts()
+        self.assertEqual(facts.steps["rom"], "ok")
+        self.assertEqual(facts.steps["bootdisk"], "unknown")
+        self.assertEqual(facts.rom_size, 1024)
+        self.assertIsNone(facts.rom_sha256)
+
+    def test_switching_back_to_r5_invalidates_unchecked_rom_and_unverified_bootdisk(self):
+        self.w.set_camera("EOS R6 Mark II", "1.5.0")
+        self.w.set_consent(True)
+        rom = self.tmp / "r6ii.bin"
+        rom.write_bytes(b"\x00" * 1024)
+        self.a.set_rom(rom)
+        self.a.finish("rom", self.a.rom_key(), True, "Saved (not checked)", {"verified": False, "bytes": 1024})
+        self.w.set_bootdisk("unverified", rom_path=rom, rom_sha256="cd" * 32)
+        self.assertEqual(self.w.status(wz.ROM).status, wz.DONE)
+        self.assertEqual(self.w.status(wz.BOOTDISK).status, wz.DONE)
+
+        self.w.set_camera("EOS R5", "2.2.1")
+        self.assertFalse(self.w.test_mode)
+        self.assertTrue(self.a.strict_rom)
+        self.assertEqual(self.w.status(wz.ROM).status, wz.NEEDS_ACTION)
+        self.assertEqual(self.w.saved.bootdisk, "unknown")
+        self.assertEqual(self.w.status(wz.BOOTDISK).status, wz.NEEDS_ACTION)
+
+    def test_unverified_bootdisk_is_rechecked_on_resume_and_refused_on_r5(self):
+        self.w.set_camera("EOS R6 Mark II", "1.5.0")
+        self.w.set_consent(True)
+        rom = self.tmp / "r6ii.bin"
+        self.w.set_bootdisk("unverified", rom_path=rom, rom_sha256="ef" * 32)
+
+        w_ok = wz.Wizard(AssistantState(), state_file=self.file)
+        w_ok.load(verify_bootdisk_untested=lambda p, sha: (p == rom and sha == "ef" * 32))
+        self.assertEqual(w_ok.saved.bootdisk, "unverified")
+        self.assertFalse(w_ok.a.strict_rom)
+
+        w_bad = wz.Wizard(AssistantState(), state_file=self.file)
+        w_bad.load(verify_bootdisk_untested=lambda _p, _sha: False)
+        self.assertEqual(w_bad.saved.bootdisk, "unknown")
+
+        # An R5 verified BootDisk in saved JSON is downgraded if the camera is untested.
+        self.file.write_text(json.dumps({
+            "version": wz.STATE_VERSION, "camera_model": "EOS R6 Mark II", "camera_firmware": "1.5.0",
+            "bootdisk": "verified", "bootdisk_rom_path": str(rom), "bootdisk_rom_sha256": "ab" * 32,
+        }))
+        w_cross = wz.Wizard(AssistantState(), state_file=self.file)
+        w_cross.load(verify_bootdisk=lambda _p, _sha: True)
+        self.assertEqual(w_cross.saved.bootdisk, "unknown")
+
+    def test_test_mode_guides_omit_r5_fixed_addresses_and_sizes(self):
+        self.w.set_camera("EOS R6 Mark II", "1.5.0")
+        rom_guide = self.w.guide_for(wz.ROM)
+        bd_guide = self.w.guide_for(wz.BOOTDISK)
+        self.assertIn("not checked", rom_guide.details)
+        self.assertNotIn("67,108,864", rom_guide.details)
+        self.assertNotIn("0x3FF8004", bd_guide.details)
+        self.assertNotIn("0xE0B38D62", bd_guide.details)
+        self.assertIn("unverified", bd_guide.details)
+
+        self.w.set_camera("EOS R5", "2.2.1")
+        self.assertEqual(self.w.guide_for(wz.ROM), wz.GUIDE[wz.ROM])
+        self.assertEqual(self.w.guide_for(wz.BOOTDISK), wz.GUIDE[wz.BOOTDISK])
 
     def test_another_camera_or_firmware_asks_again(self):
         self.w.set_camera("EOS R8", "1.3.0")
@@ -386,13 +460,13 @@ class TestMode(Base):
         patch.start()
         self.addCleanup(patch.stop)
 
-    def test_both_camera_steps_are_closed_to_other_cameras(self):
-        """Opening one is a decision for a person who checked its code; see docs/porting.md."""
-        self.assertEqual(wz.OTHER_CAMERA_READY, {wz.ROM: False, wz.BOOTDISK: False})
+    def test_both_camera_steps_are_open_to_other_cameras(self):
+        """Both camera steps are open in test mode with unchecked ROM and unverified BootDisk handling."""
+        self.assertEqual(wz.OTHER_CAMERA_READY, {wz.ROM: True, wz.BOOTDISK: True})
 
     def test_each_camera_step_has_its_own_switch(self):
         self.w.set_camera("EOS R6", "1.8.2")
-        self.open_steps(rom=True)
+        self.open_steps(rom=True, bootdisk=False)
         self.w.set_consent(True)
         self.assertFalse(self.w.pending(wz.ROM))
         self.assertEqual(self.w.status(wz.ROM).status, wz.NEEDS_ACTION)
@@ -430,35 +504,52 @@ class TestMode(Base):
         self.assertEqual((self.w.can_skip(), self.w.skip(), self.w.current), (False, False, wz.ROM))
 
     def test_opening_a_step_asks_for_consent_again(self):
+        self.open_steps(rom=False, bootdisk=False)
         self.w.set_camera("EOS R6", "1.8.2")
         self.w.set_consent(True)
         self.assertTrue(self.w.consented)
-        self.open_steps(rom=True)
+        self.open_steps(rom=True, bootdisk=False)
         self.assertFalse(self.w.consented, "they agreed to a report, not to a camera step")
         self.assertEqual(self.w.status(wz.CAMERA).status, wz.NEEDS_ACTION)
         self.w.set_consent(True)
         self.assertTrue(self.w.consented)
-        self.open_steps(bootdisk=True)
+        self.open_steps(rom=True, bootdisk=True)
         self.assertFalse(self.w.consented)
 
     def test_the_note_says_only_what_the_app_does(self):
+        self.open_steps(rom=False, bootdisk=False)
         closed = " ".join(wz.consent_points())
         self.assertIn("Nothing runs on your camera", closed)
         self.assertNotIn("freeze", closed)
-        self.open_steps(rom=True)
+        self.open_steps(rom=True, bootdisk=False)
         rom = " ".join(wz.consent_points())
         self.assertNotIn("Nothing runs", rom)
         self.assertIn("What happens is unknown", rom)
         self.assertNotIn("permanent", rom)
-        self.open_steps(bootdisk=True)
+        self.open_steps(rom=True, bootdisk=True)
         self.assertIn("permanent change inside the camera", " ".join(wz.consent_points()))
 
     def test_the_note_is_translated(self):
         from gui.i18n import LANGUAGES, Translator
+        self.open_steps(rom=False, bootdisk=False)
         texts = set(wz.consent_points())
         self.open_steps(rom=True, bootdisk=True)
-        texts |= {*wz.consent_points(), "Skip this step", "You skipped this step.", "I understand, and I want to help.",
-                  "This step isn’t ready for your camera yet.", "No mods for your camera yet"}
+        texts |= {
+            *wz.consent_points(),
+            "Skip this step", "You skipped this step.", "I understand, and I want to help.",
+            "This step isn’t ready for your camera yet.", "No mods for your camera yet",
+            wz.TEST_MODE_GUIDE[wz.ROM].why, wz.TEST_MODE_GUIDE[wz.ROM].details,
+            wz.TEST_MODE_GUIDE[wz.BOOTDISK].why, wz.TEST_MODE_GUIDE[wz.BOOTDISK].details,
+            "Copy your camera’s firmware, choose an existing file, or skip this step.",
+            "Returned firmware copy saved (card startup could not be verified on this camera).",
+            "Card startup marked done by you (not verified by the app).",
+            "Run this step, confirm it yourself, or skip this step.",
+            "Import firmware copy (not checked)…",
+            "Import returned card (not verified)…",
+            "Compare an existing firmware copy…",
+            "Firmware copy saved (not checked)",
+            "Firmware copy saved (not verified)",
+        }
         for language in LANGUAGES:
             if language != "en":
                 self.assertEqual(texts - set(Translator(language).catalog), set(), language)

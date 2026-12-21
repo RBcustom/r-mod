@@ -195,6 +195,86 @@ class CardStagingAndCollectionTests(unittest.TestCase):
             cbasic.scan_gang1_files(self.card_dir)
         self.assertEqual(ctx.exception.code, "symlink_refused")
 
+    def test_untested_camera_collect_accepts_non_r5_sizes_and_never_claims_verified(self):
+        # 2 MiB non-R5 synthetic dumps (would fail R5 64 MiB length, check_rom, and WIZARD_FINGERPRINTS).
+        two_mib = 2 * 1024 * 1024
+        before_data = bytearray(b"\xAA" * two_mib)
+        (self.card_dir / "gang100.bin").write_bytes(bytes(before_data))
+        (self.card_dir / "gang200.bin").write_bytes(b"\x00" * 16384)  # too small; ignored
+
+        with mock.patch.object(card.shutil, "disk_usage", return_value=self.disk_usage_ok), \
+                mock.patch.object(cbasic.shutil, "disk_usage", return_value=self.disk_usage_ok), \
+                mock.patch.object(card.os.path, "ismount", return_value=True):
+            staged = cbasic.stage_script_files(self.card_dir, "dump", self.backup_dir, exact_size=False)
+        self.assertIn("gang100.bin", staged.baseline_gang1)
+        # Strict scan still ignores non-64-MiB files.
+        self.assertEqual(cbasic.scan_gang1_files(self.card_dir), [])
+        self.assertEqual([p.name for p in cbasic.scan_gang1_files(self.card_dir, exact_size=False)], ["gang100.bin"])
+
+        with mock.patch.object(build_mod, "check_rom", side_effect=AssertionError("must not call R5 check_rom")):
+            with self.assertRaises(cbasic.CBasicError) as ctx:
+                cbasic.collect_returned_dump(
+                    self.card_dir, self.dump_dir,
+                    baseline_gang1=staged.baseline_gang1, require_new=True,
+                    strict_target=False,
+                )
+            self.assertEqual(ctx.exception.code, "no_new_dump")
+            self.assertTrue((self.card_dir / "extend.m").exists())
+
+            after_data = bytearray(before_data)
+            after_data[0x1234:0x1238] = b"\xFF\xFF\xFF\xFF"
+            after_data[0x100000:0x100002] = b"\x01\x02"
+            (self.card_dir / "gang101.bin").write_bytes(bytes(after_data))
+
+            # Step 2 (ROM dump): accepted as not checked, scripts cleaned.
+            ret_rom = cbasic.collect_returned_dump(
+                self.card_dir, self.dump_dir,
+                baseline_gang1=staged.baseline_gang1, require_new=True,
+                strict_target=False, backup_dir=self.backup_dir,
+            )
+            self.assertEqual(ret_rom.card_file.name, "gang101.bin")
+            self.assertIs(ret_rom.rom_summary["verified"], False)
+            self.assertEqual(ret_rom.rom_summary["bytes"], two_mib)
+            self.assertEqual(ret_rom.bootinfo.state, "unverified")
+            self.assertIsNone(ret_rom.bootinfo.boot_disk_raw)
+            self.assertFalse((self.card_dir / "extend.m").exists())
+            self.assertTrue(any("Not checked" in m for m in ret_rom.messages))
+
+            # Step 3 (BootDisk) with before_rom: reports exact diff, never claims enabled.
+            before_local = self.tmp / "before_2m.bin"
+            before_local.write_bytes(bytes(before_data))
+            ret_bd = cbasic.collect_returned_dump(
+                self.card_dir, self.dump_dir,
+                before_rom=before_local, strict_target=False, check_bootdisk=True,
+                clean_scripts=False,
+            )
+            self.assertEqual(ret_bd.bootinfo.state, "unverified")
+            self.assertTrue(ret_bd.bootinfo.before_compared)
+            self.assertEqual(ret_bd.bootinfo.changed_bytes, 6)
+            self.assertEqual(ret_bd.bootinfo.changed_ranges, 2)
+            self.assertEqual(ret_bd.bootinfo.first_diff_offset, 0x1234)
+            self.assertFalse(ret_bd.bootinfo.size_changed)
+            self.assertTrue(any("6 byte(s) changed in 2 region(s)" in m and "0x1234" in m for m in ret_bd.messages))
+
+            # Identical before/after dumps report zero bytes changed.
+            same_local = self.tmp / "same_2m.bin"
+            same_local.write_bytes(bytes(after_data))
+            facts_same = cbasic.inspect_untested_dump(ret_bd.local_path, before_path=same_local)
+            self.assertEqual((facts_same.state, facts_same.changed_bytes, facts_same.changed_ranges), ("unverified", 0, 0))
+            self.assertIn("no bytes changed", cbasic.describe_untested_bootinfo(facts_same))
+
+            # Different-size dumps report size_changed and stay unverified.
+            bigger_local = self.tmp / "bigger.bin"
+            bigger_local.write_bytes(b"\xFF" * (3 * 1024 * 1024))
+            facts_sz = cbasic.inspect_untested_dump(ret_bd.local_path, before_path=bigger_local)
+            self.assertEqual((facts_sz.state, facts_sz.size_changed), ("unverified", True))
+            self.assertIn("different size", cbasic.describe_untested_bootinfo(facts_sz))
+
+            # No before_rom reports unverified without comparison.
+            facts_none = cbasic.inspect_untested_dump(ret_bd.local_path)
+            self.assertEqual((facts_none.state, facts_none.before_compared), ("unverified", False))
+            self.assertIn("cannot check the BootDisk setting", cbasic.describe_untested_bootinfo(facts_none))
+
 
 if __name__ == "__main__":
     unittest.main()

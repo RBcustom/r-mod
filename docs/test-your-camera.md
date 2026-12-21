@@ -4,9 +4,13 @@ This guide is for owners of **any EOS R camera other than the original EOS R5**,
 
 ## What a test is today
 
-**There are no mods for your camera yet, and nothing runs on it.** You choose your camera in the app and send a short report. The reports show which cameras people are waiting for.
+**There are no mods for your camera yet.** You choose your camera in the app, optionally try the one-time setup steps (or skip them), and send a short report. The reports show which cameras people are waiting for and whether the setup steps worked.
 
-Why not? The mods change exact places inside the R5's firmware. Your camera has different firmware, so it needs its own version. The camera steps in the app (copying the firmware and turning on BootDisk) were also written for the R5 and stay closed for your camera until a developer has checked them.
+Why are there no mods yet? The mods change exact places inside the R5's firmware. Your camera has different firmware, so it needs its own version. The two camera steps (copying the firmware and turning on BootDisk) are untested on your camera:
+
+- **Copy camera firmware** runs Canon's named `SaveAllRomImageToFile()` script (read-only on the camera) and saves any returned copy (`1 MiB` to `256 MiB`) marked **not checked**.
+- **Enable card startup (BootDisk)** runs Canon's named `EnableBootDisk()` script. It is a permanent camera setting, turning it off is untested, and the app cannot verify whether it worked on your camera (it only compares the returned copy against your earlier copy and records the result as unverified).
+- You can press **Skip this step** on either step and still send a report without running anything on your camera.
 
 > [!CAUTION]
 > Never put an EOS R5 mod (`autoexec.bin`) in another camera, and don't change your camera's firmware for this.
@@ -34,21 +38,20 @@ Press **Start setup**.
 
 1. Choose your **camera** from the list. If it isn't there, choose **Other EOS R camera**.
 2. Type its **firmware version**. In the camera's menu, it is under **Setup → Firmware**.
-3. Read the note. If you agree, tick **I understand, and I want to help.**
+3. Read the note carefully. If you agree, tick **I understand, and I want to test on my camera.**
 4. Press **Continue**.
 
 ![Step 1 with an EOS R6 Mark II chosen and the box ticked](images/assistant-other-camera.png)
 
-## 3. Go past the next steps
+## 3. Try or skip the camera steps
 
-Press **Continue** on the next three screens. There is nothing to do there:
-
-- **Copy camera firmware** and **Enable card startup** say that they aren't ready for your camera yet.
-- **Choose your mods** shows what exists for the R5.
+- **Copy camera firmware**: optionally prepare a FAT32 SDHC card (32 GB or smaller), run it in your camera, and import the copy (saved as *not checked*), or press **Skip this step**.
+- **Enable card startup**: optionally test the permanent BootDisk step (the app saves the returned copy and compares bytes against Step 2, without claiming it verified BootDisk), or press **Skip this step**.
+- **Choose your mods**: shows what exists for the R5 (none can be ticked); press **Continue**.
 
 ## 4. Send your report
 
-1. Leave the answers as they are, because nothing ran on your camera.
+1. Answer the four questions based on what you tried (leave them as they are if you skipped both camera steps).
 2. If you like, write in the comment which mod you want most. If you chose **Other EOS R camera**, write the model too. Leave out your name, email address and serial number.
 3. Open **What will be sent** to see the whole report.
 4. Press **Send report**. You get a number such as `RM-7KQ3XM2D`. Keep it in case you want the report deleted.

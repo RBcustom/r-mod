@@ -412,10 +412,14 @@ class WindowSmokeTests(WindowFixture):
         app.refresh()
         self.assertFalse(app.next_button.instate(["disabled"]))
         app._next()
-        self.assertEqual(self.visible_step(app), ["rom:pending"], "the R5 steps don't run on another camera")
-        app._next()
-        self.assertEqual(self.visible_step(app), ["bootdisk:pending"])
-        app._next()
+        self.assertEqual(self.visible_step(app), [w.ROM], "ROM step is open in test mode")
+        self.assertTrue(app.skip_button.winfo_manager())
+        self.assertIn("not checked", app.rom_import_button.cget("text"))
+        app._skip()
+        self.assertEqual(self.visible_step(app), [w.BOOTDISK], "BootDisk step is open in test mode")
+        self.assertTrue(app.skip_button.winfo_manager())
+        self.assertIn("not verified", app.bd_verify_card_button.cget("text"))
+        app._skip()
         self.assertEqual(self.visible_step(app), [w.FEATURES])
         self.assertTrue(app.option_widgets["screenshot"][0].instate(["disabled"]))
         self.assertEqual(app.option_widgets["screenshot"][3].cget("text"), "Not built for your camera yet")
@@ -434,7 +438,7 @@ class WindowSmokeTests(WindowFixture):
 
     def test_an_open_camera_step_shows_a_skip_button_on_another_camera(self):
         w = self.wizard_mod
-        with mock.patch.dict(w.OTHER_CAMERA_READY, {w.ROM: True}):
+        with mock.patch.dict(w.OTHER_CAMERA_READY, {w.ROM: True, w.BOOTDISK: False}):
             app = self.build("light")
             self.assertFalse(app.skip_button.winfo_manager())
             app.wizard.set_camera("EOS R6 Mark II", "1.5.0")

@@ -250,22 +250,27 @@ The report holds your answers, the app version, the computer's system name (for 
 
 For a short guide with pictures, see [Test R Mod on your EOS R camera](test-your-camera.md).
 
-Choosing any camera other than an EOS R5 on `2.2.1` shows *No mods for your camera yet*:
+Choosing any camera other than an EOS R5 on `2.2.1` opens test mode and shows *Untested on your camera*:
 
-- There are no mods for your camera yet.
-- For now, you choose your camera and send a short report. Nothing runs on your camera.
-- Your report shows which cameras owners are waiting for.
-- R Mod isn't made or supported by Canon.
+- There are no mods for your camera yet, so the camera steps add nothing to it.
+- Nobody has tried these steps on your camera. What happens is unknown.
+- The firmware-copy card calls Canon's `SaveAllRomImageToFile()` to read the camera's firmware onto the SD card without writing inside the camera; on an unknown camera it may do nothing, save a different file, or fail.
+- The card-startup card calls Canon's `EnableBootDisk()` and `SaveAllRomImageToFile()` to write the permanent BootDisk setting inside the camera and save firmware to the card; on an unknown camera its effect is unverified and turning it off hasn't been tested.
+- The camera may freeze. Take out the battery, then the SD card, to recover.
+- Card startup is a permanent change inside the camera. Turning it off again hasn't been tested.
+- A repair by Canon can't be ruled out.
+- You can skip these steps and still send a report.
+- R Mod isn't made or supported by Canon. Whether to test is your choice.
 
-Ticking **I understand, and I want to help.** enables **Continue**; choosing another camera or firmware asks again. The path is then five steps: *Your camera*, the two one-time camera steps, *Choose your mods* (every mod is listed as *Not built for your camera yet*, and none can be ticked) and *Tell us how it went*. There is no build, card or **Update my card** path, because the builder accepts only an R5 `2.2.1` ROM: each camera needs its own version of the mods.
+Ticking **I understand, and I want to test on my camera.** enables **Continue**; choosing another camera or firmware asks again. The path is then five steps: *Your camera*, *Copy camera firmware*, *Enable card startup*, *Choose your mods* (every mod is listed as *Not built for your camera yet*, and none can be ticked) and *Tell us how it went*. There is no build, card or **Update my card** path, because the builder accepts only a verified R5 `2.2.1` ROM: each camera needs its own version of the mods.
 
-**The two one-time camera steps are closed on other cameras for now**, with *This step isn't ready for your camera yet*. They were written for the R5. Each has its own switch in `OTHER_CAMERA_READY` (`tools/gui/wizard.py`), so the firmware copy can be opened before the BootDisk setting. When a step is open:
+Both one-time camera steps are open in test mode (`OTHER_CAMERA_READY` in `tools/gui/wizard.py`), with differences from the R5 `2.2.1` path:
 
-- the note says what can happen, including that the BootDisk setting is a permanent change;
-- anyone who agreed earlier is asked again;
-- **Skip this step** leaves the step out, so the report can always be reached.
+- **Skip this step** is always available on both camera steps, so nobody gets stuck before the report.
+- **Copy camera firmware (`ROM`)**: the card script calls only Canon's named `SaveAllRomImageToFile()` procedure (no hardcoded R5 addresses and no flash writes). Returned `gang1NN.bin` dumps or chosen files from `1 MiB` to `256 MiB` are saved privately with SHA-256 readback, `extend.m` and `script.req` are removed from the card, and the copy is marked **not checked** (`verified: False`). Unchecked copies can never be used to build.
+- **Enable card startup (`BOOTDISK`)**: the card script calls Canon's named `EnableBootDisk()` followed by `SaveAllRomImageToFile()` (no hardcoded R5 addresses; `DisableBootDisk()` is hardware-untested everywhere). The app never reads R5 `2.2.1`'s fixed BootInfo offset (`0x3FF8004`) on another camera: it saves the returned copy, removes the script files, byte-compares against Step 2's copy if available, and records the result as **unverified** (sent as `unknown` in the report).
 
-What has to be checked before opening a step is in the [porting guide](porting.md#3-opening-the-apps-camera-steps-to-other-cameras).
+See the [porting guide](porting.md#3-opening-the-apps-camera-steps-to-other-cameras) for details and hardware-verification boundaries.
 
 ### What this tool cannot do
 
