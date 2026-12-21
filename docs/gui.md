@@ -248,6 +248,8 @@ The report holds your answers, the app version, the computer's system name (for 
 
 ### Testing on another camera
 
+For a short guide with pictures, see [Test R Mod on your EOS R camera](test-your-camera.md).
+
 Choosing any camera other than an EOS R5 on `2.2.1` shows *Untested on your camera*:
 
 - Nobody has tried this on your camera yet. What happens is unknown.
