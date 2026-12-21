@@ -151,4 +151,4 @@ Report what you saw, including what didn't work, using the [XPan test report](ht
 
 **Is the ding recorded into my movies?** Barely. It plays at the button press, before most of the recording starts. In tests only a faint tail (about −32 dBFS) was picked up by the camera's microphones.
 
-**Can an AI assistant help me?** Yes. The [README](../README.md#let-your-coding-agent-guide-you) has a ready-made prompt, and [agent-setup.md](agent-setup.md) explains it. The assistant will follow the same safety rules as this guide.
+**Can an AI assistant help me?** Yes. [agent-setup.md](agent-setup.md#the-prompt) has a ready-made prompt and explains it. The assistant will follow the same safety rules as this guide.

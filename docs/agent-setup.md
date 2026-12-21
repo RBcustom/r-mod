@@ -1,12 +1,67 @@
 # Agent-assisted setup and testing
 
-Use the copyable prompt in the README with the release you actually checked out. It is a guide for an agent working with you; it does not supply missing camera compatibility, enable BootDisk, or make an untested build verified.
+Use the prompt below with the release you actually checked out. It is a guide for an agent working with you; it does not supply missing camera compatibility, enable BootDisk, or make an untested build verified.
+
+## The prompt
+
+Copy this into an agent that can read this repository and inspect your computer. Replace the goal and any details you know; the agent should inspect what it can and ask only for missing information.
+
+```text
+Help me use https://github.com/WhiteAvocad0/r-mod.
+My goal is [XPan crop / screenshots / recording sounds / shutter count /
+startup and shutter sounds].
+My camera model and firmware are [fill in, or ask me to check].
+My computer/OS, card and input files are [fill in what I know].
+
+Read this checkout's AGENTS.md, README.md, docs/usage.md,
+docs/xpan.md, docs/evidence.md and docs/agent-setup.md before
+proposing camera steps.
+Use the documentation for the exact revision being built.
+
+Confirm the exact model/firmware and the feature's current validation
+scope. Do not run an R5 2.2.1 payload on another model or firmware,
+downgrade the camera, disable target guards, or claim a full ML port.
+Distinguish camera-tested private reference behavior from this public
+repackaged source and any untested portrait/EVF playback paths.
+
+Inspect installed tools and my supplied files. Run the documented
+host checks and build offline with my own ROM and, for audio only,
+my own WAV files. Preserve actual input hashes and build provenance.
+Do not install unrelated software or upload my ROM, media or logs.
+Keep the silent XPan and audio profiles separate.
+
+Inspect the card's actual device identity, capacity, filesystem and
+writability before preparing anything. Preserve existing files and
+honor my backup instructions. This builder does not enable BootDisk
+or prepare boot sectors; only R Mod Assistant's opt-in Prepare
+card tab writes boot markers, when I choose it. Do not invent other
+steps, format media, write camera flags, or force an unmount. If a required prerequisite
+is unknown, explain it and continue only the independent offline work.
+Respect authorization I have already given; ask before destructive
+or persistent actions I have not authorized. Never ask me to paste
+an administrator password into chat; wait through a local prompt.
+
+Once a compatible card is prepared, read back the selected payload
+and verify normal safe ejection before telling me to remove it.
+Give me one short, ordered test session with a Full-frame control
+and the documented XPan/audio cases. Record first-open behavior,
+LCD/EVF and orientation explicitly. Test normal ▶ playback and
+automatic post-shot review separately. Never equate successful host
+preparation or sound playback with a successful crop test.
+
+On return, acquire evidence before changing the card. Decode it
+with the exact build's source-bound contract and retain every group;
+physical log order is not chronology. If an error occurs, stop that
+trial, follow the documented power-off/card-removal recovery, and
+check normal operation before proposing another build. Report what
+was observed, what was inferred, and what remains unverified.
+```
 
 ## Establish the target and goal
 
 The supported research target is the original Canon EOS R5 on firmware 2.2.1. Other firmware and bodies need independent ports. An agent should inspect available context before asking for facts, then confirm model/firmware on the camera when necessary. Choose silent XPan cropping or the separate audio profile. A working startup or shutter sound does not prove that crop metadata, framing and playback all work.
 
-Read AGENTS.md, README.md, usage.md and xpan.md before following camera instructions. Use the current checked-out revision's build command, prerequisites and validation matrix. The public source package has its own build/source identity; private reference test results do not establish that a newly repackaged binary ran on your camera.
+Read AGENTS.md, README.md, usage.md, xpan.md and evidence.md before following camera instructions. Use the current checked-out revision's build command, prerequisites and [test history](evidence.md). The public source package has its own build/source identity; private reference test results do not establish that a newly repackaged binary ran on your camera.
 
 ## Build and preserve evidence
 
