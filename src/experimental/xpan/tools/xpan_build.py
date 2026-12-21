@@ -28,6 +28,7 @@ import q_label_profile
 import record_indicator as ri
 import screenshot as sc
 import shutter_count as shc
+import crop_ratio as cr
 
 from contracts import (
     MANIFEST as M,
@@ -266,6 +267,7 @@ def _tracked_input_paths() -> list[Path]:
     paths.extend(XPAN_SRC_DIR / n for n in ri.SOURCE_NAMES)
     paths.extend(XPAN_SRC_DIR / n for n in sc.SOURCE_NAMES)
     paths.extend(XPAN_SRC_DIR / n for n in shc.SOURCE_NAMES)
+    paths.extend(XPAN_SRC_DIR / n for n in cr.SOURCE_NAMES)
     paths.extend(
         CONFIG_DIR / n
         for n in (
@@ -298,6 +300,7 @@ def _tracked_input_paths() -> list[Path]:
             *ri.TOOL_NAMES,
             *sc.TOOL_NAMES,
             *shc.TOOL_NAMES,
+            *cr.TOOL_NAMES,
         )
     )
     paths.append(TOOLS_DIR / "audio_profile.py")
@@ -305,12 +308,12 @@ def _tracked_input_paths() -> list[Path]:
 
 
 def _optional_extensions(
-    indicator_on: bool, screenshot_on: bool, count_on: bool = False, crop: bool = True
+    indicator_on: bool, screenshot_on: bool, count_on: bool = False, crop: bool = True, ratio_on: bool = False
 ) -> tuple[str, ...]:
-    """Opt-in hook extensions in their fixed order (record indicator, screenshot, shutter count)."""
+    """Opt-in hook extensions in their fixed order (record indicator, screenshot, shutter count, crop ratio)."""
     return (
         *((ri.HOOK_EXTENSION,) if indicator_on else ()), *((sc.HOOK_EXTENSION,) if screenshot_on else ()),
-        *(shc.extensions(crop) if count_on else ()),
+        *(shc.extensions(crop) if count_on else ()), *((cr.HOOK_EXTENSION,) if ratio_on else ()),
     )
 
 
@@ -320,12 +323,12 @@ NO_EXTRA_MESSAGE = (
 )
 
 
-def _worker_limitation(indicator_on: bool, screenshot_on: bool, count_on: bool, crop: bool) -> str:
+def _worker_limitation(indicator_on: bool, screenshot_on: bool, count_on: bool, crop: bool, ratio_on: bool = False) -> str:
     """What the resident worker runs each tick, for the build record."""
     name = "XPan worker" if crop else "Extras worker (no XPan crop)"
     steps = [
         *(["rec_tone_step"] if indicator_on else []), *(["combo_observe_step"] if screenshot_on else []),
-        *(["shutter_count_step"] if count_on else []),
+        *(["shutter_count_step"] if count_on else []), *(["crop_store_step"] if ratio_on else []),
     ]
     if not steps:
         return "Headless XPan worker runs boot_mmu_tick only; shutter audio disabled"
@@ -351,6 +354,7 @@ def admit_xpan_rom(
     stop_indicator: str | None,
     screenshot: str | None = None,
     shutter_count: str | None = None,
+    crop_ratio: str | None = None,
     manifest: dict = M,
     target_contract: dict = TARGET_CONTRACT,
     xpan_contract: dict = XPAN_TARGET_CONTRACT,
@@ -376,7 +380,11 @@ def admit_xpan_rom(
     screenshot_on = sc.enabled(screenshot)
     shutter_count = shc.admit_choice(shutter_count)
     count_on = shc.enabled(shutter_count)
-    optional_extensions = _optional_extensions(indicator_on, screenshot_on, count_on, crop)
+    crop_ratio = cr.admit_choice(crop_ratio)
+    ratio_on = cr.enabled(crop_ratio)
+    if ratio_on and not crop:
+        raise ValueError(f"{cr.FLAG} needs the XPan crop")
+    optional_extensions = _optional_extensions(indicator_on, screenshot_on, count_on, crop, ratio_on)
     if not crop and not optional_extensions:
         raise ValueError(NO_EXTRA_MESSAGE)
     rom_caller_path = str(rom_path)
@@ -402,6 +410,7 @@ def admit_xpan_rom(
     if screenshot_records != (sorted((va, n, o, d) for va, n, o, d in sc.HOOKS) if screenshot_on else []):
         raise ValueError(f"screenshot hook inventory disagrees with --screenshot {screenshot}")
     shc.check_hooks(hooks_to_check, selected=count_on, crop=crop)
+    cr.check_hooks(hooks_to_check, selected=ratio_on)
 
     startup, rom_provenance = admit_xpan_rom_with_provenance(
         rom_bytes,
@@ -412,6 +421,7 @@ def admit_xpan_rom(
         record_indicator=indicator_on,
         screenshot=screenshot_on,
         **({"shutter_count": True} if count_on else {}),
+        **({"crop_ratio": True} if ratio_on else {}),
         guard_pages=[int(v, 16) for v in loaded_contract["source_guard_pages"]],
         **({} if crop else {"crop": False}),
     )
@@ -467,6 +477,7 @@ def build_xpan_image(
     record_stop_indicator: str | None = None,
     screenshot: str | None = None,
     shutter_count: str | None = None,
+    crop_ratio: str | None = None,
     crop: bool = True,
 ) -> dict:
     """Execute the offline experimental XPan crop-only build into a fresh directory.
@@ -476,7 +487,8 @@ def build_xpan_image(
     default) none of their code, hook or pages is linked. screenshot "rate" links the
     one-press screenshot (tools/screenshot.py); "off" (the default) links none of it.
     shutter_count "total" or "both" links the lifetime counters in the Setup menu
-    (tools/shutter_count.py); "off" (the default) links none of it.
+    (tools/shutter_count.py); "off" (the default) links none of it. crop_ratio "camera"
+    lets the user change the crop's ratio in the camera (tools/crop_ratio.py).
 
     crop=False (--profile extras) builds the same runtime and the selected extras
     without the XPan crop: no crop module, hook, framing row or menu vector, compiled
@@ -491,12 +503,17 @@ def build_xpan_image(
     screenshot_on = sc.enabled(screenshot)
     shutter_count = shc.admit_choice(shutter_count)
     count_on = shc.enabled(shutter_count)
-    optional_extensions = _optional_extensions(indicator_on, screenshot_on, count_on, crop)
+    crop_ratio = cr.admit_choice(crop_ratio)
+    ratio_on = cr.enabled(crop_ratio)
+    if ratio_on and not crop:
+        raise ValueError(f"{cr.FLAG} needs the XPan crop")
+    optional_extensions = _optional_extensions(indicator_on, screenshot_on, count_on, crop, ratio_on)
     if not crop and not optional_extensions:
         raise ValueError(NO_EXTRA_MESSAGE)
     indicator_facts = ri.facts(indicator, stop_indicator) if indicator_on else None
     screenshot_facts = sc.facts(screenshot) if screenshot_on else None
     count_facts = shc.facts(shutter_count) if count_on else None
+    ratio_facts = cr.facts(crop_ratio) if ratio_on else None
     env = controlled_environment()
     _check_profile_headers_sync()
     _, toolchain_admission = admit_toolchain(toolchain_dir, policy_path=policy_path)
@@ -510,6 +527,7 @@ def build_xpan_image(
         stop_indicator=stop_indicator,
         screenshot=screenshot,
         shutter_count=shutter_count,
+        crop_ratio=crop_ratio,
         manifest=manifest,
         target_contract=target_contract,
         xpan_contract=xpan_contract,
@@ -563,6 +581,8 @@ def build_xpan_image(
         configuration["screenshot"] = screenshot_facts
     if count_on:
         configuration["shutter_count"] = count_facts
+    if ratio_on:
+        configuration["crop_ratio"] = ratio_facts
     if not crop:  # absent with the crop, for the same reason
         configuration["xpan_crop"] = False
 
@@ -712,6 +732,7 @@ def build_xpan_image(
     indicator_defines = [
         *([ri.DEFINE] if indicator_on else []), *([sc.DEFINE] if screenshot_on else []),
         *([shc.define(shutter_count)] if count_on else []),
+        *([cr.DEFINE] if ratio_on else []),
         *([] if crop else [CROP_OFF_DEFINE]),
     ]
     resident_modules, c_modules, asm_modules = _modules(crop)
@@ -729,7 +750,7 @@ def build_xpan_image(
         *([(XPAN_ROW_DIR / "frame_row.c", "frame-row.o")] if crop else []),
     ]
     option_modules = [*(ri.C_MODULES if indicator_on else ()), *(sc.C_MODULES if screenshot_on else ()),
-                      *(shc.C_MODULES if count_on else ())]
+                      *(shc.C_MODULES if count_on else ()), *(cr.C_MODULES if ratio_on else ())]
     c_sources += [(XPAN_SRC_DIR / f"{name}.c", f"{name}.o") for name in dict.fromkeys(option_modules)]
     if indicator_on or screenshot_on:
         c_sources.append((out / "rec-tone-bindings.c", "rec-tone-bindings.o"))
@@ -749,7 +770,7 @@ def build_xpan_image(
 
     for source_name, object_name in (
         *asm_modules, *(ri.ASM_MODULES if indicator_on else ()), *(sc.ASM_MODULES if screenshot_on else ()),
-        *(shc.ASM_MODULES if count_on and not crop else ()),
+        *(shc.ASM_MODULES if count_on and not crop else ()), *(cr.ASM_MODULES if ratio_on else ()),
     ):
         run(
             "gcc", "-c", "-x", "assembler-with-cpp", "-DR5_CROP_ONLY=1", *indicator_defines, "-mcpu=cortex-a9",
@@ -894,6 +915,20 @@ def build_xpan_image(
         retained = [n for n in (*shc.SYMBOLS, *shc.HOOK_SYMBOLS) if n in symbols]
         if retained:
             raise ValueError("shutter count retained without opt-in: " + ", ".join(retained))
+    if ratio_on:
+        ratio_record = cr.verify_linked(
+            data,
+            symbols,
+            ratio_facts,
+            feature["hooks"],
+            minimum_user_left=manifest["minimum_user_left"],
+            remaining_user_bytes=layout["remaining_user_bytes"],
+        )
+    else:
+        ratio_record = None
+        retained = [n for n in cr.SYMBOLS if n in symbols]
+        if retained:
+            raise ValueError("crop ratio retained without opt-in: " + ", ".join(retained))
 
     loc = lambda name: symbols["_resident_load_offset"] + symbols[name] - symbols["_resident_start"]
     props_expected = struct.pack(f"<{len(observer['properties'])}I", *observer["properties"])
@@ -1007,6 +1042,7 @@ def build_xpan_image(
         "record_indicator": indicator_record,
         "screenshot": screenshot_record,
         "shutter_count": count_record,
+        "crop_ratio": ratio_record,
         "shutter_feedback": shutter_feedback_record,
         "configuration": configuration,
         "host_build_ok": True,
@@ -1044,7 +1080,7 @@ def build_xpan_image(
                 "Canonical registration can assert on request OOM",
                 "Stock logging/ACK internals have no proven nonblocking bound",
                 "8-byte MechaCounter second word is outside FIRST_U32 prefix",
-                _worker_limitation(indicator_on, screenshot_on, count_on, crop),
+                _worker_limitation(indicator_on, screenshot_on, count_on, crop, ratio_on),
             ],
         },
     }

@@ -1,0 +1,60 @@
+{
+  "schema": 1,
+  "role": "crop ratio set in the camera: the Quick Control screen's event handler, the Cropping/aspect ratio menu page and the on-screen keyboard's store function (opt-in --crop-ratio)",
+  "hooks": [
+    {
+      "role": "quick_control_event",
+      "va": 3769910816,
+      "length": 8,
+      "original_bytes": "2de9fc478146454e",
+      "destination_symbol": "crop_ratio_entry",
+      "resume_thumb": 3769910825
+    },
+    {
+      "role": "menu_page_event",
+      "va": 3770442372,
+      "length": 8,
+      "original_bytes": "2de9f0410446f34d",
+      "destination_symbol": "crop_menu_page_entry",
+      "resume_thumb": 3770442381
+    },
+    {
+      "role": "keyboard_store",
+      "va": 3768258710,
+      "length": 10,
+      "original_bytes": "2de9f04f4ff0000bc9b0",
+      "destination_symbol": "crop_menu_store_entry",
+      "resume_thumb": 3768258721
+    }
+  ],
+  "source_guard_pages": [
+    "0xe0616000",
+    "0xe0618000",
+    "0xe061b000",
+    "0xe06a0000",
+    "0xe0719000",
+    "0xe0748000",
+    "0xe0749000",
+    "0xe0792000",
+    "0xe07b1000",
+    "0xe07c8000",
+    "0xe07ca000",
+    "0xe07e1000",
+    "0xe07e2000",
+    "0xe07e4000",
+    "0xe07e8000",
+    "0xe07f0000",
+    "0xe0808000",
+    "0xe09ae000",
+    "0xe09b0000",
+    "0xe09d9000",
+    "0xe09da000",
+    "0xe09db000",
+    "0xe0a98000",
+    "0xe0b2a000",
+    "0xe0b43000",
+    "0xe0b45000",
+    "0xe0bc5000",
+    "0xe1fe3000"
+  ]
+}

@@ -25,6 +25,10 @@
 #include "combo_observe.h"
 #include "hw_jpeg_inject.h"
 #endif
+#if defined(R5_CROP_RATIO) && R5_CROP_RATIO
+#include "crop_ratio.h"
+#include "crop_menu.h"
+#endif
 #if defined(R5_SHUTTER_COUNT) && R5_SHUTTER_COUNT && defined(R5_XPAN_CROP_OFF) && R5_XPAN_CROP_OFF
 extern void shutter_label_entry(void); /* shutter_label_hook.S */
 #endif

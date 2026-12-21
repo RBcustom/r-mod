@@ -1,9 +1,9 @@
 #ifndef R5_CODE_PATCH_H
 #define R5_CODE_PATCH_H
 #include <stdint.h>
-#define CODE_PATCH_MAX 41u
+#define CODE_PATCH_MAX 44u
 /* --screenshot: + three hooks (GUI dispatch, JPEG encode, INDEV_DevelopEnd). */
-#define CODE_PATCH_MAX_SCREENSHOT 44u
+#define CODE_PATCH_MAX_SCREENSHOT 47u
 #if defined(R5_SCREENSHOT) && R5_SCREENSHOT
 #undef CODE_PATCH_MAX
 #define CODE_PATCH_MAX CODE_PATCH_MAX_SCREENSHOT

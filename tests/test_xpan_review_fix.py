@@ -67,7 +67,7 @@ class Call(ctypes.Structure):
                                  "original_result")]
 
 
-def build_lib():
+def build_lib(*extra):
     tmp = tempfile.mkdtemp(prefix="r5-review-fix-")
     shim = Path(tmp) / "shim.c"
     shim.write_text(SHIM)
@@ -75,7 +75,7 @@ def build_lib():
     subprocess.run([find_host_cc(), "-std=c11", "-O1", "-Wall", "-Wextra", "-Werror", "-shared", "-fPIC",
                     "-DXPAN_AUTHORITY_HOST", "-DXPAN_REVIEW_GATE_HOST", "-DREVIEW_CROP_HOST", "-I", str(XPAN_SRC),
                     str(shim), *(str(XPAN_SRC / n) for n in ("xpan_authority.c", "xpan_review_gate.c", "review_crop.c",
-                                                            "frame_memory.c")), "-o", str(lib)], check=True)
+                                                            "frame_memory.c")), *extra, "-o", str(lib)], check=True)
     return lib
 
 
@@ -311,8 +311,8 @@ class ReviewFixTests(unittest.TestCase):
         pages = {int(h["va"], 16) & ~4095 for h in hooks}
         tables = {(p >> 20) & 15 for p in pages}
         self.assertEqual((len(hooks), len(pages), len(tables), len(contract["source_guard_pages"])), (40, 22, 10, 143))
-        self.assertEqual(feature_contract.native_limit("code_patch.h", "CODE_PATCH_MAX"), 41)
-        self.assertEqual(feature_contract.native_limit("multi_plan.h", "MULTI_MAX_PAGES"), 23)
+        self.assertEqual(feature_contract.native_limit("code_patch.h", "CODE_PATCH_MAX"), 44)
+        self.assertEqual(feature_contract.native_limit("multi_plan.h", "MULTI_MAX_PAGES"), 26)
         self.assertEqual(feature_contract.native_limit("multi_plan.h", "MULTI_MAX_TABLES"), 10)
         guards = [int(v, 16) for v in contract["source_guard_pages"]]
         validate_xpan_target_contract_consistency(MANIFEST, TARGET_CONTRACT, XPAN_TARGET_CONTRACT, hooks=hooks,

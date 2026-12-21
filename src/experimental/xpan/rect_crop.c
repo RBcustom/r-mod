@@ -1,5 +1,8 @@
 #include "rect_crop.h"
 #include "geometry.h"
+#if defined(R5_CROP_RATIO) && R5_CROP_RATIO
+#include "crop_ratio.h"
+#endif
 #ifdef OBSERVER_FIRMWARE
 #define CODE __attribute__((section(".resident_text")))
 #else
@@ -28,15 +31,16 @@ CODE enum xpan_rect_apply_result xpan_rect_project(uint32_t low,uint32_t high,
   * an opaque8B copy. out32/36 is the FULL sensor pair and must stay full.
   * Reject partial or foreign views before changing any caller-owned word. */
  uint32_t height=word(output,4u);
- if((height!=XPAN_STOCK_LARGE_HEIGHT && height!=XPAN_LARGE_HEIGHT) ||
+ const uint32_t crop=XPAN_ACTIVE_HEIGHT;
+ if((height!=XPAN_STOCK_LARGE_HEIGHT && height!=crop) ||
   word(output,0u)!=XPAN_LARGE_WIDTH || word(output,8u)!=XPAN_LARGE_WIDTH ||
   word(output,12u)!=height || word(output,24u)!=XPAN_LARGE_WIDTH ||
   word(output,28u)!=height || word(output,32u)!=XPAN_LARGE_WIDTH ||
   word(output,36u)!=XPAN_LARGE_FULL_HEIGHT)return XPAN_RECT_UNCHANGED;
- if(height==XPAN_LARGE_HEIGHT)return XPAN_RECT_ALREADY_PROJECTED;
- *(volatile uint32_t *)((uintptr_t)output+4u)=XPAN_LARGE_HEIGHT;
- *(volatile uint32_t *)((uintptr_t)output+12u)=XPAN_LARGE_HEIGHT;
- *(volatile uint32_t *)((uintptr_t)output+28u)=XPAN_LARGE_HEIGHT;
+ if(height==crop)return XPAN_RECT_ALREADY_PROJECTED;
+ *(volatile uint32_t *)((uintptr_t)output+4u)=crop;
+ *(volatile uint32_t *)((uintptr_t)output+12u)=crop;
+ *(volatile uint32_t *)((uintptr_t)output+28u)=crop;
  return XPAN_RECT_PROJECTED;
 }
 

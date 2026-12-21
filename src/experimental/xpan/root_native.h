@@ -7,7 +7,7 @@ void root_late_facts(const volatile struct boot_mmu_snapshot *,struct root_view_
 void root_primary_prepare(void);
 void root_secondary_take(void);
 void root_peer_check(void);
-unsigned root_mod_active(void); /* --shutter-count builds only */
+unsigned root_mod_active(void); /* --shutter-count and --crop-ratio builds only */
 void root_report(unsigned, const volatile struct boot_mmu_snapshot *);
 /* Typed IFD range plus a fresh current-root mapping check for the high pool.
  * Low eligible DATA keeps its existing behavior. No handle dereference,

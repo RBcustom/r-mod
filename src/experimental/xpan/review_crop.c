@@ -1,6 +1,9 @@
 #include "review_crop.h"
 #include "frame_memory.h"
 #include "xpan_review_gate.h"
+#if defined(R5_CROP_RATIO) && R5_CROP_RATIO
+#include "crop_ratio.h"
+#endif
 #include <stdatomic.h>
 #ifdef OBSERVER_FIRMWARE
 #define CODE __attribute__((section(".resident_text")))
@@ -104,7 +107,12 @@ CODE uint32_t review_crop_apply(const struct review_crop_call *c, uint32_t *reas
                                   why == REVIEW_CROP_R_LETTERBOX ? xpan_review_gate_claim_ordinal() : 0u,
                                   memory_order_release);
             /* Change only the three words that differ (+0x20, +0x28, +0x30). */
+#if defined(R5_CROP_RATIO) && R5_CROP_RATIO
+            const uint32_t rows = crop_ratio_shot_height() / 8u, top = (682u - rows) / 2u; /* 1024 * height / 8192 */
+            const uint32_t to[6] = {0u, top, 0u, top, 1024u, rows};
+#else
             const uint32_t *to = review_crop_profile.after;
+#endif
             write_word(c->destination + 32u, to[1]);
             write_word(c->destination + 40u, to[3]);
             write_word(c->destination + 48u, to[5]);

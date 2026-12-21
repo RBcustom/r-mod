@@ -20,12 +20,13 @@ uint32_t xpan_frame_row_project(uint32_t raw_aspect,uint32_t out[12])
   if(row_equal(owned,profile->original)) {
    /* Preserve every other word, including backing dimensions/pitch and X.
     * Authority for this caller/frame and final scaler remains external. */
-   owned[7]=profile->projected[7];
-   owned[9]=profile->projected[9];
-   owned[11]=profile->projected[11];
+   const uint32_t *projected=XPAN_FRAME_ROW_PROJECTED(index);
+   owned[7]=projected[7];
+   owned[9]=projected[9];
+   owned[11]=projected[11];
    return 1u;
   }
-  if(row_equal(owned,profile->projected))return 2u;
+  if(row_equal(owned,XPAN_FRAME_ROW_PROJECTED(index)))return 2u;
  }
  return 0u;
 }

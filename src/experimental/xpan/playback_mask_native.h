@@ -62,7 +62,11 @@ uint32_t playback_mask_fit_admit(const struct playback_mask_fit_facts *);
  * is asked separately, in playback_mask_fit_begin. */
 #define PM_JPEG_REVIEW_CATEGORY 7u
 #define PM_JPEG_REVIEW_WIDTH 8192u
-#define PM_JPEG_REVIEW_HEIGHT 3024u
+#if defined(R5_CROP_RATIO) && R5_CROP_RATIO
+#define PM_JPEG_REVIEW_HEIGHT(facts) ((facts).words[2]) /* the file's own height */
+#else
+#define PM_JPEG_REVIEW_HEIGHT(facts) 3024u
+#endif
 uint32_t playback_mask_fit_jpeg_review_admit(const struct playback_mask_fit_facts *);
 /* The fit caller's r8 in the trampoline's saved register image
  * (playback_mask_hooks.S save_cpu: APSR word and pad, then r0..r12, lr), which

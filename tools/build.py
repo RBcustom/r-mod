@@ -51,6 +51,7 @@ from input_files import hash_regular_file, read_regular_file
 import record_indicator as ri
 import screenshot as sc
 import shutter_count as shc
+import crop_ratio as cr
 from toolchain import POLICY_PATH, admit_toolchain, controlled_environment
 
 PROVENANCE_FILENAMES = ("conversion.json", "pcm-facts.json")
@@ -60,18 +61,22 @@ RECORD_INDICATOR = FEATURES.options["record_indicator"]
 RECORD_STOP_INDICATOR = FEATURES.options["record_stop_indicator"]
 SCREENSHOT = FEATURES.options["screenshot"]
 SHUTTER_COUNT = FEATURES.options["shutter_count"]
+CROP_RATIO = FEATURES.options["crop_ratio"]
 # Option id (also the build_image parameter it fills) -> its owner module and choice catalog.
 OPTION_CATALOGS = {
     "record_indicator": (ri, "CHOICES"),
     "record_stop_indicator": (ri, "STOP_CHOICES"),
     "screenshot": (sc, "CHOICES"),
     "shutter_count": (shc, "CHOICES"),
+    "crop_ratio": (cr, "CHOICES"),
 }
 
 
 # Profiles built by xpan_build.build_xpan_image -> whether the XPan crop is linked.
 # "extras" is the same runtime with the opt-in extras only (no crop).
 XPAN_BUILD_PROFILES = {"xpan-crop": True, "extras": False}
+# Options that change the crop itself: the one kind "extras" does not take.
+CROP_OPTIONS = {"crop_ratio"}
 
 
 def check_feature_catalog(manifest: features.FeatureManifest = FEATURES) -> None:
@@ -82,8 +87,8 @@ def check_feature_catalog(manifest: features.FeatureManifest = FEATURES) -> None
         raise ValueError("feature manifest profiles disagree with the profiles build_image implements")
     for pid, crop in XPAN_BUILD_PROFILES.items():
         profile = manifest.profiles[pid]
-        # A build without the crop links nothing but its extras: it needs one, and every option must fit it.
-        if profile.requires_option == crop or (not crop and set(manifest.options) != {
+        # A build without the crop links nothing but its extras: it needs one, and every other option must fit it.
+        if profile.requires_option == crop or (not crop and set(manifest.options) - CROP_OPTIONS != {
             o.id for o in manifest.options_for(pid)
         }):
             raise ValueError(f"feature manifest profile {pid} disagrees with its build")
@@ -343,6 +348,7 @@ def check_rom(
     record_stop_indicator: str | None = None,
     screenshot: str | None = None,
     shutter_count: str | None = None,
+    crop_ratio: str | None = None,
     manifest: dict = M,
     target_contract: dict = TARGET_CONTRACT,
     xpan_contract: dict = XPAN_TARGET_CONTRACT,
@@ -355,7 +361,7 @@ def check_rom(
     # WAV inputs are not part of a ROM check; every other selection rule applies.
     options = {
         "record_indicator": record_indicator, "record_stop_indicator": record_stop_indicator, "screenshot": screenshot,
-        "shutter_count": shutter_count,
+        "shutter_count": shutter_count, "crop_ratio": crop_ratio,
     }
     violations = [
         v
@@ -373,6 +379,7 @@ def check_rom(
             stop_indicator=record_stop_indicator,
             screenshot=screenshot,
             shutter_count=shutter_count,
+            crop_ratio=crop_ratio,
             manifest=manifest,
             target_contract=target_contract,
             xpan_contract=xpan_contract,
@@ -391,6 +398,7 @@ def check_rom(
         ),
         "screenshot": sc.admit_choice(screenshot) if profile in XPAN_BUILD_PROFILES else None,
         "shutter_count": shc.admit_choice(shutter_count) if profile in XPAN_BUILD_PROFILES else None,
+        "crop_ratio": cr.admit_choice(crop_ratio) if profile in CROP_RATIO.profiles else None,
         "target": provenance["target"],
         "resolved_path": str(rom_resolved),
         "bytes": provenance["bytes"],
@@ -422,6 +430,7 @@ def build_image(
     record_stop_indicator: str | None = None,
     screenshot: str | None = None,
     shutter_count: str | None = None,
+    crop_ratio: str | None = None,
 ) -> dict:
     """Execute an offline build for shutter-feedback (default), xpan-crop or extras (xpan-crop's extras, no crop)."""
     error = api_selection_error(
@@ -430,7 +439,7 @@ def build_image(
         shutter_wav=shutter_wav,
         options={
             "record_indicator": record_indicator, "record_stop_indicator": record_stop_indicator,
-            "screenshot": screenshot, "shutter_count": shutter_count,
+            "screenshot": screenshot, "shutter_count": shutter_count, "crop_ratio": crop_ratio,
         },
     )
     if error:
@@ -455,6 +464,7 @@ def build_image(
             record_stop_indicator=record_stop_indicator,
             screenshot=screenshot,
             shutter_count=shutter_count,
+            crop_ratio=crop_ratio,
             **({} if XPAN_BUILD_PROFILES[profile] else {"crop": False}),
         )
     """Execute the full offline shutter-feedback build into a fresh output directory."""
@@ -1042,6 +1052,7 @@ def main(argv: list[str] | None = None) -> int:
         record_stop_indicator=args.record_stop_indicator,
         screenshot=args.screenshot,
         shutter_count=args.shutter_count,
+        crop_ratio=args.crop_ratio,
     )
     indicator = record.get("record_indicator") or {}
     print(
@@ -1064,6 +1075,8 @@ def main(argv: list[str] | None = None) -> int:
                    if args.profile in SCREENSHOT.profiles else {}),
                 **({"shutter_count": (record.get("shutter_count") or {}).get("choice", "off")}
                    if args.profile in SHUTTER_COUNT.profiles else {}),
+                **({"crop_ratio": (record.get("crop_ratio") or {}).get("choice", "off")}
+                   if args.profile in CROP_RATIO.profiles else {}),
             }
         )
     )

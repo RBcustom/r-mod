@@ -66,6 +66,12 @@ CODE uint32_t menu_image_table_getter(void)
  return original==MENU_SOURCE_TABLE && __atomic_load_n(&state.ready,__ATOMIC_ACQUIRE)
   ?state.table:original;
 }
+#if defined(R5_CROP_RATIO) && R5_CROP_RATIO
+CODE uint32_t menu_table_ready(void)
+{return __atomic_load_n(&state.ready,__ATOMIC_ACQUIRE)?state.table:0u;}
+CODE void menu_clean(uint32_t start,uint32_t bytes)
+{clean(start,bytes);}
+#endif
 CODE void menu_install(uint32_t original_result)
 {
  state.generations++;

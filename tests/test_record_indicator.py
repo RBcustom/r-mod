@@ -1458,8 +1458,10 @@ def _synthetic_indicator_rom():
 # playback-mask-hooks.json digest. Image and commands are unchanged.
 # Updated for issue #34: the preview fix adds preview_fix.c, six hooks, pages
 # E0CD8000 and E0167000 and five guard pages to every crop build.
+# Updated for --crop-ratio: the hook and page limits and the live view row lookup in frame_row.c.
+# Updated for the ratio typed in the menu: only the same two limits (two more hooks and pages). The image is unchanged.
 DEFAULT_OFF_MOCK_IMAGE_SHA256 = "d947aeb135c56d02c169d967bb363bc3c48a7fbdfc6b49a47c52d648bbc2241a"
-DEFAULT_OFF_MOCK_DIGEST = "2c4a914073a3f99240f8dfa86290e295fde00e57f3c5bfa7f507e4a27567c6ff"
+DEFAULT_OFF_MOCK_DIGEST = "a6e18aa2054c119c8dc65045960434b9fa3ce7af170bf8e8df9635d3cf73ca60"
 # Outputs that carry the source digest (every tracked input change moves it) or
 # temporary host paths; everything else must be byte-identical.
 DIGEST_OR_PATH_OUTPUTS = {"build.json", "build.log", "source-manifest.json", "observer-source.h",

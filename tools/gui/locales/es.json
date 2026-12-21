@@ -938,5 +938,7 @@
   "Shutter count in the menu": "Contador de disparos en el menú",
   "See how many photos your camera has taken, in the Setup menu. Works when the camera’s menus are in English.": "Consulta cuántas fotos ha hecho tu cámara en el menú de configuración. Funciona cuando los menús de la cámara están en inglés.",
   "Total": "Total",
-  "Total + mechanical": "Total + mecánico"
+  "Total + mechanical": "Total + mecánico",
+  "Change the ratio in the camera": "Cambiar la proporción en la cámara",
+  "Five crop shapes with your own names. Press INFO at XPan to switch, or the trash button in the menu to change one. Needs XPan.": "Cinco formas de recorte con tus propios nombres. Pulsa INFO sobre XPan para cambiar de una a otra, o el botón de papelera en el menú para modificar una. Necesita XPan."
 }

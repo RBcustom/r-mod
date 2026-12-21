@@ -43,7 +43,7 @@ uint32_t playback_mask_fit_jpeg_review_admit(const struct playback_mask_fit_fact
   f->selector==0u&&f->saved_selector==0u&&f->drawmode==0u&&f->rotation==0u&&
   f->category==PM_JPEG_REVIEW_CATEGORY&&f->view.category==PM_JPEG_REVIEW_CATEGORY&&
   view_admit(&f->view)&&f->object_known==1u&&f->cache_known==1u&&
-  f->object_facts.current_width==PM_JPEG_REVIEW_WIDTH&&f->object_facts.current_height==PM_JPEG_REVIEW_HEIGHT&&
+  f->object_facts.current_width==PM_JPEG_REVIEW_WIDTH&&f->object_facts.current_height==PM_JPEG_REVIEW_HEIGHT(f->object_facts)&&
   playback_box_kind(&f->object_facts)==PB_BOX_JPEG_L&&playback_box_kind(&f->cache_facts)==PB_BOX_JPEG_L&&facts_same(&f->object_facts,&f->cache_facts);
 }
 uint32_t playback_mask_guide_admit(const struct playback_mask_guide_facts *f)
@@ -442,7 +442,7 @@ static void fit_jpeg_route(const struct playback_mask_fit_scope *s,uint32_t resu
  uint32_t r8;struct playback_mask_geometry g;
  if(!stack_word(s->self,PM_FIT_SCOPE_BYTES+PM_CPU_IMAGE,PM_CPU_R8_OFFSET,&r8)||r8!=1u)return;
  if(playback_box_kind(&s->object_snapshot.facts)!=PB_BOX_JPEG_L||s->original_category!=PM_JPEG_REVIEW_CATEGORY||s->selector!=0u||
-  s->geometry.width!=PM_JPEG_REVIEW_WIDTH||s->geometry.height!=PM_JPEG_REVIEW_HEIGHT||result!=0u||!stock||stock[0]|stock[1]|stock[2]|stock[3])return;
+  s->geometry.width!=PM_JPEG_REVIEW_WIDTH||s->geometry.height!=PM_JPEG_REVIEW_HEIGHT(s->object_snapshot.facts)||result!=0u||!stock||stock[0]|stock[1]|stock[2]|stock[3])return;
  if(!snapshots_current(s)||!read_geometry(s->object,s->selector,&g)||!geometry_same(&g,&s->geometry))return;
  output_word(s->self+PM_CPU_R8_OFFSET,0u);
 }

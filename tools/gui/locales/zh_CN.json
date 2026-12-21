@@ -938,5 +938,7 @@
   "Shutter count in the menu": "在菜单中显示快门次数",
   "See how many photos your camera has taken, in the Setup menu. Works when the camera’s menus are in English.": "在设置菜单中查看相机拍过多少张照片。需要相机菜单为英文。",
   "Total": "总数",
-  "Total + mechanical": "总数 + 机械快门"
+  "Total + mechanical": "总数 + 机械快门",
+  "Change the ratio in the camera": "在相机中更改比例",
+  "Five crop shapes with your own names. Press INFO at XPan to switch, or the trash button in the menu to change one. Needs XPan.": "五个可自定义名称的裁剪比例。选中 XPan 后按 INFO 切换，或在菜单中按垃圾桶按钮修改。需要 XPan。"
 }

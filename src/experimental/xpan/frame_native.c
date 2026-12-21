@@ -26,7 +26,7 @@ static uint32_t evf_row_case(const uint32_t *row,uint32_t reduced,uint32_t proje
   uint32_t case_reduced=(i==3u||i==5u)?1u:0u;
   if(case_reduced!=reduced)continue;
   const struct xpan_frame_row_case *c=&xpan_frame_row_cases[i];
-  if(!words_equal(row,c->original)&&(!projected_ok||!words_equal(row,c->projected)))continue;
+  if(!words_equal(row,c->original)&&(!projected_ok||!words_equal(row,XPAN_FRAME_ROW_PROJECTED(i))))continue;
   found=i;count++;
  }
  return count==1u?found:0xffffffffu;
@@ -71,7 +71,7 @@ uint32_t frame_native_admit(const struct frame_native_facts *f)
   const struct xpan_frame_row_case *row=&xpan_frame_row_cases[reduced];
   if(f->role==FN_ROLE_ROW) {
    if(f->entry_lr!=FN_ROW_LR||f->outer_lr!=FN_ROW_OUTER_LR||f->output_x!=f->native_sp+FN_ROW_OUTPUT||
-    (!words_equal(f->row,row->original)&&!words_equal(f->row,row->projected)))return 0u;
+    (!words_equal(f->row,row->original)&&!words_equal(f->row,XPAN_FRAME_ROW_PROJECTED(reduced))))return 0u;
   } else {
    if(f->entry_lr!=FN_OFFSET_LR||f->output_x!=f->native_sp+FN_OFFSET_X||f->output_y!=f->native_sp+FN_OFFSET_Y||
     f->saved_returns[0]!=FN_OFFSET_LR0||f->saved_returns[1]!=FN_OFFSET_LR1||
@@ -108,7 +108,7 @@ uint32_t frame_native_project(const struct frame_native_facts *f,uint32_t out[12
  uint32_t row=frame_native_admit(f);
  if(!row||!out)return 0u;
  const struct xpan_frame_row_case *profile=&xpan_frame_row_cases[row-1u];
- if(!words_equal(out,profile->original)&&!words_equal(out,profile->projected))return 0u;
+ if(!words_equal(out,profile->original)&&!words_equal(out,XPAN_FRAME_ROW_PROJECTED(row-1u)))return 0u;
  return xpan_frame_row_project(7u,out);
 }
 

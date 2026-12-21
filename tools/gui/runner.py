@@ -147,6 +147,8 @@ def summarize(output_dir: Path) -> BuildSummary:
         "screenshot": (record.get("screenshot") or {}).get("trigger", "off"),
         "shutter_count": (record.get("shutter_count") or {}).get("choice", "off"),
     } if profile in ("xpan-crop", "extras") else {}  # the builds that take the extras
+    if profile == "xpan-crop":
+        options["crop_ratio"] = (record.get("crop_ratio") or {}).get("choice", "off")
     wavs = {}
     for key in ("startup_wav", "shutter_wav"):
         facts = record["caller_input_hashes"].get(key)

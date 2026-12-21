@@ -258,6 +258,33 @@ python3 tools/build.py --profile xpan-crop \
 
 Test it like this: show a JPEG photo full screen in ▶, press RATE once, wait for the click, and check that a new 2400×1600 JPEG appears after it. Then press RATE once in live view: you should hear a click and get no JPEG yet; press ▶, touch nothing, and check that the information display changes once and a new 2400×1600 JPEG of the live-view screen appears about 2.5–3 s later. Repeat with a joystick move right after ▶: nothing should happen on its own, and INFO should then deliver the JPEG. Finally show an XPan photo in ▶ and press RATE: after one 3:2 screenshot this session, it should give a JPEG (made from that last good photo) instead of bips. The sounds, the files it writes and the evidence boundary (screenshot code identical to the public RC image `e2e7048d` checked on camera on 23 Nov 2026; this exact image was not separately camera-run) are in [docs/screenshot.md](screenshot.md).
 
+### Crop ratio set in the camera (`--crop-ratio`)
+
+`--crop-ratio camera` (an option of `xpan-crop`, off by default) gives the XPan crop five presets that you choose and change in the camera. Each has a ratio and a name:
+
+```sh
+python3 tools/build.py --profile xpan-crop \
+  --rom /path/to/eos-r5-221-rom.bin \
+  --toolchain /path/to/arm-none-eabi-15.2.1/bin \
+  --crop-ratio camera \
+  --output build/r5-xpan-presets
+```
+
+- **Choose one.** Press **INFO** for the next preset: in the Quick Control screen (`Q`) with live view, at the aspect ratio item with XPan chosen, or in the **Cropping/aspect ratio** menu on the XPan row. The XPan button shows the ratio, for example `2.34`. At 2.71 it shows XPan.
+- **Change the one in use.** Press the **trash button** on that menu row. The camera's keyboard opens:
+
+  | You type | Result |
+  | --- | --- |
+  | `21:9 Cinema` | ratio and name |
+  | `21:9` or `2.39` | new ratio, no name (shown as "Crop") |
+  | `Cinema` | new name, same ratio |
+
+- **Limits.** Ratios from 1.79:1 to 4:1. `16:9` (1.78:1), `3:2` and narrower ones are refused. Canon's other ratios are still in the menu, but `16:9` is the one XPan replaces; `1.79` is the closest to it. A name starts with a letter and has up to 8 characters.
+- **Saved on the card.** The presets are kept in `RMOD.CFG` on the SD card and come back about 5 seconds after the start. Until then the ratio is 2.71:1 and can't be changed. Delete the file to get the first five back: 2.71, 2.99, 4.00, 2.00 and 2.39.
+- If a change is refused, the menu line says why, once. `Busy (n)` means that the camera is recording or still working on a photo, or that the presets are not read yet.
+
+**Evidence boundary:** checked on one R5 on 17 and 20 December 2026, with English menus: choosing, typing, names, refusals, power-off, and photos at 1.85, 2.00, 2.34, 2.39, 2.99 and 4.00. Not checked: other cameras, other languages, and processing a RAW in the camera after changing the ratio. Photos taken at another ratio show without the XPan bars in playback of a build without this option. Details: [xpan.md](xpan.md#34-ratio-set-in-the-camera---crop-ratio-camera).
+
 ### Shutter count in the menu (`--shutter-count`)
 
 `--shutter-count total` or `--shutter-count both` (an option of `xpan-crop` and [`extras`](#extras-without-xpan---profile-extras), off by default) shows the camera's lifetime counters on the Setup menu page that has **Firmware**. It can be the only option of an `extras` build:

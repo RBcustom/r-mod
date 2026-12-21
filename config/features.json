@@ -163,6 +163,20 @@
         {"value": "total", "label": "Total shots", "status": "private-lab-verified", "status_detail": "On the developer's R5 the total matched the count stored in the photos, also after a burst. It counts electronic shutter photos too."},
         {"value": "both", "label": "Total shots and mechanical shutter", "status": "private-lab-verified", "status_detail": "On the developer's R5 the total matched the photos. The mechanical number is Canon's own counter, not a photo count: single photos added one each, but a burst of 10 added 18. After one single photo it can be one low until the next photo or restart."}
       ]
+    },
+    {
+      "id": "crop_ratio",
+      "flag": "--crop-ratio",
+      "label": "Crop ratio set in the camera",
+      "description": "Gives the XPan crop five presets that you choose and change in the camera, each with a ratio and a name. Press INFO for the next preset: in the Quick Control screen (Q) at the aspect ratio item with XPan chosen, or in the Cropping/aspect ratio menu on the XPan row. To change the preset in use, press the trash button on that menu row: the camera's keyboard opens, and you can type for example 21:9 Cinema. A name has up to 8 characters, and ratios from 1.79:1 to 4:1 work. The live view bars, the saved photos and the label follow. The ratio can change only when the camera has finished saving your photos. The presets are kept in RMOD.CFG on the SD card and come back about 5 seconds after the camera starts.",
+      "profiles": ["xpan-crop"],
+      "unavailable_reason": "The crop ratio needs the XPan crop (use xpan-crop).",
+      "default": "off",
+      "cli_help": "xpan-crop only: opt-in crop ratio chosen in the camera from five presets with names, changed in the Cropping/aspect ratio menu (default off: XPan's fixed 2.71:1)",
+      "choices": [
+        {"value": "off", "label": "Off (always 2.71:1)", "status": null},
+        {"value": "camera", "label": "Set in the camera", "status": "private-lab-verified", "status_detail": "On the developer's R5 the presets, their names and the typed ratios worked and came back after power-off, and the photos had the right size. 16:9 and narrower ratios are refused."}
+      ]
     }
   ]
 }

@@ -1,6 +1,9 @@
 #include "jpeg_crop.h"
 #include "geometry.h"
 #include "jpeg_crop_trace.h"
+#if defined(R5_CROP_RATIO) && R5_CROP_RATIO
+#include "crop_ratio.h"
+#endif
 #include <stddef.h>
 
 #ifdef OBSERVER_FIRMWARE
@@ -21,6 +24,7 @@
 #define SECONDARY_RETURN UINT32_C(0xe0cd97ed)
 #define CONFIG_RETURN UINT32_C(0xe013cef9)
 
+#if !defined(R5_CROP_RATIO) || !R5_CROP_RATIO
 /* Full original80B E1D56FE0 SHA256:
  * bb79e197e9b5d2b253bc8a592daadee41ae64018eb7a6665620b7fa00cea376f.
  * Only words2/12 differ. Real retained RAM, not an ARM-only ROM alias. */
@@ -36,6 +40,7 @@ static uint32_t roi_b[12] DATA={XPAN_LARGE_WIDTH,1u,1u,1u,1u,0u,0u,1u,0u,
  XPAN_LARGE_TOP,XPAN_LARGE_WIDTH,XPAN_LARGE_HEIGHT};
 _Static_assert(sizeof(parameters)==80 && sizeof(roi_a)==48 && sizeof(roi_b)==48,
  "retained native record sizes");
+#endif
 _Static_assert(XPAN_LARGE_HEIGHT%8u==0 && XPAN_LARGE_TOP+XPAN_LARGE_HEIGHT<=XPAN_LARGE_FULL_HEIGHT,
  "shared crop geometry");
 _Static_assert(XPAN_LARGE_WIDTH==8192u && XPAN_STOCK_LARGE_HEIGHT==4608u,
@@ -75,9 +80,16 @@ CODE uint32_t xpan_roi_crop_admit(const struct xpan_roi_crop_facts *f)
  return f->mode<2u ? (f->selected==ROI_A && f->input_record==UINT32_C(0xe1d5b7c8)) :
   (f->selected==ROI_B && f->input_record==UINT32_C(0xe1d5b958));
 }
+#if defined(R5_CROP_RATIO) && R5_CROP_RATIO
+/* One record set for both hooks of a photo: it changes only while Canon has no photo in work (crop_ratio.h). */
+CODE const uint32_t *xpan_jpeg_crop_parameters(void){return crop_ratio_active()->jpeg;}
+CODE const uint32_t *xpan_roi_crop_record(uint32_t original)
+{const struct crop_geometry *g=crop_ratio_active();return original==ROI_A?g->roi_a:(original==ROI_B?g->roi_b:NULL);}
+#else
 CODE const uint32_t *xpan_jpeg_crop_parameters(void){return parameters;}
 CODE const uint32_t *xpan_roi_crop_record(uint32_t original)
 {return original==ROI_A?roi_a:(original==ROI_B?roi_b:NULL);}
+#endif
 
 #ifndef XPAN_JPEG_HOST
 _Static_assert(sizeof(uintptr_t)==4,"native address ABI");
@@ -106,7 +118,11 @@ CODE static uint32_t select_parameter(uint32_t consumer,uint32_t job,
   read_word(request+input_offset),read_word(request+input_offset+4u)};
  uint32_t applied=xpan_jpeg_crop_admit(&facts);
  jpeg_crop_trace_jpeg(consumer,&facts,applied);
+#if defined(R5_CROP_RATIO) && R5_CROP_RATIO
+ return applied?(uint32_t)(uintptr_t)xpan_jpeg_crop_parameters():param;
+#else
  return applied?(uint32_t)(uintptr_t)parameters:param;
+#endif
 }
 CODE uint32_t xpan_jpeg_crop_primary(uint32_t job,uint32_t param,uint32_t sp,uint32_t lr)
 {return xpan_jpeg_original_primary(job,select_parameter(XPAN_JPEG_PRIMARY,job,param,sp,lr));}

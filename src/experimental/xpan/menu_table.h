@@ -11,7 +11,12 @@
 #define MENU_TABLE_BYTES ((MENU_COUNT + 1u) * 4u)
 #define MENU_TABLE_RESERVED ((MENU_TABLE_BYTES + 31u) & ~31u)
 #define MENU_PREFIX_RESERVED 1024u
-#define MENU_ALLOCATION_BYTES (MENU_TABLE_RESERVED + MENU_PREFIX_RESERVED + 32u)
+#if defined(R5_CROP_RATIO) && R5_CROP_RATIO
+#define MENU_EXTRA_RESERVED 6144u /* pictures of other ratios, after the prefix (crop_icon.h) */
+#else
+#define MENU_EXTRA_RESERVED 0u
+#endif
+#define MENU_ALLOCATION_BYTES (MENU_TABLE_RESERVED + MENU_PREFIX_RESERVED + MENU_EXTRA_RESERVED + 32u)
 enum menu_table_result { MENU_TABLE_OK, MENU_TABLE_BAD_ARGUMENT,
  MENU_TABLE_BAD_SOURCE, MENU_TABLE_BAD_DESTINATION };
 /* Pure layout/contents validation. The caller separately owns the allocation.

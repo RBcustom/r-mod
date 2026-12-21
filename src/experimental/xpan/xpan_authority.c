@@ -1,6 +1,9 @@
 #include "xpan_authority.h"
 #include "frame_memory.h"
 #include <stdatomic.h>
+#if defined(R5_CROP_RATIO) && R5_CROP_RATIO
+#include "crop_ratio.h"
+#endif
 #ifdef OBSERVER_FIRMWARE
 #define CODE __attribute__((section(".resident_text")))
 #else
@@ -89,6 +92,9 @@ CODE void xpan_review_authority_observe(const uint32_t *saved)
     uint32_t n = atomic_fetch_add_explicit(&events, 1u, memory_order_relaxed);
     struct xpan_authority_latest l = {n + 1u, XPAN_AUTH_R_NONE, 0u, 0u, 0u};
     l.reason = validate_and_read(saved[1], &l);
+#if defined(R5_CROP_RATIO) && R5_CROP_RATIO
+    crop_ratio_mark_shot();
+#endif
     /* Last, after the record is complete: the single latest-authority state the
      * review gate consumes. */
     publish_latest(&l);

@@ -91,6 +91,15 @@ def legacy_parser():
             "(default off; 'total' shows all pictures, 'both' adds the mechanical shutter)"
         ),
     )
+    ap.add_argument(
+        "--crop-ratio",
+        choices=("off", "camera"),
+        default=None,
+        help=(
+            "xpan-crop only: opt-in crop ratio chosen in the camera from five presets with names, changed in the "
+            "Cropping/aspect ratio menu (default off: XPan's fixed 2.71:1)"
+        ),
+    )
     return ap
 
 
@@ -110,6 +119,8 @@ def legacy_cli(argv):
             elif args.profile == "extras":
                 if args.startup_wav is not None or args.shutter_wav is not None:
                     ap.error("--profile extras forbids --startup-wav / --shutter-wav")
+                if args.crop_ratio is not None:
+                    ap.error("--crop-ratio requires --profile xpan-crop")
                 if all(v in (None, "off") for v in (args.record_indicator, args.record_stop_indicator, args.screenshot,
                                                     args.shutter_count)):
                     ap.error(NO_EXTRA)
@@ -122,6 +133,8 @@ def legacy_cli(argv):
                     ap.error("--screenshot requires --profile xpan-crop or extras")
                 if args.shutter_count is not None:
                     ap.error("--shutter-count requires --profile xpan-crop or extras")
+                if args.crop_ratio is not None:
+                    ap.error("--crop-ratio requires --profile xpan-crop")
                 missing = [
                     flag
                     for flag, val in (("--startup-wav", args.startup_wav), ("--shutter-wav", args.shutter_wav))
@@ -135,7 +148,7 @@ def legacy_cli(argv):
         rom_path=args.rom, startup_wav=args.startup_wav, shutter_wav=args.shutter_wav,
         toolchain_dir=args.toolchain, output_dir=args.output, profile=args.profile,
         record_indicator=args.record_indicator, record_stop_indicator=args.record_stop_indicator,
-        screenshot=args.screenshot, shutter_count=args.shutter_count,
+        screenshot=args.screenshot, shutter_count=args.shutter_count, crop_ratio=args.crop_ratio,
     ))
 
 
@@ -257,11 +270,11 @@ class ManifestLoadingTests(unittest.TestCase):
         self.assertTrue(extras.requires_option)
         self.assertFalse(m.profiles["xpan-crop"].requires_option)
         self.assertFalse(m.profiles["shutter-feedback"].requires_option)
-        self.assertEqual(m.options_for("extras"), m.options_for("xpan-crop"))
+        self.assertEqual(m.options_for("extras"), tuple(o for o in m.options_for("xpan-crop") if o.id != "crop_ratio"))
         self.assertEqual(m.options["screenshot"].profiles, ("xpan-crop", "extras"))
         for option in m.options.values():
             self.assertNotIn("XPan profile only", option.unavailable_reason)
-            self.assertTrue(option.cli_help.startswith("xpan-crop or extras: "))
+            self.assertTrue(option.cli_help.startswith(" or ".join(option.profiles) + (": " if len(option.profiles) > 1 else " only: ")))
         self.assertEqual(m.profiles["shutter-feedback"].inputs_with("required"), ("startup_wav", "shutter_wav"))
         for profile in m.profiles.values():
             self.assertIn(profile.status, m.status_levels)
@@ -367,7 +380,7 @@ class ConflictRuleTests(unittest.TestCase):
         self.assertEqual(self.kinds("extras", True, False, "ding"), [(features.FORBIDDEN_INPUT, ("startup_wav",))])
         self.assertEqual(self.kinds("extras", True), [(features.FORBIDDEN_INPUT, ("startup_wav",)), *needs])
         for oid in self.m.options:
-            self.assertEqual(self.m.option_availability("extras", oid), (True, None))
+            self.assertEqual(self.m.option_availability("extras", oid)[0], oid != "crop_ratio")
         (violation,) = self.m.selection_violations("extras", inputs={}, options={})
         text = self.m.describe_violation(violation)
         self.assertIn("extras", text)

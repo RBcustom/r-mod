@@ -108,8 +108,10 @@ OPTION_TEXT = {
     "record_stop_indicator": ("Sound when recording stops", "A short sound when a video ends."),
     "shutter_count": ("Shutter count in the menu", "See how many photos your camera has taken, in the Setup menu. "
                       "Works when the camera’s menus are in English."),
+    "crop_ratio": ("Change the ratio in the camera", "Five crop shapes with your own names. Press INFO at XPan to "
+                   "switch, or the trash button in the menu to change one. Needs XPan."),
 }
-OPTION_ORDER = ("screenshot", "record_indicator", "record_stop_indicator", "shutter_count")
+OPTION_ORDER = ("crop_ratio", "screenshot", "record_indicator", "record_stop_indicator", "shutter_count")
 CHOICE_TEXT = {"ding": "Ding", "chirp2": "Chirp", "2k150loud": "Beep", "dong": "Dong", "rate": "On",
                "total": "Total", "both": "Total + mechanical"}
 STATUS_SHORT = {"private-lab-verified": "Tested", "hardware-untested": "Not tested yet",
@@ -1799,8 +1801,10 @@ class App:
 
     def _apply_ticks(self, xpan, custom, extras):
         """Turn the ticked rows into a build: custom sounds alone; XPan with any extras; the extras alone;
-        or nothing yet. ``extras`` maps each ticked extra to its choice."""
+        or nothing yet. ``extras`` maps each ticked extra to its choice. An extra of the crop goes with it."""
         s, manifest = self.state, self.state.manifest
+        if not xpan:
+            extras = {oid: v for oid, v in extras.items() if EXTRAS in manifest.options[oid].profiles}
         self.wizard.saved.no_mods = not (custom or xpan or extras)
         if custom:
             s.set_profile(CUSTOM_SOUNDS)
@@ -1836,6 +1840,7 @@ class App:
         xpan, _custom, extras = self._current_ticks()
         if on:
             extras[option_id] = self._preferred_choice(option_id)
+            xpan = xpan or EXTRAS not in self.state.manifest.options[option_id].profiles
         else:
             extras.pop(option_id, None)
         self._apply_ticks(xpan, False, extras)

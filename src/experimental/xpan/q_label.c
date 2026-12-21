@@ -1,5 +1,8 @@
 #include "q_label.h"
 #include "frame_memory.h"
+#if defined(R5_CROP_RATIO) && R5_CROP_RATIO
+#include "crop_ratio.h"
+#endif
 const char q_label_text[QL_TEXT_BYTES]="XPan";
 const struct q_label_binding_profile q_label_profile={
  QL_SCHEMA,QL_STRING_ID,QL_ENGLISH_POINTER,QL_TEXT_BYTES,
@@ -49,6 +52,10 @@ uint32_t q_label_after(const struct q_label_cpu *e,uint32_t sp,uint32_t p)
    !stack_word(sp,extent,QL_PROPERTY_ID_OFFSET,&f.saved_id)||
    !stack_word(sp,extent,QL_PROPERTY_ITEM_OFFSET,&f.item))return p;
  }else if(!stack_word(sp,extent,QL_WIDTH_ID_OFFSET,&f.saved_id))return p;
+#if defined(R5_CROP_RATIO) && R5_CROP_RATIO
+ return q_label_admit(&f)?(uint32_t)(uintptr_t)crop_ratio_label():p;
+#else
  return q_label_admit(&f)?(uint32_t)(uintptr_t)q_label_text:p;
+#endif
 }
 #endif

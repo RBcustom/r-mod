@@ -1,5 +1,8 @@
 /* Issue #34: only the real rows of an XPan photo reach its preview and thumbnail (preview_fix.h). */
 #include "preview_fix.h"
+#if defined(R5_CROP_RATIO) && R5_CROP_RATIO
+#include "crop_ratio.h"
+#endif
 
 #ifdef OBSERVER_FIRMWARE
 #define CODE __attribute__((section(".resident_text")))
@@ -11,10 +14,12 @@
 
 #define XPAN_ROWS (XPAN_LARGE_HEIGHT * 15u / 64u)
 #define ENCODE_ROWS (XPAN_ROWS & ~7u) /* the encoder takes strips of 8 rows */
+#if !defined(R5_CROP_RATIO) || !R5_CROP_RATIO
 /* Canon's 16:9 record (E1D48834, E1D488E4) with the real height: 240-pixel tiles, 8-row strips, width and height. */
 static const uint32_t encode_record[10] DATA = {
     240u, 240u, 240u, 7u, 8u, 8u, 8u, ENCODE_ROWS / 8u - 1u, PREVIEW_WIDTH, ENCODE_ROWS,
 };
+#endif
 static const uint32_t encode_stock[10] DATA = {
     240u, 240u, 240u, 7u, 8u, 8u, 8u, PREVIEW_HEIGHT / 8u - 1u, PREVIEW_WIDTH, PREVIEW_HEIGHT,
 };
@@ -75,7 +80,7 @@ CODE void xpan_preview_resize(const uint32_t *job, uint32_t kind, const uint32_t
 {
     uint32_t xpan = !(kind & 1u) && !job[0] && !job[1] && job[2] == PREVIEW_ASPECT_16_9 &&
                     lr == PREVIEW_DISPATCH && request[4] == PREVIEW_RAW_ASPECT;
-    xpan_preview_note(job[8], job[9], xpan ? XPAN_LARGE_HEIGHT : 0u);
+    xpan_preview_note(job[8], job[9], xpan ? XPAN_ACTIVE_HEIGHT : 0u);
 }
 
 CODE uint32_t xpan_preview_thumb_apply(uint32_t *request, uint32_t window, void (*clear)(uint32_t, uint32_t))
@@ -119,7 +124,13 @@ CODE void xpan_preview_thumb(uint32_t *request)
 
 CODE const uint32_t *xpan_preview_record(const uint32_t *record, const uint32_t *job)
 {
-    if (xpan_preview_height(job[0], job[1]) != XPAN_LARGE_HEIGHT)
+#if defined(R5_CROP_RATIO) && R5_CROP_RATIO
+    const struct crop_geometry *g = crop_ratio_active();
+    const uint32_t *encode_record = g->preview, height = g->height;
+#else
+    const uint32_t height = XPAN_LARGE_HEIGHT;
+#endif
+    if (xpan_preview_height(job[0], job[1]) != height)
         return record;
     for (uint32_t i = 0u; i < 10u; ++i)
         if (record[i] != encode_stock[i])

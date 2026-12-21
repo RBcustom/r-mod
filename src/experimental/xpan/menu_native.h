@@ -9,5 +9,9 @@ void menu_prepare(void);
 void menu_install(uint32_t original_result);
 #include "boot_mmu.h"
 void menu_report(unsigned sequence,const volatile struct boot_mmu_snapshot *current);
+#if defined(R5_CROP_RATIO) && R5_CROP_RATIO
+uint32_t menu_table_ready(void); /* the mod's picture table, with the prefix and MENU_EXTRA_RESERVED behind it; 0: none */
+void menu_clean(uint32_t start,uint32_t bytes);
+#endif
 void menu_heap_shim(void),menu_resource_shim(void);
 #endif

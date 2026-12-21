@@ -1,5 +1,8 @@
 #include "gui_crop.h"
 #include "geometry.h"
+#if defined(R5_CROP_RATIO) && R5_CROP_RATIO
+#include "crop_ratio.h"
+#endif
 #ifdef OBSERVER_FIRMWARE
 #define CODE __attribute__((section(".resident_text")))
 #else
@@ -10,11 +13,12 @@ CODE struct xpan_gui_height_result xpan_gui_large_height(uint32_t source_width,
  uint32_t source_height,uint32_t destination_width,uint32_t destination_height)
 {
  struct xpan_gui_height_result result={destination_height,XPAN_GUI_UNCHANGED};
+ const uint32_t crop=XPAN_ACTIVE_HEIGHT;
  if(source_width!=XPAN_LARGE_WIDTH || source_height!=XPAN_STOCK_LARGE_HEIGHT ||
   destination_width!=XPAN_LARGE_WIDTH)return result;
- if(destination_height==XPAN_LARGE_HEIGHT)result.status=XPAN_GUI_ALREADY_APPLIED;
+ if(destination_height==crop)result.status=XPAN_GUI_ALREADY_APPLIED;
  else if(destination_height==XPAN_STOCK_LARGE_HEIGHT) {
-  result.height=XPAN_LARGE_HEIGHT;result.status=XPAN_GUI_APPLIED;
+  result.height=crop;result.status=XPAN_GUI_APPLIED;
  }
  return result;
 }
