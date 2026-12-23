@@ -7,9 +7,9 @@
 
 | Feature | What you get |
 | --- | --- |
-| **Focus stacking with flash** | Canon's focus bracketing with the mechanical shutter or electronic 1st curtain, so a flash fires on every photo. |
+| **Focus stacking with flash** | Canon's focus bracketing with a flash on every photo, with the mechanical shutter, electronic 1st curtain or electronic shutter (at 1/50 or slower). |
 | **Stack while you hold the button** | Set the number of shots to 999 and let go when you have enough. |
-| **Flash with the electronic shutter** | Manual flash power, at 1/50 or slower. |
+| **Flash with the electronic shutter** | For single photos and focus stacks. Manual flash power, at 1/50 or slower. |
 | **Your own frame rate** | 1 to 12, or 15 photos a second for Low-speed continuous. |
 | **RATE and trash button jobs** | Switch the shutter mode, the subject to detect, focus bracketing, exposure simulation or zebras. |
 | **More** | Zebras for photos, electronic exposures up to 30 seconds, shutter and subject icons, ISO dial to Auto, and Format card that keeps the mod. |

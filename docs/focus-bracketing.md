@@ -8,9 +8,9 @@ Tested on two EOS R5 bodies. It is experimental: use a spare card and back up yo
 
 | Feature | What it does |
 | --- | --- |
-| **Focus stacks with flash** | Canon's focus bracketing works with the mechanical shutter and electronic 1st curtain, not only with the electronic shutter. Each photo waits until the flash is ready again. |
+| **Focus stacks with flash** | Canon's focus bracketing with the mechanical shutter, electronic 1st curtain or electronic shutter. Each photo waits until the flash is ready again. |
 | **Stack while you hold the button** | Set *Number of shots* to 999. The stack ends when you let go, or when the focus reaches the far end. |
-| **Flash with the electronic shutter** | For a flash on manual power, at 1/50 or slower. Off until you turn it on. |
+| **Flash with the electronic shutter** | For single photos and focus stacks, with a flash on manual power, at 1/50 or slower. Off until you turn it on. |
 | **Frame rate of Low-speed continuous** | Canon's own rate, 1 to 12, or 15 photos a second. |
 | **RATE and trash buttons** | Choose what each one does while you take photos: next shutter mode, subject to detect, focus bracketing on or off, exposure simulation, zebras, or nothing extra. |
 | **Zebras for photos** | Seven looks, in live view. |
@@ -59,13 +59,13 @@ Both buttons keep Canon's job in playback and menus. The choices are saved in `R
 ## Take a focus stack with flash
 
 1. Turn on **Focus bracketing** in Canon's Shooting menu. The number of shots and the size of the steps are set there too.
-2. Choose the **mechanical** shutter or **electronic 1st curtain**.
-3. Set the flash to **manual power** and the shutter speed to 1/200 or slower. Wait for its ready light.
+2. Choose the **mechanical** shutter or **electronic 1st curtain**. The **electronic** shutter works too: first turn on *Flash with ES*, [see below](#flash-with-the-electronic-shutter).
+3. Set the flash to **manual power** and the shutter speed to 1/200 or slower, or 1/50 or slower with the electronic shutter. Wait for its ready light.
 4. Focus on the nearest part and press the shutter button.
 
 The drive mode sets the highest speed. Up to 7.5 photos a second were measured with 1st curtain, High-speed continuous + and small focus steps. Low flash power helps, because the flash is ready sooner.
 
-With the mechanical shutter and 1st curtain every photo counts as a shutter actuation.
+With the mechanical shutter and 1st curtain every photo counts as a shutter actuation. A stack with the electronic shutter is silent and doesn't use the shutter. One of 16 photos at 1/50 had flash on every photo, at about 6.3 photos a second.
 
 ## Flash with the electronic shutter
 
