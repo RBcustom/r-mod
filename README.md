@@ -16,7 +16,14 @@
 
 You set all of this in the camera, on a settings page under Setup, **Firmware**, **INFO**.
 
-**[Read the focus bracketing guide](docs/focus-bracketing.md)** for building, use and limits. You build it from your own camera's firmware copy; there is no ready-made file. Report problems with these features [in this fork](https://github.com/RBcustom/r-mod/issues), not to the original project.
+**[Read the focus bracketing guide](docs/focus-bracketing.md)** for use and limits.
+
+**On Windows:** download `R5-mod-card.zip` from [Releases](https://github.com/RBcustom/r-mod/releases). The program sets up the camera and the card step by step. It holds no Canon code: it makes the mod with the firmware copy your own camera saves on the card. You can also [build it yourself](docs/focus-bracketing.md#build-it-yourself).
+
+> [!WARNING]
+> Experimental, and at your own risk. Setting up a camera turns on Canon's BootDisk setting, which stays on for good.
+
+Report problems with these features [in this fork](https://github.com/RBcustom/r-mod/issues), not to the original project.
 
 The rest of this page is from the original project.
 

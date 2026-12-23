@@ -1,0 +1,24 @@
+[
+ {"version": 36, "date": "2026-12-23", "notes": [
+   "In the camera's own menu, Flash firing under External Speedlite control can now also be changed while focus bracketing is on."]},
+ {"version": 35, "date": "2026-12-23", "notes": [
+   "In the camera's own menu, Flash firing under External Speedlite control can now be changed with the electronic shutter too, while Flash with ES is on Enable."]},
+ {"version": 34, "date": "2026-12-23", "notes": [
+   "Flash with the electronic shutter now also works in P, Av and Fv, and in the custom modes C1, C2 and C3. Before, it worked in Tv and M only."]},
+ {"version": 33, "date": "2026-12-23", "notes": [
+   "Flash with the electronic shutter, in Tv and M at 1/50 or slower, for flashes on manual power. It is off until you set Flash with ES to Enable on the mod's settings page. Tested with a Godox V100.",
+   "The settings page has nine lines now. Turn the dial past the last one to see the rest."]},
+ {"version": 26, "date": "2026-12-23", "notes": [
+   "The mod's settings page in the camera shows the version of the mod in its top line."]},
+ {"version": 25, "date": "2026-12-23", "notes": [
+   "Faster focus stacks: up to 7.5 photos a second was measured with 1st curtain and small focus steps, also with flash at 1/200."]},
+ {"version": 24, "date": "2026-12-23", "notes": [
+   "Focus bracketing for as long as you hold the shutter button: set Number of shots to 999. It ends when you let go, or when the focus reaches the far end.",
+   "A quick tap keeps running. Press the button and let go once more to stop it."]},
+ {"version": 23, "date": "2026-12-23", "notes": [
+   "The RATE button now switches between the shutter modes, unless you chose another job for it."]},
+ {"version": 22, "date": "2026-12-23", "notes": [
+   "Icons for the mechanical shutter (MS) and 1st curtain (1st), where the camera shows ES for the electronic shutter."]},
+ {"version": 21, "date": "2026-12-23", "notes": [
+   "Settings page of the mod: Setup menu, select Firmware, press INFO. You can choose what the RATE and trash buttons do."]}
+]

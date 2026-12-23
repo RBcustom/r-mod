@@ -19,7 +19,19 @@ Tested on two EOS R5 bodies. It is experimental: use a spare card and back up yo
 | **ISO dial to Auto** | One more click below the lowest ISO sets ISO to Auto. |
 | **Format card keeps the mod** | *Format card* erases the photos on the card with the mod and keeps the mod. |
 
-## Build it
+## Install it with the Windows program
+
+You need the original EOS R5 with firmware `2.2.1`, Windows 10 or 11, an SD card of 4 to 32 GB that may be erased, a full battery and about 15 minutes.
+
+1. Download `R5-mod-card.zip` from [Releases](https://github.com/RBcustom/r-mod/releases) and unpack it.
+2. Start **R5 mod card**. Windows may say it doesn't know the program, because it isn't signed. Choose **More info**, **Run anyway**. It asks for administrator rights, because it writes the card's boot markers directly.
+3. Choose **Set up a camera for the first time** and follow the five steps. Your camera saves a copy of its firmware on the card, and the program checks that the mod fits it. Then it asks before it prepares the step that turns on BootDisk. **That camera setting stays on for good.**
+
+After that you can put the mod on more cards, also larger ones. To update a card that already has the mod, just put it in the computer: its photos stay, and no firmware copy is needed.
+
+When there is a new version of the mod, the program gets it from this repository's releases and checks its signature. You only need to download the program again when it says so. It holds no Canon code: the missing pieces come from your camera's firmware copy, and the result must match the tested version exactly. Don't share that copy or a finished card, because they contain Canon's code.
+
+## Build it yourself
 
 You need your own firmware copy and a prepared card. The [Getting started guide](getting-started.md) explains both. There are two ways to build:
 
@@ -96,6 +108,8 @@ python3 tools/check_focus_bracket.py build/my-r5-focus --rom /path/to/eos-r5-221
 ```
 
 It doesn't model the lens, the sensor or the flash, so passing it doesn't replace a test in a camera.
+
+The Windows program is made from a finished build with `tools/make_mod_card.py`, and tested with `tools/check_mod_card.py`.
 
 ## Credits
 
