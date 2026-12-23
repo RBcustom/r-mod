@@ -447,8 +447,7 @@ class Wizard:
     # -- statuses ------------------------------------------------------------------------
 
     def _build_matches(self, summary) -> bool:
-        options = dict(self.a.options) if any(self.a.profile in o.profiles for o in self.a.manifest.options.values()) \
-            else {}
+        options = {oid: v for oid, v in self.a.options.items() if self.a.profile in self.a.manifest.options[oid].profiles}
         return summary.profile == self.a.profile and summary.options == options and summary.sha256_matches_build_json
 
     def status(self, step_id: str) -> StepStatus:

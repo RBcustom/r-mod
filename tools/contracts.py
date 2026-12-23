@@ -245,13 +245,15 @@ def validate_xpan_target_contract_consistency(
     screenshot: bool = False,
     shutter_count: bool = False,
     crop_ratio: bool = False,
+    focus_bracket: bool = False,
     guard_pages: list[int] | None = None,
 ) -> None:
     """Validate base R5 2.2.1 contract plus XPan extra pages, tables, and resources (no full dump lock).
 
-    record_indicator / screenshot / shutter_count / crop_ratio admit the opt-in
+    record_indicator / screenshot / shutter_count / crop_ratio / focus_bracket admit the opt-in
     record_indicator_code_fingerprints / screenshot_code_fingerprints /
-    shutter_count_code_fingerprints / crop_ratio_code_fingerprints as coverage for their hooks and guard_pages;
+    shutter_count_code_fingerprints / crop_ratio_code_fingerprints / focus_bracket_code_fingerprints as coverage
+    for their hooks and guard_pages;
     without the option those pages never count as covered."""
     validate_target_contract_consistency(manifest, contract)
     if "dump_sha256" in xpan_contract or "rom_sha256" in xpan_contract:
@@ -313,6 +315,13 @@ def validate_xpan_target_contract_consistency(
         dump_bytes=dump_bytes,
         seen_names=seen_names,
     )
+    focus_bracket_ranges = _validate_fingerprint_list(
+        xpan_contract.get("focus_bracket_code_fingerprints"),
+        label="focus_bracket_code_fingerprints",
+        rom_base=rom_base,
+        dump_bytes=dump_bytes,
+        seen_names=seen_names,
+    )
     if type(record_indicator) is not bool:
         raise ValueError("record_indicator must be bool")
     if type(screenshot) is not bool:
@@ -321,6 +330,8 @@ def validate_xpan_target_contract_consistency(
         raise ValueError("shutter_count must be bool")
     if type(crop_ratio) is not bool:
         raise ValueError("crop_ratio must be bool")
+    if type(focus_bracket) is not bool:
+        raise ValueError("focus_bracket must be bool")
     if record_indicator:
         page_ranges = [*page_ranges, *indicator_ranges]
     if screenshot:
@@ -329,6 +340,8 @@ def validate_xpan_target_contract_consistency(
         page_ranges = [*page_ranges, *shutter_count_ranges]
     if crop_ratio:
         page_ranges = [*page_ranges, *crop_ratio_ranges]
+    if focus_bracket:
+        page_ranges = [*page_ranges, *focus_bracket_ranges]
     if hooks is not None:
         for h in hooks:
             va = int(h["va"], 16) if isinstance(h["va"], str) else int(h["va"])
@@ -401,6 +414,7 @@ def admit_xpan_rom_with_provenance(
     screenshot: bool = False,
     shutter_count: bool = False,
     crop_ratio: bool = False,
+    focus_bracket: bool = False,
     guard_pages: list[int] | None = None,
     crop: bool = True,
 ) -> tuple[bytes, dict]:
@@ -414,7 +428,7 @@ def admit_xpan_rom_with_provenance(
         raise ValueError("crop must be bool")
     validate_xpan_target_contract_consistency(
         manifest, contract, xpan_contract, hooks=hooks, record_indicator=record_indicator, screenshot=screenshot,
-        shutter_count=shutter_count, crop_ratio=crop_ratio, guard_pages=guard_pages,
+        shutter_count=shutter_count, crop_ratio=crop_ratio, focus_bracket=focus_bracket, guard_pages=guard_pages,
     )
     startup, provenance = admit_rom_with_provenance(data, manifest=manifest, contract=contract)
     rom_base = manifest["rom_base"]
@@ -426,6 +440,7 @@ def admit_xpan_rom_with_provenance(
         *(xpan_contract["screenshot_code_fingerprints"] if screenshot else ()),
         *(xpan_contract["shutter_count_code_fingerprints"] if shutter_count else ()),
         *(xpan_contract["crop_ratio_code_fingerprints"] if crop_ratio else ()),
+        *(xpan_contract["focus_bracket_code_fingerprints"] if focus_bracket else ()),
     ]
     extra_verified = _verify_fingerprint_entries(data, extra_entries, rom_base=rom_base)
     if hooks is not None:

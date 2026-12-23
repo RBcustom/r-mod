@@ -1,3 +1,27 @@
+# R Mod with focus stacking for flash
+
+> [!NOTE]
+> **This is a fork of [R Mod](https://github.com/WhiteAvocad0/r-mod)** by WhiteAvocad0 and contributors. It adds in-camera **focus stacking with flash** and other shooting extras for the original EOS R5 on firmware `2.2.1`. Developed by [RBcustom](https://github.com/RBcustom) together with Claude, Anthropic's AI assistant, which wrote most of the code. Tested on two EOS R5 bodies.
+
+## What this fork adds
+
+| Feature | What you get |
+| --- | --- |
+| **Focus stacking with flash** | Canon's focus bracketing with the mechanical shutter or electronic 1st curtain, so a flash fires on every photo. |
+| **Stack while you hold the button** | Set the number of shots to 999 and let go when you have enough. |
+| **Flash with the electronic shutter** | Manual flash power, at 1/50 or slower. |
+| **Your own frame rate** | 1 to 12, or 15 photos a second for Low-speed continuous. |
+| **RATE and trash button jobs** | Switch the shutter mode, the subject to detect, focus bracketing, exposure simulation or zebras. |
+| **More** | Zebras for photos, electronic exposures up to 30 seconds, shutter and subject icons, ISO dial to Auto, and Format card that keeps the mod. |
+
+You set all of this in the camera, on a settings page under Setup, **Firmware**, **INFO**.
+
+**[Read the focus bracketing guide](docs/focus-bracketing.md)** for building, use and limits. You build it from your own camera's firmware copy; there is no ready-made file. Report problems with these features [in this fork](https://github.com/RBcustom/r-mod/issues), not to the original project.
+
+The rest of this page is from the original project.
+
+---
+
 # R Mod
 
 **Unofficial mods for Canon EOS R cameras.** They add features Canon doesn't offer, such as an XPan panorama crop, screenshots and a shutter count in the menu.

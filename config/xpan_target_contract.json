@@ -1466,5 +1466,403 @@
       "bytes": 4096,
       "sha256": "cf0905c9cbd12721c475317cd4c414a62c631b0b681ee0b9c10ff1a2fe38406f"
     }
+  ],
+  "focus_bracket_code_fingerprints": [
+    {
+      "name": "focus_bracket_page_e01bd000",
+      "address": 3759919104,
+      "bytes": 4096,
+      "sha256": "3e1deb36db853c6e2e3fe97c98187b17e77961ba3f17f0269e527ff2acfcc3d1"
+    },
+    {
+      "name": "focus_bracket_page_e038a000",
+      "address": 3761807360,
+      "bytes": 4096,
+      "sha256": "e793c4c356457aabbdf53b010eeaaa712853fca245ab01afc3a5954c2322d05f"
+    },
+    {
+      "name": "focus_bracket_page_e03ae000",
+      "address": 3761954816,
+      "bytes": 4096,
+      "sha256": "3fb823f2426579e2744c78d27940199a9eb2747207d6be13a39dc0f6660c3e2a"
+    },
+    {
+      "name": "focus_bracket_page_e03cd000",
+      "address": 3762081792,
+      "bytes": 4096,
+      "sha256": "c1833a6d49d139303a793ef59121ed34246362402cf2428f86178b348c148008"
+    },
+    {
+      "name": "focus_bracket_page_e03e4000",
+      "address": 3762176000,
+      "bytes": 4096,
+      "sha256": "1740839aa143aa431b8aa0f3046b72d389c3dc139ffb20767f46f365cab1b013"
+    },
+    {
+      "name": "focus_bracket_page_e0600000",
+      "address": 3764387840,
+      "bytes": 4096,
+      "sha256": "a39d5b6282961799165f37e71ad307be05ecda41998685aaf0a0779ab4516c62"
+    },
+    {
+      "name": "focus_bracket_page_e061d000",
+      "address": 3764506624,
+      "bytes": 4096,
+      "sha256": "9ae33e9c74bd55d29c4ccb2edbe15db6003e2da1e2cc06e911c4c9f31b4d5782"
+    },
+    {
+      "name": "focus_bracket_page_e0628000",
+      "address": 3764551680,
+      "bytes": 4096,
+      "sha256": "1afa2b45721e79e8ddd09dfa81d47b4099641ba1534a6e1cc3d6826ae39a7275"
+    },
+    {
+      "name": "focus_bracket_page_e06b1000",
+      "address": 3765112832,
+      "bytes": 4096,
+      "sha256": "6a8d74710da222e476944ebc51d02976962ce6a9c78119f71ebfe3c2ea5dd0d1"
+    },
+    {
+      "name": "focus_bracket_page_e0754000",
+      "address": 3765780480,
+      "bytes": 4096,
+      "sha256": "63e705e47a01ea856eaeaf15fcdd326a775a98640b96221cf542b12ee70a5d14"
+    },
+    {
+      "name": "focus_bracket_page_e0770000",
+      "address": 3765895168,
+      "bytes": 4096,
+      "sha256": "4fc0e070c69deec4365c675155342df535b111c7c6c8481d43de5bd65a460227"
+    },
+    {
+      "name": "focus_bracket_page_e0771000",
+      "address": 3765899264,
+      "bytes": 4096,
+      "sha256": "01d3064e31c03009e68ed960f33b9acd22c01190cc0b5accb3ea4a3ab57f2084"
+    },
+    {
+      "name": "focus_bracket_page_e0772000",
+      "address": 3765903360,
+      "bytes": 4096,
+      "sha256": "1f36f459f4049ba4582ffcf608b3ae609b0e31b246fd043730e5d55f1daa1c50"
+    },
+    {
+      "name": "focus_bracket_page_e07a4000",
+      "address": 3766108160,
+      "bytes": 4096,
+      "sha256": "5514c4cf6e5479d7947311ceed5ef0b29b3da3e02e8bc3a86f9e2679cf7425af"
+    },
+    {
+      "name": "focus_bracket_page_e07c3000",
+      "address": 3766235136,
+      "bytes": 4096,
+      "sha256": "b5ef6832e40f600ef59ae0b6e452e8de35228de71cd644bdc3fe85ef8497ac0d"
+    },
+    {
+      "name": "focus_bracket_page_e07c8000",
+      "address": 3766255616,
+      "bytes": 4096,
+      "sha256": "fe4667f58112994e9f372b2ad06f87c3b844306ed8993bfa611a3d9ac2aa823c"
+    },
+    {
+      "name": "focus_bracket_page_e07d6000",
+      "address": 3766312960,
+      "bytes": 4096,
+      "sha256": "aa9e54b15f01327811d99b03e4f7d7dc5677452161cf53361301f424b45f34ba"
+    },
+    {
+      "name": "focus_bracket_page_e07db000",
+      "address": 3766333440,
+      "bytes": 4096,
+      "sha256": "7259b11e938d173defb8430e6d6b5646f772250c96e4ec2b7e0b0bfd079a0a1c"
+    },
+    {
+      "name": "focus_bracket_page_e07e1000",
+      "address": 3766358016,
+      "bytes": 4096,
+      "sha256": "863e8585bfba9a603aecaddee39699ce9c72b97c881a5f6d24bfc0aa1a792900"
+    },
+    {
+      "name": "focus_bracket_page_e07e2000",
+      "address": 3766362112,
+      "bytes": 4096,
+      "sha256": "ce31c4b5de2cf3f6d5852767ca47969c082d33e4d77d8ffdfbbf2e79fca034c6"
+    },
+    {
+      "name": "focus_bracket_page_e07e4000",
+      "address": 3766370304,
+      "bytes": 4096,
+      "sha256": "bc97544aad1b3f3143bba9bbe0fbe707dd11357ce75c5107eed9dbdeb634688a"
+    },
+    {
+      "name": "focus_bracket_page_e07e8000",
+      "address": 3766386688,
+      "bytes": 4096,
+      "sha256": "656d1159bc787437b14d7bd3d6007d5871d4d1ad9e45670bde9cbd31ff4d9ff3"
+    },
+    {
+      "name": "focus_bracket_page_e07f0000",
+      "address": 3766419456,
+      "bytes": 4096,
+      "sha256": "f548230ac45804a7544dd53cce667c7c0767f193c41c02d3c5169d249bda024c"
+    },
+    {
+      "name": "focus_bracket_page_e0808000",
+      "address": 3766517760,
+      "bytes": 4096,
+      "sha256": "6b3dcbef254b376a656637798f59ff08bca94e08fd263201ae36236f9c5e9e53"
+    },
+    {
+      "name": "focus_bracket_page_e0819000",
+      "address": 3766587392,
+      "bytes": 4096,
+      "sha256": "a5f9bee1bbd1e51f7767a687d056a8316a0c669909b32cee352fd712e3fa964a"
+    },
+    {
+      "name": "focus_bracket_page_e0a89000",
+      "address": 3769143296,
+      "bytes": 4096,
+      "sha256": "26422f31ee64c2f2aa00a864235e0600aa59b747035f34f1ed846326c8a97571"
+    },
+    {
+      "name": "focus_bracket_page_e0aab000",
+      "address": 3769282560,
+      "bytes": 4096,
+      "sha256": "7b87f04c2531ad719d651e28cb6e202e3bcf8b6b9aab351b5ec89814551c3268"
+    },
+    {
+      "name": "focus_bracket_page_e0b19000",
+      "address": 3769733120,
+      "bytes": 4096,
+      "sha256": "d7c09714c6f9570c168fa51014a1e4312a95739236d78c9daeff9806b01b3f00"
+    },
+    {
+      "name": "focus_bracket_page_e0b44000",
+      "address": 3769909248,
+      "bytes": 4096,
+      "sha256": "1eef26980b7bc1c7cb9c10080f55bd38c3c40c79735e4cce3233cef4ba3bca45"
+    },
+    {
+      "name": "focus_bracket_page_e0b45000",
+      "address": 3769913344,
+      "bytes": 4096,
+      "sha256": "d62b47394c66fb8f5400a79a5ed7df80ee9416d8b26fe964e9e43e8b0899fdf0"
+    },
+    {
+      "name": "focus_bracket_page_e0b5d000",
+      "address": 3770011648,
+      "bytes": 4096,
+      "sha256": "67dc55e1d477ee3fb0963fe5a731e102a0ef334227d3bb79fa0010ab68f30d67"
+    },
+    {
+      "name": "focus_bracket_page_e0b96000",
+      "address": 3770245120,
+      "bytes": 4096,
+      "sha256": "569d10c92e48a099abb59432bf28b0ad22121b0aadde74343a77b016a27c6774"
+    },
+    {
+      "name": "focus_bracket_page_e0b9a000",
+      "address": 3770261504,
+      "bytes": 4096,
+      "sha256": "fb012c059da292dd75f6c34031580bf0e7968df147e051a04773a1beebce60b2"
+    },
+    {
+      "name": "focus_bracket_page_e0c11000",
+      "address": 3770748928,
+      "bytes": 4096,
+      "sha256": "d8fe5d384e9931b93fccb89561f7c71521df1988c5934806aac35121909c9f13"
+    },
+    {
+      "name": "focus_bracket_page_e0c7d000",
+      "address": 3771191296,
+      "bytes": 4096,
+      "sha256": "79ce69c96179c9d843d6378d0c7276d6199d188aa8c0ba62b3323289438a932c"
+    },
+    {
+      "name": "focus_bracket_page_e0c7e000",
+      "address": 3771195392,
+      "bytes": 4096,
+      "sha256": "32e6fd38b847c9e2ced43dd11ff61ea18296105e63c318cf915e9329909a4307"
+    },
+    {
+      "name": "focus_bracket_page_e0c7f000",
+      "address": 3771199488,
+      "bytes": 4096,
+      "sha256": "36cd6a6b092974e7b8ad1f1be4493933819d99b129aa61716d6aed23c5e85a65"
+    },
+    {
+      "name": "focus_bracket_page_e0c8b000",
+      "address": 3771248640,
+      "bytes": 4096,
+      "sha256": "a5332040a0f7f948ee5be23c82410eaa7aa7c66c6d402b909c233946acf84e78"
+    },
+    {
+      "name": "focus_bracket_page_e0c8c000",
+      "address": 3771252736,
+      "bytes": 4096,
+      "sha256": "25c334ed3605a306d129682c229d61ca2da1b0580aa25388492a85bbfb4306f4"
+    },
+    {
+      "name": "focus_bracket_page_e0c8d000",
+      "address": 3771256832,
+      "bytes": 4096,
+      "sha256": "e69ac8453d140740fc5f5bf51b71445537e17935924c8c461efc550a1bfb15a0"
+    },
+    {
+      "name": "focus_bracket_page_e0c98000",
+      "address": 3771301888,
+      "bytes": 4096,
+      "sha256": "c8d51728f292a307211c4267254d99b7b89383796f77072c2bc22b245eed0163"
+    },
+    {
+      "name": "focus_bracket_page_e0c99000",
+      "address": 3771305984,
+      "bytes": 4096,
+      "sha256": "635ade89a37cbcc4b133fda18d8ab2522fa3289966dad74e1b72941f6e50ebd2"
+    },
+    {
+      "name": "focus_bracket_page_e0c9c000",
+      "address": 3771318272,
+      "bytes": 4096,
+      "sha256": "2a64ffc2a429b92bebf9cb5739826c49a8b6c16d4ce0d39ec2843d9ed6ca1abc"
+    },
+    {
+      "name": "focus_bracket_page_e0ca1000",
+      "address": 3771338752,
+      "bytes": 4096,
+      "sha256": "cfbcbe42ec710703967453c7cb8669c8e75d5a1cf8924d4abe057047fb73861b"
+    },
+    {
+      "name": "focus_bracket_page_e0ca2000",
+      "address": 3771342848,
+      "bytes": 4096,
+      "sha256": "2eabce03bd54379817e09f5a1fa9d662a291256b32ff84d0a7a536878bc03629"
+    },
+    {
+      "name": "focus_bracket_page_e1fe2000",
+      "address": 3791527936,
+      "bytes": 4096,
+      "sha256": "e93d3a08c4b46efd2392a77725d5b54b6890ae62d190ab113a5c5d48e55ef412"
+    },
+    {
+      "name": "focus_bracket_record_00",
+      "address": 3788346072,
+      "bytes": 292,
+      "sha256": "86264339e03d0b172c352efb7cea54627c7663b1631cd6783a839ef04f00f678"
+    },
+    {
+      "name": "focus_bracket_record_03",
+      "address": 3788346948,
+      "bytes": 292,
+      "sha256": "d4b265b50522168086487bd5f4ba4f76261214e1d5b58454593fd4ef132c90ce"
+    },
+    {
+      "name": "focus_bracket_record_41",
+      "address": 3788361256,
+      "bytes": 292,
+      "sha256": "1587f3f37f03b0b870a2f006828d88318862b777132835d4dd3638d8e97bbf88"
+    },
+    {
+      "name": "focus_bracket_steps_00_enter",
+      "address": 3791024024,
+      "bytes": 1600,
+      "sha256": "e69d88c523e30ce9f7afca5f01b0157b2832804b5cb0dad974eed33de4a24a5a"
+    },
+    {
+      "name": "focus_bracket_steps_00_after",
+      "address": 3791025624,
+      "bytes": 992,
+      "sha256": "53ce5673cedd638987b27955e210f21dedadab8de75e649c421a87647129f016"
+    },
+    {
+      "name": "focus_bracket_steps_00_exit",
+      "address": 3791026616,
+      "bytes": 288,
+      "sha256": "01a46aca4a933c99d4333e57ee7220848ac7e04f8d43344439c85868345a1ee5"
+    },
+    {
+      "name": "focus_bracket_steps_00_cancel",
+      "address": 3791026904,
+      "bytes": 128,
+      "sha256": "0bd45f2791fefe487731a74498fda9b53da94e7291bd85c6c2f33376beb37cf9"
+    },
+    {
+      "name": "focus_bracket_steps_41_enter",
+      "address": 3791079000,
+      "bytes": 1504,
+      "sha256": "9af4ab7faee63750168a55a8895258a7771f404865d88ffdf556d0d16479e828"
+    },
+    {
+      "name": "focus_bracket_steps_41_after",
+      "address": 3791080504,
+      "bytes": 576,
+      "sha256": "79027f7d19675f728e8f7476b5da8b36b795da89b9a2debd174df4f46bc1e639"
+    },
+    {
+      "name": "focus_bracket_steps_41_conti",
+      "address": 3791081080,
+      "bytes": 800,
+      "sha256": "85571f7968c9e26402ca231d861ca2f38d7678fab3f10425a8cf9e6ac2289839"
+    },
+    {
+      "name": "focus_bracket_steps_41_exit",
+      "address": 3791081880,
+      "bytes": 832,
+      "sha256": "be9a54d0395b6533651b250f49261be3ebfa8b087564bc19b40e90f063819ce4"
+    },
+    {
+      "name": "focus_bracket_steps_41_cancel",
+      "address": 3791082712,
+      "bytes": 64,
+      "sha256": "2da61ff33e7d543521ff1d720481c25bac0dcd3a5381a35f9f641b32d8d060e9"
+    },
+    {
+      "name": "focus_bracket_steps_00_conti",
+      "address": 3791143512,
+      "bytes": 1472,
+      "sha256": "e569512026840697078d230e199bc9ea48c7a3bc2aa389e70ed2953af1b9ac8c"
+    },
+    {
+      "name": "focus_bracket_page_e09f3000",
+      "address": 3768528896,
+      "bytes": 4096,
+      "sha256": "bc9eff5e4af48508c1e14ac3e0263b06727c48753ff12149f44c0868ef9f88c0"
+    },
+    {
+      "name": "focus_bracket_page_e062d000",
+      "address": 3764572160,
+      "bytes": 4096,
+      "sha256": "521003ac55e5fcdb48e7ff054b9c071eceaa0583cc9a2bcb13a832342ba3263e"
+    },
+    {
+      "name": "focus_bracket_page_e026a000",
+      "address": 3760627712,
+      "bytes": 4096,
+      "sha256": "5c9ae6afec0d802060c0cf4c82c3e86db84d86c88ae81e57ddcf68c96f45b58c"
+    },
+    {
+      "name": "focus_bracket_page_e0a78000",
+      "address": 3769073664,
+      "bytes": 4096,
+      "sha256": "9739588b0faf5158a0c8dd7f5a11ceffd1ec5f7640cb7579c3708685b878cabc"
+    },
+    {
+      "name": "focus_bracket_page_e0ca9000",
+      "address": 3771371520,
+      "bytes": 4096,
+      "sha256": "d93cfaa040b32eecc44c3b11b109d90edb8451c55a63b1ae3bdd057b1e45ec55"
+    },
+    {
+      "name": "focus_bracket_page_e0ba0000",
+      "address": 3770286080,
+      "bytes": 4096,
+      "sha256": "4a9552b7d00a7fde8bead27c8dc24eda2bbbc872982f96df03c6d6f5ff2fb5d9"
+    },
+    {
+      "name": "focus_bracket_page_e0bab000",
+      "address": 3770331136,
+      "bytes": 4096,
+      "sha256": "9efeb8e37af8fae3af8c449ca7e812b4a16efd2101275b5180b2f0ca54e1b8e7"
+    }
   ]
 }

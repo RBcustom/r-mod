@@ -85,9 +85,10 @@ class StateTests(unittest.TestCase):
         s.set_profile("xpan-crop")
         s.set_option("record_indicator", "ding")
         s.set_option("record_stop_indicator", "dong")
-        view, stop_view, shot_view, count_view, ratio_view = s.option_views()
+        view, stop_view, shot_view, count_view, ratio_view, focus_view = s.option_views()
         self.assertEqual((view.id, stop_view.id, shot_view.id, count_view.id, ratio_view.id),
                          ("record_indicator", "record_stop_indicator", "screenshot", "shutter_count", "crop_ratio"))
+        self.assertEqual((focus_view.id, focus_view.enabled), ("focus_bracket", False))
         self.assertTrue(shot_view.enabled)
         self.assertEqual(shot_view.value, "off")
         self.assertTrue(stop_view.enabled)
@@ -101,7 +102,7 @@ class StateTests(unittest.TestCase):
         s.set_profile("shutter-feedback")
         for view in s.option_views():
             self.assertFalse(view.enabled)
-            self.assertIn("xpan-crop", view.reason)
+            self.assertIn("extras" if view.id == "focus_bracket" else "xpan-crop", view.reason)
             self.assertEqual(view.value, "off")
         with self.assertRaisesRegex(ValueError, "xpan-crop"):
             s.set_option("record_indicator", "ding")

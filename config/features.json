@@ -29,7 +29,7 @@
       "cli_help": "Path to 48 kHz mono 16-bit PCM WAVE shutter clip"
     }
   },
-  "profile_cli_help": "Build profile: shutter-feedback (default, requires two WAVs), xpan-crop (no WAVs; silent unless --record-indicator or --record-stop-indicator) or extras (no WAVs, no XPan crop; needs at least one of --record-indicator, --record-stop-indicator, --screenshot, --shutter-count)",
+  "profile_cli_help": "Build profile: shutter-feedback (default, requires two WAVs), xpan-crop (no WAVs; silent unless --record-indicator or --record-stop-indicator) or extras (no WAVs, no XPan crop; needs at least one of --record-indicator, --record-stop-indicator, --screenshot, --shutter-count, --focus-bracket)",
   "profile_exclusivity": "Choose either XPan or custom startup and shutter sounds.",
   "profiles": [
     {
@@ -57,7 +57,7 @@
     {
       "id": "extras",
       "label": "Screenshot, recording sounds and shutter count (no XPan)",
-      "description": "Adds the extras you pick (the one-press screenshot, a sound when recording starts, a sound when it stops, the shutter count in the Setup menu) without the XPan crop. Canon's 16:9 option stays as it is. Pick at least one extra.",
+      "description": "Adds the extras you pick (the one-press screenshot, a sound when recording starts, a sound when it stops, the shutter count in the Setup menu, focus bracketing with the mechanical shutter) without the XPan crop. Canon's 16:9 option stays as it is. Pick at least one extra.",
       "status": "private-lab-verified",
       "status_detail": "On the developer's R5, a build with every extra ran without XPan: the start ding, RATE in playback and the shutter count worked. The shutter count also ran alone. The other extras on their own, and the stop sound without XPan, are unconfirmed.",
       "requires_option": true,
@@ -176,6 +176,20 @@
       "choices": [
         {"value": "off", "label": "Off (always 2.71:1)", "status": null},
         {"value": "camera", "label": "Set in the camera", "status": "private-lab-verified", "status_detail": "On the developer's R5 the presets, their names and the typed ratios worked and came back after power-off, and the photos had the right size. 16:9 and narrower ratios are refused."}
+      ]
+    },
+    {
+      "id": "focus_bracket",
+      "flag": "--focus-bracket",
+      "label": "Focus bracketing with the mechanical shutter",
+      "description": "Canon's focus bracketing uses the shutter mode and drive mode you choose, instead of always the electronic shutter, so a flash can fire on every frame. When a flash is charged at the start, each next frame waits until it is charged again, for up to about a minute. With Mechanical or Elec. 1st-curtain every frame is a shutter actuation: a stack of 999 is 999. Use manual flash power and 1/200 or slower. It also adds a settings page (Setup menu, Firmware, INFO), flash with the electronic shutter at 1/50 or slower, a frame rate for Low-speed continuous, jobs for the RATE and trash buttons, and zebras for photos.",
+      "profiles": ["extras"],
+      "unavailable_reason": "Focus bracketing with the mechanical shutter is built without the XPan crop and without custom sounds (use extras).",
+      "default": "off",
+      "cli_help": "extras only: opt-in focus bracketing with the chosen shutter mode, for flash (default off; tested on one camera)",
+      "choices": [
+        {"value": "off", "label": "Off (Canon's electronic shutter)", "status": null},
+        {"value": "mechanical", "label": "On (the shutter mode you choose)", "status": "hardware-untested", "status_detail": "Stacks with flash were reported working on two EOS R5 bodies, in earlier builds of the same code. Your own build is untested until you try it."}
       ]
     }
   ]

@@ -27,7 +27,7 @@ RAW = json.loads(features.FEATURES_PATH.read_text())
 
 
 NO_EXTRA = ("--profile extras needs at least one of --record-indicator, --record-stop-indicator, --screenshot, "
-            "--shutter-count set to a value other than off")
+            "--shutter-count, --focus-bracket set to a value other than off")
 
 
 def legacy_parser():
@@ -47,7 +47,7 @@ def legacy_parser():
             "Build profile: shutter-feedback (default, requires two WAVs), xpan-crop "
             "(no WAVs; silent unless --record-indicator or --record-stop-indicator) or extras "
             "(no WAVs, no XPan crop; needs at least one of --record-indicator, --record-stop-indicator, --screenshot, "
-            "--shutter-count)"
+            "--shutter-count, --focus-bracket)"
         ),
     )
     ap.add_argument("--rom", type=Path, required=True, help="Path to user's 64 MiB Canon EOS R5 2.2.1 ROM dump")
@@ -100,6 +100,15 @@ def legacy_parser():
             "Cropping/aspect ratio menu (default off: XPan's fixed 2.71:1)"
         ),
     )
+    ap.add_argument(
+        "--focus-bracket",
+        choices=("off", "mechanical"),
+        default=None,
+        help=(
+            "extras only: opt-in focus bracketing with the chosen shutter mode, for flash "
+            "(default off; tested on one camera)"
+        ),
+    )
     return ap
 
 
@@ -116,13 +125,15 @@ def legacy_cli(argv):
             if args.profile == "xpan-crop":
                 if args.startup_wav is not None or args.shutter_wav is not None:
                     ap.error("--profile xpan-crop is silent and forbids --startup-wav / --shutter-wav")
+                if args.focus_bracket is not None:
+                    ap.error("--focus-bracket requires --profile extras")
             elif args.profile == "extras":
                 if args.startup_wav is not None or args.shutter_wav is not None:
                     ap.error("--profile extras forbids --startup-wav / --shutter-wav")
                 if args.crop_ratio is not None:
                     ap.error("--crop-ratio requires --profile xpan-crop")
                 if all(v in (None, "off") for v in (args.record_indicator, args.record_stop_indicator, args.screenshot,
-                                                    args.shutter_count)):
+                                                    args.shutter_count, args.focus_bracket)):
                     ap.error(NO_EXTRA)
             else:
                 if args.record_indicator is not None:
@@ -135,6 +146,8 @@ def legacy_cli(argv):
                     ap.error("--shutter-count requires --profile xpan-crop or extras")
                 if args.crop_ratio is not None:
                     ap.error("--crop-ratio requires --profile xpan-crop")
+                if args.focus_bracket is not None:
+                    ap.error("--focus-bracket requires --profile extras")
                 missing = [
                     flag
                     for flag, val in (("--startup-wav", args.startup_wav), ("--shutter-wav", args.shutter_wav))
@@ -149,6 +162,7 @@ def legacy_cli(argv):
         toolchain_dir=args.toolchain, output_dir=args.output, profile=args.profile,
         record_indicator=args.record_indicator, record_stop_indicator=args.record_stop_indicator,
         screenshot=args.screenshot, shutter_count=args.shutter_count, crop_ratio=args.crop_ratio,
+        focus_bracket=args.focus_bracket,
     ))
 
 
@@ -270,7 +284,8 @@ class ManifestLoadingTests(unittest.TestCase):
         self.assertTrue(extras.requires_option)
         self.assertFalse(m.profiles["xpan-crop"].requires_option)
         self.assertFalse(m.profiles["shutter-feedback"].requires_option)
-        self.assertEqual(m.options_for("extras"), tuple(o for o in m.options_for("xpan-crop") if o.id != "crop_ratio"))
+        self.assertEqual(m.options_for("extras"), (*(o for o in m.options_for("xpan-crop") if o.id != "crop_ratio"),
+                                                      m.options["focus_bracket"]))
         self.assertEqual(m.options["screenshot"].profiles, ("xpan-crop", "extras"))
         for option in m.options.values():
             self.assertNotIn("XPan profile only", option.unavailable_reason)
@@ -369,7 +384,7 @@ class ConflictRuleTests(unittest.TestCase):
 
     def test_extras_profile_takes_the_same_options_and_needs_one(self):
         needs = [(features.PROFILE_REQUIRES_OPTION, ("record_indicator", "record_stop_indicator", "screenshot",
-                                                     "shutter_count"))]
+                                                     "shutter_count", "focus_bracket"))]
         self.assertEqual(self.kinds("extras"), needs)
         self.assertEqual(self.kinds("extras", indicator="off", stop="off"), needs)  # a default is not a selection
         self.assertEqual(self.kinds("extras", indicator="ding"), [])

@@ -1,7 +1,8 @@
 #ifndef R5_MULTI_PLAN_H
 #define R5_MULTI_PLAN_H
 #include <stdint.h>
-#define MULTI_MAX_PAGES 26u
+/* 26 before the focus bracketing build needed one more; only a count, no array has this size (the screenshot build has 29). */
+#define MULTI_MAX_PAGES 29u
 #define MULTI_MAX_TABLES 10u
 /* --screenshot: + pages E04A8000 (GUI dispatch), E0CCB000 (JPEG encode),
  * E0549000 (INDEV_DevelopEnd); the E0C section adds one table. Sized for the

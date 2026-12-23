@@ -285,6 +285,10 @@ python3 tools/build.py --profile xpan-crop \
 
 **Evidence boundary:** checked on one R5 on 17 and 20 December 2026, with English menus: choosing, typing, names, refusals, power-off, and photos at 1.85, 2.00, 2.34, 2.39, 2.99 and 4.00. Not checked: other cameras, other languages, and processing a RAW in the camera after changing the ratio. Photos taken at another ratio show without the XPan bars in playback of a build without this option. Details: [xpan.md](xpan.md#34-ratio-set-in-the-camera---crop-ratio-camera).
 
+### Focus bracketing with flash (`--focus-bracket`)
+
+`--focus-bracket mechanical` (an option of [`extras`](#extras-without-xpan---profile-extras) only, off by default) lets in-camera focus bracketing use the mechanical shutter and electronic 1st curtain, so a flash can fire on every photo. It also adds a settings page in the camera, flash with the electronic shutter, and shortcuts. Everything it does, how to use it and its limits: [focus bracketing guide](focus-bracketing.md).
+
 ### Shutter count in the menu (`--shutter-count`)
 
 `--shutter-count total` or `--shutter-count both` (an option of `xpan-crop` and [`extras`](#extras-without-xpan---profile-extras), off by default) shows the camera's lifetime counters on the Setup menu page that has **Firmware**. It can be the only option of an `extras` build:

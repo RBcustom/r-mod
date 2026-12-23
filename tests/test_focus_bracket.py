@@ -1,0 +1,79 @@
+"""--focus-bracket: the step-list merge and the option's rules. Host tests only.
+
+The built machine code is checked against a ROM by tools/check_focus_bracket.py, not here (no ROM in the tests).
+"""
+import json
+from pathlib import Path
+import struct
+import sys
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+TOOLS = ROOT / "src" / "experimental" / "xpan" / "tools"
+sys.path.insert(0, str(ROOT / "tools"))
+sys.path.insert(0, str(TOOLS))
+
+import features  # noqa: E402
+import focus_bracket as fb  # noqa: E402
+
+
+def steps(**before):
+    return {n: (0xE0000001 + 2 * i, set(b.split()), 0xE0001000 + 16 * i) for i, (n, b) in enumerate(before.items())}
+
+
+class MergeTests(unittest.TestCase):
+    normal = steps(Start="", Old="Start", Fire="Old Start", End="Fire")
+    focus = steps(Start="", Move="Start")
+
+    def test_adds_and_drops_steps(self):
+        out = fb.merge(self.normal, self.focus, ("Old",), {"Move": ("Start",), "Fire": ("Move",)})
+        self.assertEqual({n: v[1] for n, v in out.items()},
+                         {"Start": set(), "Fire": {"Start", "Move"}, "End": {"Fire"}, "Move": {"Start"}})
+        self.assertEqual(out["Move"][0], self.focus["Move"][0])
+
+    def test_refuses_what_would_hang_or_reorder(self):
+        with self.assertRaisesRegex(ValueError, "cycle"):
+            fb.merge(self.normal, self.focus, (), {"Start": ("End",)})
+        with self.assertRaisesRegex(ValueError, "loses an ordering"):
+            fb.merge(steps(Start="", Old="Start", Fire="Old"), self.focus, ("Old",), {})
+        with self.assertRaisesRegex(ValueError, "merged list"):
+            fb.merge(self.normal, self.focus, (), {"End": ("Missing",)})
+
+    def test_pack_links_both_directions(self):
+        rows = list(fb.STEP.iter_unpack(fb.pack(self.normal)))
+        self.assertEqual([r[2] for r in rows], [0, 1, 3, 4])
+        self.assertEqual([r[3] for r in rows], [6, 4, 8, 0])
+
+
+class OptionTests(unittest.TestCase):
+    def test_choices_and_hooks(self):
+        self.assertEqual(features.load().options["focus_bracket"].values, fb.CHOICES)
+        self.assertEqual(fb.admit_choice(None), fb.OFF)
+        with self.assertRaisesRegex(ValueError, "unknown --focus-bracket 'on'"):
+            fb.admit_choice("on")
+        extension = json.loads((TOOLS / fb.HOOK_EXTENSION).read_text())
+        self.assertEqual(tuple((h["va"], h["length"], h["original_bytes"], h["destination_symbol"])
+                               for h in extension["hooks"]), fb.HOOKS)
+
+    def test_every_hooked_and_guarded_page_is_fingerprinted(self):
+        contract = json.loads((ROOT / "config" / "xpan_target_contract.json").read_text())
+        pages = {e["address"] for e in contract["focus_bracket_code_fingerprints"] if e["bytes"] == 4096}
+        extension = json.loads((TOOLS / fb.HOOK_EXTENSION).read_text())
+        need = {h[0] & ~4095 for h in fb.HOOKS} | {int(g, 16) for g in extension["source_guard_pages"]}
+        self.assertEqual(pages, need)
+
+    def test_state_size_and_api_match_the_sources(self):
+        header = (TOOLS.parent / "focus_bracket.h").read_text()
+        state = header.split("struct focus_bracket_state {")[1].split("};")[0]
+        fields = [n for line in state.splitlines() if "uint32_t" in line
+                  for n in line.split(";")[0].replace("uint32_t", "").split(",")]
+        size = {"timing[FB_TIMING_WORDS]": 9}
+        self.assertEqual(sum(4 * size.get(n.strip(), 1) for n in fields), fb.STATE_BYTES)
+        source = (TOOLS.parent / "focus_bracket.c").read_text()
+        for address in fb.API:
+            self.assertIn(hex(address) + "u", source)
+        self.assertEqual(struct.calcsize("<IIQQII"), fb.STEP.size)
+
+
+if __name__ == "__main__":
+    unittest.main()

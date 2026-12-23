@@ -1,0 +1,308 @@
+{
+  "schema": 1,
+  "role": "focus bracketing with the mechanical shutter (opt-in --focus-bracket)",
+  "hooks": [
+    {
+      "role": "keep_shutter_mode",
+      "va": 3765901166,
+      "length": 12,
+      "original_bytes": "d4f8080101282ed0fff708fe",
+      "destination_symbol": "focus_bracket_lock_entry",
+      "resume_thumb": 3765901205
+    },
+    {
+      "role": "shutter_setting_rule",
+      "va": 3762082284,
+      "length": 8,
+      "original_bytes": "4ff00009d2f81809",
+      "destination_symbol": "focus_bracket_shutter_rule_entry",
+      "resume_thumb": 3762082295
+    },
+    {
+      "role": "drive_setting_rule",
+      "va": 3761956994,
+      "length": 10,
+      "original_bytes": "d4f83425d2f8180978b1",
+      "destination_symbol": "focus_bracket_drive_rule_entry",
+      "resume_thumb": 3761957037
+    },
+    {
+      "role": "flash_firing_rule",
+      "va": 3762180042,
+      "length": 10,
+      "original_bytes": "d4f83425d2f8980b0328",
+      "destination_symbol": "focus_bracket_firing_entry",
+      "resume_thumb": 3762180053
+    },
+    {
+      "role": "drive_menu_values",
+      "va": 3766110426,
+      "length": 10,
+      "original_bytes": "36f006ff012813d1122c",
+      "destination_symbol": "focus_bracket_drive_list_entry",
+      "resume_thumb": 3766110437
+    },
+    {
+      "role": "shutter_menu_line",
+      "va": 3769735996,
+      "length": 8,
+      "original_bytes": "2a46314640469847",
+      "destination_symbol": "focus_bracket_menu_entry",
+      "resume_thumb": 3769736005
+    },
+    {
+      "role": "wait_before_next_frame",
+      "va": 3771193024,
+      "length": 10,
+      "original_bytes": "f5f6c2f108b127f02007",
+      "destination_symbol": "focus_bracket_loop_entry",
+      "resume_thumb": 3771193035
+    },
+    {
+      "role": "strobo_busy",
+      "va": 3771305524,
+      "length": 10,
+      "original_bytes": "0220fff77affd8f603f0",
+      "destination_symbol": "focus_bracket_flash_entry",
+      "resume_thumb": 3771305535
+    },
+    {
+      "role": "sequence_timing",
+      "va": 3771318800,
+      "length": 10,
+      "original_bytes": "2de9f0470024dff8e082",
+      "destination_symbol": "focus_bracket_params_entry",
+      "resume_thumb": 3771318811
+    },
+    {
+      "role": "sequence_steps",
+      "va": 3771322038,
+      "length": 10,
+      "original_bytes": "70b50d460646fff7eafa",
+      "destination_symbol": "focus_bracket_row_entry",
+      "resume_thumb": 3771322049
+    },
+    {
+      "role": "low_speed_drive",
+      "va": 3765900898,
+      "length": 10,
+      "original_bytes": "61694ff0100c18292161",
+      "destination_symbol": "focus_bracket_drive_entry",
+      "resume_thumb": 3765900909
+    },
+    {
+      "role": "quick_control_key",
+      "va": 3769910824,
+      "length": 8,
+      "original_bytes": "1d46ddf828801446",
+      "destination_symbol": "focus_bracket_key_entry",
+      "resume_thumb": 3769910833
+    },
+    {
+      "role": "drive_mode_name",
+      "va": 3770012216,
+      "length": 8,
+      "original_bytes": "124d34b184f433f9",
+      "destination_symbol": "focus_bracket_name_entry",
+      "resume_thumb": 3770012225
+    },
+    {
+      "role": "info_screen_key",
+      "va": 3770245678,
+      "length": 10,
+      "original_bytes": "40f61301ae4d0026089f",
+      "destination_symbol": "focus_bracket_info_key_entry",
+      "resume_thumb": 3770245689
+    },
+    {
+      "role": "zebra_setting",
+      "va": 3766589606,
+      "length": 10,
+      "original_bytes": "2de9f04f0d468bb00446",
+      "destination_symbol": "focus_zebra_setting_entry",
+      "resume_thumb": 3766589617
+    },
+    {
+      "role": "zebra_width",
+      "va": 3759922082,
+      "length": 10,
+      "original_bytes": "2de9ff410026dde90b54",
+      "destination_symbol": "focus_zebra_width_entry",
+      "resume_thumb": 3759922093
+    },
+    {
+      "role": "zebra_colour",
+      "va": 3759922198,
+      "length": 10,
+      "original_bytes": "38b50025049c40b10128",
+      "destination_symbol": "focus_zebra_colour_entry",
+      "resume_thumb": 3759922209
+    },
+    {
+      "role": "electronic_slowest",
+      "va": 3761810420,
+      "length": 8,
+      "original_bytes": "b44202d04ff44070",
+      "destination_symbol": "focus_long_limit_entry",
+      "resume_thumb": 3761810429
+    },
+    {
+      "role": "release_type",
+      "va": 3771258204,
+      "length": 8,
+      "original_bytes": "2de9f04104467e4e",
+      "destination_symbol": "focus_long_key_entry",
+      "resume_thumb": 3771258213
+    },
+    {
+      "role": "format_job",
+      "va": 3770749890,
+      "length": 12,
+      "original_bytes": "00232146f3f5e7fcb3f735f3",
+      "destination_symbol": "focus_format_entry",
+      "resume_thumb": 3770749903
+    },
+    {
+      "role": "subject_live",
+      "va": 3764389994,
+      "length": 10,
+      "original_bytes": "4ff00008d849d84e601a",
+      "destination_symbol": "focus_subject_live_entry",
+      "resume_thumb": 3764390005
+    },
+    {
+      "role": "subject_info",
+      "va": 3769282900,
+      "length": 8,
+      "original_bytes": "614e40f611018c42",
+      "destination_symbol": "focus_subject_info_entry",
+      "resume_thumb": 3769282909
+    },
+    {
+      "role": "iso_auto",
+      "va": 3761809920,
+      "length": 8,
+      "original_bytes": "009909b9e1680091",
+      "destination_symbol": "focus_iso_auto_entry",
+      "resume_thumb": 3761809929
+    },
+    {
+      "role": "subject_icon",
+      "va": 3764552818,
+      "length": 10,
+      "original_bytes": "2de9f04782468a2086b0",
+      "destination_symbol": "focus_subject_icon_entry",
+      "resume_thumb": 3764552829
+    },
+    {
+      "role": "settings_page",
+      "va": 3768529900,
+      "length": 8,
+      "original_bytes": "2de9ff4f142a83b0",
+      "destination_symbol": "focus_menu_entry",
+      "resume_thumb": 3768529909
+    },
+    {
+      "role": "shutter_icon",
+      "va": 3764575184,
+      "length": 8,
+      "original_bytes": "0cb1032802d00022",
+      "destination_symbol": "focus_shutter_icon_entry",
+      "resume_thumb": 3764575193
+    },
+    {
+      "role": "own_pictures",
+      "va": 3760631192,
+      "length": 8,
+      "original_bytes": "10b50446a548c069",
+      "destination_symbol": "focus_picture_entry",
+      "resume_thumb": 3760631201
+    },
+    {
+      "role": "shoot_while_held",
+      "va": 3771194502,
+      "length": 10,
+      "original_bytes": "6ff4804024f019fa38b3",
+      "destination_symbol": "focus_bracket_hold_entry",
+      "resume_thumb": 3771194513
+    },
+    {
+      "role": "flash_sync_speed",
+      "va": 3769077456,
+      "length": 8,
+      "original_bytes": "0949024616480968",
+      "destination_symbol": "focus_flash_sync_entry",
+      "resume_thumb": 3769077465
+    },
+    {
+      "role": "flash_moment",
+      "va": 3771372552,
+      "length": 8,
+      "original_bytes": "4346294a69462846",
+      "destination_symbol": "focus_flash_time_entry",
+      "resume_thumb": 3771372561
+    },
+    {
+      "role": "flash_menu_row_bracketing",
+      "va": 3770289484,
+      "length": 8,
+      "original_bytes": "b9f1000f05d00b23",
+      "destination_symbol": "focus_flash_stack_row_entry",
+      "resume_thumb": 3770289493
+    },
+    {
+      "role": "flash_menu_row",
+      "va": 3770289520,
+      "length": 8,
+      "original_bytes": "032f05d11a231e22",
+      "destination_symbol": "focus_flash_row_entry",
+      "resume_thumb": 3770289529
+    },
+    {
+      "role": "flash_way",
+      "va": 3770333076,
+      "length": 10,
+      "original_bytes": "98f800000025c006aad5",
+      "destination_symbol": "focus_flash_way_entry",
+      "resume_thumb": 3770333087
+    },
+    {
+      "role": "flash_ready",
+      "va": 3771372214,
+      "length": 10,
+      "original_bytes": "c7f6c5f5d0f8fc0203e0",
+      "destination_symbol": "focus_flash_ready_entry",
+      "resume_thumb": 3771372225
+    }
+  ],
+  "source_guard_pages": [
+    "0xe061d000",
+    "0xe06b1000",
+    "0xe0754000",
+    "0xe0770000",
+    "0xe0772000",
+    "0xe07c3000",
+    "0xe07c8000",
+    "0xe07d6000",
+    "0xe07db000",
+    "0xe07e1000",
+    "0xe07e2000",
+    "0xe07e4000",
+    "0xe07e8000",
+    "0xe07f0000",
+    "0xe0808000",
+    "0xe0a78000",
+    "0xe0a89000",
+    "0xe0b45000",
+    "0xe0b9a000",
+    "0xe0c7e000",
+    "0xe0c7f000",
+    "0xe0c8b000",
+    "0xe0c8c000",
+    "0xe0c99000",
+    "0xe0ca1000",
+    "0xe0ca2000",
+    "0xe0ca9000",
+    "0xe1fe2000"
+  ]
+}

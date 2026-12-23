@@ -197,7 +197,8 @@ CODE void root_late_facts(const volatile struct boot_mmu_snapshot *current,struc
 static const char u_fmt[] DATA="R5G1 U=%u R=%u A=%u B=%u";
 static const char t_fmt[] DATA="R5G1 T=%08X U=%08X R=%08X C=%08X";
 static const char l_fmt[] DATA="R5G1 L=%u P=%u D=%u C=%08X";
-#if (defined(R5_SHUTTER_COUNT) && R5_SHUTTER_COUNT) || (defined(R5_CROP_RATIO) && R5_CROP_RATIO)
+#if (defined(R5_SHUTTER_COUNT) && R5_SHUTTER_COUNT) || (defined(R5_CROP_RATIO) && R5_CROP_RATIO) || \
+    (defined(R5_FOCUS_BRACKET) && R5_FOCUS_BRACKET)
 /* 1 once the primary core published the mod decision; 0 on stock mapping (a page checksum or the plan failed). */
 CODE unsigned root_mod_active(void)
 {

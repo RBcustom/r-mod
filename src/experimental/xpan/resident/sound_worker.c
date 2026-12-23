@@ -13,6 +13,9 @@
 #if defined(R5_CROP_RATIO) && R5_CROP_RATIO
 #include "crop_store.h"
 #endif
+#if defined(R5_FOCUS_BRACKET) && R5_FOCUS_BRACKET
+#include "focus_bracket.h"
+#endif
 
 _Static_assert(sizeof(unsigned) == 4, "stock scalar ABI is u32");
 _Static_assert(sizeof(int) == 4, "stock signed scalar ABI is i32");
@@ -253,6 +256,12 @@ CODE void sound_worker_entry(void *arg)
 #if defined(R5_CROP_RATIO) && R5_CROP_RATIO
         /* --crop-ratio: load the stored ratio once, save a changed one while Canon is idle. */
         crop_store_step();
+#endif
+#if defined(R5_FOCUS_BRACKET) && R5_FOCUS_BRACKET
+        /* --focus-bracket: end a flash wait that lasts too long; load and save the frame rate while Canon is idle. */
+        focus_bracket_step();
+        focus_store_step();
+        focus_zebra_step();
 #endif
         boot_mmu_tick();
         if (sound_worker_api.sleep_ms) {

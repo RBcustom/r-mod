@@ -32,6 +32,16 @@
 #if defined(R5_SHUTTER_COUNT) && R5_SHUTTER_COUNT && defined(R5_XPAN_CROP_OFF) && R5_XPAN_CROP_OFF
 extern void shutter_label_entry(void); /* shutter_label_hook.S */
 #endif
+#if defined(R5_FOCUS_BRACKET) && R5_FOCUS_BRACKET
+extern void focus_bracket_lock_entry(void),focus_bracket_loop_entry(void),focus_bracket_flash_entry(void),focus_bracket_params_entry(void),
+ focus_bracket_row_entry(void),focus_bracket_firing_entry(void),focus_bracket_shutter_rule_entry(void),focus_bracket_drive_rule_entry(void),
+ focus_bracket_drive_list_entry(void),focus_bracket_menu_entry(void),focus_bracket_key_entry(void),focus_bracket_drive_entry(void),focus_bracket_name_entry(void),
+ focus_bracket_info_key_entry(void),focus_zebra_setting_entry(void),focus_zebra_width_entry(void),focus_zebra_colour_entry(void),
+ focus_long_limit_entry(void),focus_long_key_entry(void),focus_format_entry(void),
+ focus_subject_live_entry(void),focus_subject_info_entry(void),focus_iso_auto_entry(void),focus_subject_icon_entry(void),
+ focus_menu_entry(void),focus_shutter_icon_entry(void),focus_picture_entry(void),focus_bracket_hold_entry(void),
+ focus_flash_sync_entry(void),focus_flash_time_entry(void),focus_flash_ready_entry(void),focus_flash_way_entry(void),focus_flash_row_entry(void),focus_flash_stack_row_entry(void); /* focus_bracket_hooks.S */
+#endif
 #define CODE __attribute__((section(".resident_text")))
 #define DATA __attribute__((section(".resident_rodata")))
 extern uint32_t boot_shadow_page[];
