@@ -1460,8 +1460,9 @@ def _synthetic_indicator_rom():
 # E0CD8000 and E0167000 and five guard pages to every crop build.
 # Updated for --crop-ratio: the hook and page limits and the live view row lookup in frame_row.c.
 # Updated for the ratio typed in the menu: only the same two limits (two more hooks and pages). The image is unchanged.
+# Updated for --focus-bracket: only the page limit (26 to 29). The image and commands are unchanged.
 DEFAULT_OFF_MOCK_IMAGE_SHA256 = "d947aeb135c56d02c169d967bb363bc3c48a7fbdfc6b49a47c52d648bbc2241a"
-DEFAULT_OFF_MOCK_DIGEST = "a6e18aa2054c119c8dc65045960434b9fa3ce7af170bf8e8df9635d3cf73ca60"
+DEFAULT_OFF_MOCK_DIGEST = "e8aeb5845118a98358dcf2dd85d368706544ea90fb540b5211574b1acad166f4"
 # Outputs that carry the source digest (every tracked input change moves it) or
 # temporary host paths; everything else must be byte-identical.
 DIGEST_OR_PATH_OUTPUTS = {"build.json", "build.log", "source-manifest.json", "observer-source.h",
