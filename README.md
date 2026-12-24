@@ -16,6 +16,8 @@
 
 You set all of this in the camera, on a settings page under Setup, **Firmware**, **INFO**.
 
+![The mod's settings page: jobs for the RATE and trash buttons, subject icon, ISO dial to Auto, electronic shutter 30 s, Format keeps mod, Flash with ES, Low-speed rate and zebras. A drawing, not a photo.](docs/images/focus-settings-page.png)
+
 **[Read the focus bracketing guide](docs/focus-bracketing.md)** for use and limits.
 
 **On Windows:** download `R5-mod-card.zip` from [Releases](https://github.com/RBcustom/r-mod/releases). The program sets up the camera and the card step by step. It holds no Canon code: it makes the mod with the firmware copy your own camera saves on the card. You can also [build it yourself](docs/focus-bracketing.md#build-it-yourself).
