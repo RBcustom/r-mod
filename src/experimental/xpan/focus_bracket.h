@@ -59,6 +59,27 @@
  *  E0C8D55C release type  Canon's table has electronic rows for 1 s and longer in single shooting and with the self-timer only.
  *                         Other drive modes get the single row; the table would give them LvNormal, the non-electronic lists.
  *
+ *  1/16000 with the electronic shutter, for Tv and M; off unless chosen on the settings page. Canon's screen texts, EXIF and sensor
+ *  settings know the value; its limits stop at 1/8000:
+ *  E038AC70 fastest Tv    1/16000 instead of 1/8000 where the user's own range goes to 1/8000 (focus_long.c). Stock in movies and with the other
+ *                         shutters.
+ *  E03AEE82 limit         Canon leaves out the upper limit in some cases with a flash. Never above 1/8000, so a change of the shutter mode always
+ *                         brings a faster time back.
+ *  E084EDE0, E084F120, E084F276  sensor timing: accept up to 1/16000. With the switch off nothing asks for it.
+ *  E080C096, E080C308     dark current of the live image: it stops the camera above 1/8000. Calculate with 1/8000 there.
+ *
+ *  Zone AF (focus_zone.c), in the user's own size, Canon's 9 x 9 unless chosen on the settings page. Faces and eyes are looked for in the zone as before.
+ *  E05F7898 zone record   the record for "Zone AF" is replaced by one with another number of points and the frame to match. Large Zone is as stock.
+ *  E06D2170 to the autofocus  live view's message is complete and about to go. Counts for the settings page. With "Zone AF on eye" (off unless chosen)
+ *                         the mask has only its middle point, and an eye inside the frame moves the middle of the zone, as sent, to the point next
+ *                         to that eye. The autofocus places the mask by that middle (E0716AC4). The frame on the screen stays where it is.
+ *  E019CCDC focus point shown  the autofocus measures the mask from its first point to its last, so one point is a grid of 1 x 1; the screen draws it in
+ *                         the first place of the zone's grid. Adds the way from there to where the autofocus says it is.
+ *
+ *  Eye sensor (focus_sensor.c), no hook: the worker raises the two limits at which the viewfinder sensor reacts, in the sensor's registers and in
+ *  Canon's table in RAM (4A54), half a second after Canon has started it. The factory adjustment (property 0100000F) and its copy are never written.
+ *  "Canon" writes nothing. The settings page shows the reading and the limit.
+ *
  *  Format card (focus_format.c): a real format would take the mod and the boot markers off the card.
  *  E0C113C2 format job    for the SD card with AUTOEXEC.BIN on it and without "Low level format", start Canon's job of
  *                         "Erase images > All images on card". Protected photos and files that are not photos stay. The
@@ -66,7 +87,11 @@
  *
  *  Shortcuts (focus_keys.c):
  *  E060086A live view     the erase and RATE buttons, which Canon ignores there, do the job chosen on the settings page. Without a
- *  E0AAB154 info display  choice: erase takes the next subject to detect, RATE the next shutter mode. Not while a movie is recorded; the jobs that
+ *  E0AAB154 info display  choice: erase takes the next subject to detect, RATE the next shutter mode. Not while a movie is recorded. A button that
+ *                         also has a job for a long press waits: let go within half a second it does the short job, else the long one while it is
+ *                         still held. For that the worker sends the button's "let go" as Canon's own key code does (E04A787A); the handler ignores
+ *                         the real one, as it ignores every "let go" without a press. Canon's own functions are started
+ *                         with Canon's E0B16410, which makes its usual tests; nothing of the user's Customize buttons is read or written. The jobs that
  *                         set a line of Canon's photo menu only where that line is not grey (E0B19B0E). Both are where the handler starts to sort its events, after Canon's own checks for being busy.
  *                         Playback, menus and the pages that use the button themselves get it before these two.
  *  E0628472 live view     an icon for the subject, in the item Canon keeps for the "R" of a dual fisheye lens. Shown and hidden
@@ -77,26 +102,56 @@
  *  E038AA00 ISO dial      a dial that sets ISO directly goes below the lowest ISO to Auto. Canon does that too, but not after the
  *                         dial was turned while metering. Stock in movies and during AE lock.
  *
- *  Settings page (focus_menu.c): the two buttons' jobs, switches for the shortcuts, the long exposures and Format card,
- *  and the choices of INFO.
+ *  Settings page (focus_menu.c): the jobs of the four presses, switches for the shortcuts, the long exposures and Format card,
+ *  and the choices of INFO. The job of a press is picked from a grid of Canon's pictures on the same page.
  *  E09F33EC menu page     INFO on the line "Firmware" opens it. Canon does nothing with INFO on that line. Switched off means Canon's own
  *                         behaviour at that hook; only focus_long_key stays, for an exposure that was set before.
+ *
+ *  E0B16DA2 menu opens    a button's job opens the page too: it starts Canon's "Menu display", and when that menu is there the page opens on top of it.
  *
  *  Flash with the electronic shutter (focus_flash.c), for manual flash in P, Tv, Av, M and Fv; off unless chosen on the settings page. The sensor is
  *  read line by line in 16.9 ms (E084EFE6), so all lines are open together only in exposures longer than that. Canon's electronic step
  *  lists hold every flash step except the pre-flash, and the flash fires at a time that software chooses.
- *  E03E4FCA firing rule   (above) the electronic shutter is no reason to turn the flash off.
+ *  E03E4FCA firing rule   (above) neither the electronic shutter nor the IBIS High-resolution shot, which always uses it, is a reason to turn
+ *                         the flash off. That shot's step lists fire the flash in each of its nine frames.
+ *  E0C9CEB6 row           (above) that shot waits for the flash between its frames, as a stack does.
  *  E0A78ED0 flash sync    1/50 for the electronic shutter instead of "none"; high-speed sync, if the flash is set to it, at every speed.
  *                         E0959F1A, the exposure calculation, is told that the flash has no high-speed sync, so it keeps 1/50 as the limit,
  *                         and may not choose a faster time itself.
  *  E0BA0D4C flash menu    the row Flash firing is not grey because of focus bracketing (not in bulb).
  *  E0BA0D70 flash menu    the row Flash firing is not grey because of the electronic shutter.
  *  E0BAB794 way of firing a flash in normal sync is told to fire on the timer's signal, Canon's way out when the contact fails.
+ *  E0BAB740 its orders    only with "Enable for X2T": a flash that knows Canon's newer orders (C4) gets the older ones (B4) for that shot. Only
+ *                         those can say "on the signal" (0D, 2D); the newer ones say "normal", and a Godox X2T then waits for the contact.
  *  E0CA92B6 flash ready   tell the flash to burn while all lines of the sensor are open.
- *  E0CA9408 main flash    start the flash to match, and report when its light ends.
+ *  E0CA9408 main flash    start the flash to match, and report when its light ends. The settings page can make it up to 5 ms later, for a flash
+ *                         that is early (dark at the bottom), or 1 ms earlier, for a slow trigger; never later than the exposure allows.
  *  E0C8D55C release type  Canon's table has no electronic rows with a flash: look it up as without. Also with the switch off, because the
  *                         table's "nothing found" stops the camera and the flash rule follows the switch a moment later.
  *  E0C9C210 params        (above) at most 8 frames/s with the flash, and a stack waits for the flash as with the other shutters.
+ *
+ *  Focus bracketing after power-off (focus_keys.c); off unless chosen. Canon switches it off with the camera, not by this setter:
+ *  E07DB862 setter        keeps in mind what the user chose. After the next start live view's refresh sets it once, by the same setter, as soon as
+ *                         Canon's menu would allow it.
+ *
+ *  Star (focus_star.c), one on the first photo of a stack; off unless chosen. Canon writes the rating 0 into every new file. No finished file is changed:
+ *  E093D5FC JPEG, HEIF    the rating Canon is about to write is 1 for that photo.
+ *  E093DD96 RAW           the 0 in the text that goes into the file becomes a 1.
+ *
+ *  High-resolution frames (focus_star.c); off unless chosen:
+ *  E07F8EFC steps         which processing steps a new shot gets. Canon's setting 800000E1 is (on, what to save); its menu always sends 1, "only the merged
+ *                         one". 0, "all", has its own full list of steps, word for word the one of HDR's "save source images". Only the copy in this shot's
+ *                         own record changes, before anything reads it; the setting stays.
+ *  E03E5C98 card 1        the image quality while High-resolution is on: Canon keeps the user's own choice aside and sets JPEG (1). RAW and JPEG (7) instead,
+ *  E03E5FEE card 2        so the merge still gets its JPEG path. Canon's routine for the merged photo (E011ECDC, also HDR's) makes a JPEG of 7 by itself.
+ *  E0804380 merge         the merge is a job of its own; Canon's maker fills in its record and gives it 56 steps. Without merging it is marked "nothing to
+ *                         save", as Canon marks a shot without a card, and gets three steps: Canon's wait until every frame is on the card, Canon's end
+ *                         of developing, and the end below. It must exist: only the end of this job frees the frames and unlocks the camera.
+ *
+ *  Stabiliser in the camera (focus_body.c); off unless chosen:
+ *  E06F9CBC mode          Canon's one place that gives it its mode from the lens's IS switch: 0 on, 1 off (2, only for the photo, is made of 0 further on).
+ *                         With the switch off Canon has already chosen its way of working for a lens without IS, and then turns the camera's part off too.
+ *                         Only the number that comes in changes; Canon's own reasons for off (bulb, High-resolution, no lens) come after it and stay.
  *
  * With the electronic shutter and that switch off a stack is stock: silent and without flash.
  * The settings and menu hooks only leave out a test and write nothing. The key hook clears the Q screen's
@@ -106,6 +161,7 @@
  * The two shortcuts change Canon settings the way its own menu and dial do. Nothing else here does. The one file it writes holds the choices (focus_store.c).
  */
 #define FB_SEQUENCE 0x41u
+#define FB_HIGH_RES 0x47u       /* LvIisHighReso: IBIS High-resolution shot, nine frames */
 #define FB_SPECIAL 0x19u        /* E077139A's result for 0x41 */
 #define FB_ELECTRONIC 2u        /* ctx+0x5C4 */
 #define FB_TIMING 3u            /* sequence whose timing block is used */
@@ -142,21 +198,63 @@
 #define FB_CTX_MODE 0x5c4u
 #define FB_CTX_TV 0xf9cu        /* signed half-word */
 #define FB_TV_BULB (-0x2100)
-/* state.options, 0 for a mod with everything on: one bit for each switch that is off, in the page's order, then the two buttons' jobs */
+/* state.options, 0 for a mod with everything on: one bit for each switch that is off, in the page's order */
 #define FB_NO_ICON 1u
 #define FB_NO_ISO 2u
 #define FB_NO_LONG 4u /* focus_bracket_hooks.S tests this bit */
 #define FB_NO_FORMAT 8u
-#define FB_TRASH_SHIFT 4u
+#define FB_TRASH_SHIFT 4u /* three bits each, only in files from before build 38: the two buttons' jobs, now in state.buttons */
 #define FB_RATE_SHIFT 7u
 #define FB_OPTIONS_END (1u << 10)
 #define FB_FLASH_SHIFT 11u    /* five bits to the top of the 16 that focus_store.c keeps; focus_bracket_hooks.S tests them */
-#define FB_FLASH_LAST 1u
+#define FB_FLASH_X2T 2u
+#define FB_FLASH_LAST FB_FLASH_X2T
 #define FB_FLASH_FIELD(options) ((options) >> FB_FLASH_SHIFT & 31u)
 #define FB_FLASH_FPS 8000u    /* thousandths */
 #define FB_OPTIONS_NEW FB_OPTIONS_END /* only in the file: RATE counted as above. Builds 20 to 22 counted from "nothing" */
-enum { FB_JOB_SUBJECT, FB_JOB_ZEBRA, FB_JOB_NOTHING, FB_JOB_BRACKET, FB_JOB_SHUTTER, FB_JOB_ELECTRONIC, FB_JOB_SIMULATION, FB_JOBS };
+/* What a button does. The numbers are stored on the card: new jobs only at the end. From FB_JOB_CANON on: Canon's own, see focus_keys.c. */
+enum { FB_JOB_SUBJECT, FB_JOB_ZEBRA, FB_JOB_NOTHING, FB_JOB_BRACKET, FB_JOB_SHUTTER, FB_JOB_ELECTRONIC, FB_JOB_SIMULATION, FB_JOB_METHOD, FB_JOB_CANON,
+       FB_JOB_MENU = FB_JOB_CANON + 26, FB_JOBS };
+#define FB_OLD_JOBS 7u /* before build 38 */
 #define FB_JOB_FIELD(options, shift) ((options) >> (shift) & 7u) /* trash: the job; RATE: counted from the shutter mode, so 0 is that */
+/* state.buttons: a byte for each press, the job XOR the one it has by default; so 0 is a mod nobody has set up.
+ * Until build 44 a long press of trash had no job by default. Its byte still counts from that, with that and the menu changed places, so the other jobs stay. */
+enum { FB_PRESS_RATE, FB_PRESS_RATE_LONG, FB_PRESS_TRASH, FB_PRESS_TRASH_LONG, FB_PRESSES };
+#define FB_LONG_PRESS 25u /* worker ticks of 20 ms: half a second */
+/* state.extras, 0: all as stock */
+#define FB_FAST 1u
+#define FB_ZONE_WIDTH_SHIFT 1u
+#define FB_ZONE_HEIGHT_SHIFT 4u
+#define FB_ZONE_WIDTHS 7u  /* sizes to choose from, Canon's first */
+#define FB_ZONE_HEIGHTS 6u
+#define FB_ZONE_FIELD(extras, shift) ((extras) >> (shift) & 7u)
+#define FB_SENSOR_SHIFT 7u
+#define FB_SENSOR_LEVELS 8u
+#define FB_SENSOR_FIELD(extras) ((extras) >> FB_SENSOR_SHIFT & 7u)
+#define FB_EYE (1u << 10) /* Zone AF focuses on one point, on the eye if there is one in the zone */
+#define FB_KEEP (1u << 11)  /* focus bracketing stays on over power-off */
+#define FB_STACK (1u << 12) /* the user's last choice in the menu or with a button: on */
+#define FB_DELAY_SHIFT 13u /* of the flash with the electronic shutter: 0 to 5.0 ms in tenths, then -1.0 to -0.1, so stepping goes round */
+#define FB_DELAYS 61u
+#define FB_DELAY_LATEST 50u
+#define FB_DELAY_FIELD(extras) ((extras) >> FB_DELAY_SHIFT & 63u)
+#define FB_STAR (1u << 19) /* one star on the first photo of a stack */
+#define FB_FRAMES_SHIFT 20u /* the nine frames of an IBIS High-resolution shot: 0 not saved, 1 as JPEG, 2 as RAW and JPEG */
+#define FB_FRAMES_KINDS 3u
+#define FB_FRAMES_FIELD(extras) ((extras) >> FB_FRAMES_SHIFT & 3u)
+#define FB_NO_MERGE (1u << 22) /* and the camera does not merge them; only together with saving them */
+#define FB_BODY_SHIFT 23u /* the stabiliser in the camera: 0 follows the lens, as Canon has it, 1 off, 2 on */
+#define FB_BODY_KINDS 3u
+#define FB_BODY_FIELD(extras) ((extras) >> FB_BODY_SHIFT & 3u)
+#define FB_EXTRAS_END (1u << 25)
+#define FB_BUS_LOCK 0xe04f9621u /* the I2C bus: its power, a channel, one transfer (0: good) */
+#define FB_BUS_UNLOCK 0xe04f96b3u
+#define FB_BUS_OPEN 0xe05723b3u
+#define FB_BUS_CLOSE 0xe0572283u
+#define FB_BUS_WRITE 0xe057230du
+#define FB_BUS_READ 0xe05724e5u
+#define FB_TV_CANON 0x2700     /* 1/8000 */
+#define FB_TV_FAST 0x2a00      /* 1/16000 */
 #define FB_FORMAT_PROGRESS 0xe0c11297u /* the format screen's callback */
 #define FB_WAIT_SLOT UINT32_C(0x00012594) /* wait-bit module; its ignore mask is at +0x80 */
 #define FB_CTX_EXTERNAL 0x264u  /* EfStatus.IsExternalFlash */
@@ -195,6 +293,11 @@ struct focus_bracket_state {
     uint32_t zebra; /* 0 off, else index + 1 in the list of looks; written like rate */
     uint32_t options; /* FB_NO_..., written like rate */
     uint32_t hold;   /* the shutter button was seen pressed during this stack */
+    uint32_t extras; /* FB_FAST, the size of Zone AF and the level of the eye sensor, written like rate */
+    uint32_t buttons; /* the jobs of the four presses, written like rate */
+    uint32_t ticks;  /* 20 ms each, counted by the worker */
+    uint32_t sensor; /* the eye sensor's reading, above it the near limit; 0: none. Written by the worker */
+    uint32_t eyes;   /* see focus_zone.c; live view counts, the settings page sets it to 0 */
 };
 extern struct focus_bracket_state focus_bracket_state;
 
@@ -203,10 +306,14 @@ static inline uint32_t fb_step(uint32_t value, uint32_t last, uint32_t back) /* 
     return back ? (value ? value - 1u : last) : value < last ? value + 1u : 0u;
 }
 
-static inline uint32_t fb_rate_job(uint32_t options)
+static inline uint32_t fb_job_swap(uint32_t job, uint32_t press) /* there and back */
 {
-    uint32_t job = FB_JOB_FIELD(options, FB_RATE_SHIFT) + FB_JOB_SHUTTER;
-    return job < FB_JOBS ? job : job - FB_JOBS;
+    return press == FB_PRESS_TRASH_LONG && (job == FB_JOB_NOTHING || job == FB_JOB_MENU) ? job ^ FB_JOB_NOTHING ^ FB_JOB_MENU : job;
+}
+
+static inline uint32_t fb_job(uint32_t buttons, uint32_t press)
+{
+    return fb_job_swap((buttons >> 8u * press & 255u) ^ (press == FB_PRESS_RATE ? FB_JOB_SHUTTER : press == FB_PRESS_TRASH ? FB_JOB_SUBJECT : FB_JOB_NOTHING), press);
 }
 
 uint32_t focus_bracket_lock(const uint8_t *ctx, uint32_t mode); /* 1: electronic, as stock */
@@ -222,14 +329,25 @@ uint32_t focus_bracket_busy(uint32_t canon);
 uint32_t focus_bracket_let_go(void); /* PhotoOperator task, after each frame of a stack; 1: end it */
 void focus_bracket_step(void); /* worker, every tick */
 const uint32_t *focus_long_key(const uint32_t *key); /* PhotoOperator task */
+int32_t focus_fast_limit(int32_t limit);
+const void *focus_zone(const void *canon, uint32_t record);
+void focus_zone_eye(volatile uint16_t *message); /* live view's task */
+void focus_zone_shown(uint32_t view, const volatile uint16_t *result); /* same */
+const char *focus_zone_name(uint32_t extras, uint32_t shift);
 uint32_t focus_flash_on(void);
 int32_t focus_flash_sync(uint32_t caller);
 void focus_flash_ready(const uint8_t *shot, uint32_t *message);
 uint32_t focus_flash_way(uint32_t failed);
+uint32_t focus_flash_orders(void);
 void focus_flash_time(uint8_t *shot, uint64_t when[2]);
 void focus_flash_refresh(void); /* GUI task */
+const char *focus_flash_delay_name(void);
+void focus_flash_delay_step(uint32_t back, uint32_t preset); /* GUI task */
+void focus_stack_chosen(uint32_t on); /* GUI task */
 void focus_format(uint32_t card, uint32_t low_level); /* GUI task */
 void focus_subject_key(uint32_t event, uint32_t window); /* GUI task; window: live view's, or 0 */
+void focus_key_step(void);     /* worker, every tick, after focus_store_step */
+const char *focus_job_name(uint32_t job);
 uint32_t focus_subject_icon(uint32_t window, uint32_t force); /* GUI task; 0: go on with Canon's own */
 uint32_t focus_shutter_icon(uint32_t window, uint32_t shutter); /* GUI task; 1: show the item */
 uint32_t focus_picture(uint32_t picture); /* address of its drawing; 0: Canon's own */
@@ -243,5 +361,16 @@ void focus_bracket_rate_step(uint32_t back); /* GUI task */
 uint32_t focus_menu_info(uint32_t window);   /* GUI task; 1: used */
 void focus_zebra_step(void);   /* worker, every tick */
 void focus_store_step(void);   /* worker, every tick */
+void focus_sensor_step(void);  /* worker, every tick */
+const char *focus_sensor_name(void);
+uint32_t focus_menu_open(void);
+void focus_menu_ask(void);     /* GUI task: the page is to open with Canon's menu */
+void focus_menu_shown(void);   /* GUI task: Canon's menu is there */
+uint32_t focus_star(const uint8_t *shot);
+void focus_star_raw(volatile uint8_t *text, uint32_t bytes, const uint8_t *shot);
+void focus_frames(volatile uint8_t *job);
+uint32_t focus_frames_format(void);
+void focus_merge(volatile uint8_t *job);
+uint32_t focus_body(uint32_t mode); /* focus_body.c */
 extern const struct crop_store_api focus_store_api;
 #endif

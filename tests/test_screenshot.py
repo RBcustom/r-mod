@@ -294,7 +294,7 @@ class ContractsAndCatalog(unittest.TestCase):
                                                      ("multi_plan.h", "MULTI_MAX_TABLES"),
                                                      ("multi_plan.h", "MULTI_MAX_TABLES_SCREENSHOT"))}
         self.assertEqual((limits["CODE_PATCH_MAX_SCREENSHOT"], limits["MULTI_MAX_PAGES_SCREENSHOT"],
-                          limits["MULTI_MAX_TABLES_SCREENSHOT"]), (47, 29, 11))
+                          limits["MULTI_MAX_TABLES_SCREENSHOT"]), (96, 96, 15))
         for optional in ((), (ri.HOOK_EXTENSION,), (sc.HOOK_EXTENSION,), (ri.HOOK_EXTENSION, sc.HOOK_EXTENSION)):
             with self.subTest(optional=optional):
                 _, hooks, _ = feature_contract.load_hooks(optional_extensions=optional)

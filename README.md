@@ -11,12 +11,17 @@
 | **Stack while you hold the button** | Set the number of shots to 999 and let go when you have enough. |
 | **Flash with the electronic shutter** | For single photos and focus stacks. Manual flash power, at 1/50 or slower. |
 | **Your own frame rate** | 1 to 12, or 15 photos a second for Low-speed continuous. |
-| **RATE and trash button jobs** | Switch the shutter mode, the subject to detect, focus bracketing, exposure simulation or zebras. |
-| **More** | Zebras for photos, electronic exposures up to 30 seconds, shutter and subject icons, ISO dial to Auto, and Format card that keeps the mod. |
+| **High-resolution shot with flash** | The flash fires in all nine frames of an IBIS High-resolution shot. The camera can save the nine frames as RAW, and skip its own merging. |
+| **Lens or camera stabiliser alone** | Turn IBIS and the lens's IS on and off separately. New in 54, not tested in a camera yet. |
+| **RATE and trash button jobs** | A short and a long press each: shutter mode, subject to detect, focus bracketing, zebras, next AF method and 26 Canon functions. |
+| **Autofocus** | Your own size for Zone AF, Zone AF that focuses on the eye, and a less sensitive viewfinder sensor. |
+| **More** | Zebras for photos, electronic exposures from 30 seconds to 1/16000, a star on the first photo of each stack, shutter and subject icons, ISO dial to Auto, and Format card that keeps the mod. |
 
 You set all of this in the camera, on a settings page under Setup, **Firmware**, **INFO**.
 
-![The mod's settings page: jobs for the RATE and trash buttons, subject icon, ISO dial to Auto, electronic shutter 30 s, Format keeps mod, Flash with ES, Low-speed rate and zebras. A drawing, not a photo.](docs/images/focus-settings-page.png)
+![The five tabs of the mod's settings page: Buttons, Shutter, Focus, Stacks and Other. A drawing, not a photo.](docs/images/focus-settings-tabs.png)
+
+What changed: [Releases](https://github.com/RBcustom/r-mod/releases).
 
 **[Read the focus bracketing guide](docs/focus-bracketing.md)** for use and limits.
 

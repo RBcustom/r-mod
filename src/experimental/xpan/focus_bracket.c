@@ -192,16 +192,16 @@ CODE const struct fb_row *focus_bracket_row(uint32_t id, uint32_t phase)
     if (phase == FB_ENTER) {
         const uint8_t *ctx = context();
         uint32_t mode = *(const uint32_t *)(const void *)(ctx + FB_CTX_MODE), active = ours(ctx, id, mode);
-        uint32_t silent = id == FB_SEQUENCE && mode == FB_ELECTRONIC && focus_flash_on(); /* Canon's own lists, and the wait */
+        uint32_t silent = (id == FB_SEQUENCE || id == FB_HIGH_RES) && mode == FB_ELECTRONIC && focus_flash_on(); /* Canon's own lists, and the wait */
         PUT(active, active);
         PUT(hold, pressed());
         /* A flash that never reports "charged" must not stop the burst. */
         PUT(wait, (active || silent) && flash_in_use(ctx) && charged(ctx));
     }
-    if (id != FB_SEQUENCE || phase >= FB_PHASES)
-        return 0;
     if (phase >= FB_EXIT)
         PUT(wait, 0u);
+    if (id != FB_SEQUENCE || phase >= FB_PHASES)
+        return 0;
     if (!GET(active))
         return 0;
     return &fb_rows[phase];

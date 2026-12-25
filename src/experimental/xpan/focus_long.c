@@ -28,3 +28,21 @@ CODE const uint32_t *focus_long_key(const uint32_t *key)
     return mode == FB_ELECTRONIC && key[0] == 0u && key[1] == 0u && key[3] == 1u && key[8] == 0u && key[5] != 0u && key[5] != 0x10u
                ? single : key;
 }
+
+#define SETTINGS_SLOT 0x0001266cu
+#define SETTINGS_TABLE 0x3534u   /* the settings in use */
+#define SETTINGS_SHUTTER 0xb98u  /* 3: electronic */
+#define SENSOR_GROUPS 0x00126e08u /* six tables of 12 pointers, one for each range of exposure times (E083A434) */
+#define GROUP_FAST 9u            /* 1/16000 */
+
+/* The fastest time that can be set. The sensor's own data for it must be there. */
+CODE int32_t focus_fast_limit(int32_t limit)
+{
+    if (limit != FB_TV_CANON || !(__atomic_load_n(&focus_bracket_state.extras, __ATOMIC_ACQUIRE) & FB_FAST) ||
+        at(at(at(SETTINGS_SLOT) + SETTINGS_TABLE) + SETTINGS_SHUTTER) != 3u)
+        return limit;
+    for (uint32_t table = 0u; table < 6u; ++table)
+        if (!at(SENSOR_GROUPS + table * 48u + GROUP_FAST * 4u))
+            return limit;
+    return FB_TV_FAST;
+}

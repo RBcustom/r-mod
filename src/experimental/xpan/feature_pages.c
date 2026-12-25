@@ -40,7 +40,10 @@ extern void focus_bracket_lock_entry(void),focus_bracket_loop_entry(void),focus_
  focus_long_limit_entry(void),focus_long_key_entry(void),focus_format_entry(void),
  focus_subject_live_entry(void),focus_subject_info_entry(void),focus_iso_auto_entry(void),focus_subject_icon_entry(void),
  focus_menu_entry(void),focus_shutter_icon_entry(void),focus_picture_entry(void),focus_bracket_hold_entry(void),
- focus_flash_sync_entry(void),focus_flash_time_entry(void),focus_flash_ready_entry(void),focus_flash_way_entry(void),focus_flash_row_entry(void),focus_flash_stack_row_entry(void); /* focus_bracket_hooks.S */
+ focus_flash_sync_entry(void),focus_flash_time_entry(void),focus_flash_ready_entry(void),focus_flash_orders_entry(void),focus_flash_way_entry(void),focus_flash_row_entry(void),focus_flash_stack_row_entry(void),
+ focus_fast_limit_entry(void),focus_fast_clamp_entry(void),focus_fast_timing_entry(void),focus_fast_silent_entry(void),focus_fast_curtain_entry(void),
+ focus_fast_dark_entry(void),focus_fast_dark_row_entry(void),focus_zone_entry(void),focus_zone_eye_entry(void),focus_zone_shown_entry(void),focus_stack_entry(void),
+ focus_star_jpeg_entry(void),focus_star_raw_entry(void),focus_menu_shown_entry(void),focus_frames_entry(void),focus_frames_card1_entry(void),focus_frames_card2_entry(void),focus_merge_entry(void),focus_body_entry(void); /* focus_bracket_hooks.S */
 #endif
 #define CODE __attribute__((section(".resident_text")))
 #define DATA __attribute__((section(".resident_rodata")))

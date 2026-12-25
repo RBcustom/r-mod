@@ -1,14 +1,14 @@
 #ifndef R5_MULTI_PLAN_H
 #define R5_MULTI_PLAN_H
 #include <stdint.h>
-/* 26 before the focus bracketing build needed one more; only a count, no array has this size (the screenshot build has 29). */
-#define MULTI_MAX_PAGES 29u
-#define MULTI_MAX_TABLES 10u
+/* 26 before the focus bracketing build needed one more; only a count, no array has this size (96 since build 45: room for more). 16 tables would need memcpy, which is not linked. */
+#define MULTI_MAX_PAGES 96u
+#define MULTI_MAX_TABLES 15u
 /* --screenshot: + pages E04A8000 (GUI dispatch), E0CCB000 (JPEG encode),
  * E0549000 (INDEV_DevelopEnd); the E0C section adds one table. Sized for the
  * screenshot together with the record indicator (its page E07C6000). */
-#define MULTI_MAX_PAGES_SCREENSHOT 29u
-#define MULTI_MAX_TABLES_SCREENSHOT 11u
+#define MULTI_MAX_PAGES_SCREENSHOT 96u
+#define MULTI_MAX_TABLES_SCREENSHOT 15u
 #if defined(R5_SCREENSHOT) && R5_SCREENSHOT
 #undef MULTI_MAX_PAGES
 #undef MULTI_MAX_TABLES

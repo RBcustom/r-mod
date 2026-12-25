@@ -43,11 +43,16 @@ entry focus_bracket_drive_rule_entry
 
 /* E03E4FCA, 10 bytes: ldr.w r2,[r4,#0x534]; ldr.w r0,[r2,#0xb98]; cmp r0,#3, then beq E03E500A ("off").
  * r4 is Canon's settings store + 0x3000, r2 the settings: +8 shooting mode, +0x918 bracketing (property 0x8002006D),
- * +0xB98 shutter type, 3 electronic. r0 and r3 are dead. Bracketing on: the checks up to E03E4FEC without the one for bracketing. */
+ * +0xB98 shutter type, 3 electronic; [r4+0x5b8]: high-resolution shot on, 1 (property 0x800000E1). r0 and r3 are dead.
+ * All of Canon's checks up to E03E4FF6, without bracketing (outside bulb) and, with the switch, without those two. */
 entry focus_bracket_firing_entry
  ldr.w r2,[r4,#0x534]
+ ldr.w r3,[r4,#0x5b8]
+ ldr r3,[r3]
  ldr.w r0,[r2,#0xb98]
  cmp r0,#3
+ it ne
+ cmpne r3,#1
  bne 3f
  ldr r3,=focus_bracket_state
  ldr r3,[r3,#72]  /* options */
@@ -64,13 +69,14 @@ entry focus_bracket_firing_entry
  bne 1f
  ldr r0,[r2,#8]
  cmp r0,#4
- beq 1f
+ beq 2f
+1:
  ldrb.w r0,[r2,#0x4ec]
  cbnz r0,2f
  ldr.w r0,[r2,#0x4f4]
  cmp r0,#4
  beq 2f
- ldr pc,=0xe03e4fed
+ ldr pc,=0xe03e4ff7
 2:
  ldr pc,=0xe03e500b
 1:
@@ -457,6 +463,36 @@ entry focus_flash_way_entry
 1:
  ldr pc,=0xe0bab79f
 
+/* E0BAB740, 10 bytes, getting the flash ready: ldr r1,[r4,#0x44]; sub.w r8,r8,#0xc0; bl E0BA96F8, which chooses the orders the flash is told with (D900381C).
+ * r5: the way of firing, 3 on the signal. If the setting asks for it, do its first steps here and enter it where it goes on for a flash without the newer orders. */
+entry focus_flash_orders_entry
+ ldr r1,[r4,#0x44]
+ sub.w r8,r8,#0xc0
+ cmp r5,#3
+ bne 1f
+ push {r0-r3}
+ bl focus_flash_orders
+ cmp r0,#0
+ pop {r0-r3}
+ beq 1f
+ ldr r12,=0xffa0
+ ldr.w r12,[r12,#0x2c]
+ cmp.w r12,#0
+ beq 1f
+ ldr lr,=0xe0bab74b
+ push {r4-r8,lr}
+ ldr r5,=0xffa0
+ mov r4,r1
+ mov r1,r12
+ mov r6,r2
+ mov r7,r3
+ str r0,[r5,#8]
+ ldr r0,=0xd900381c
+ ldr pc,=0xe0ba9753
+1:
+ ldr lr,=0xe0bab74b
+ ldr pc,=0xe0ba96f9
+
 /* E0BA0D4C, 8 bytes, the row Flash firing of External Speedlite control: cmp.w r9,#0; beq E0BA0D5E; movs r3,#0xb.
  * r9: focus bracketing; 0xb: that reason for a grey row. It stays in Bulb, where the firing rule keeps the flash off too. r0-r3, r12, lr are dead. */
 entry focus_flash_stack_row_entry
@@ -499,4 +535,229 @@ entry focus_flash_time_entry
  ldr pc,=0xe0ca9411
 
 .ltorg
+
+/* E038AC70, 8 bytes: mov r0,r4; pop.w {r4,lr}; b E038AACC (Canon's further limits). r4 the fastest Tv of the user's range; not in movies. */
+entry focus_fast_limit_entry
+ mov r0,r4
+ bl focus_fast_limit
+ pop.w {r4,lr}
+ ldr pc,=0xe038aacd
+
+/* E03AEE82, 12 bytes: mov r0,r6; bl E0746BCA; cmp r0,#1; bne E03AEF12 (keep the upper limit); b E03AEF0C (perhaps leave it out). r5 the new Tv;
+ * r0-r3, r12, lr are dead. */
+entry focus_fast_clamp_entry
+ cmp.w r5,#0x2700
+ bgt 1f
+ mov r0,r6
+ ldr r3,=0xe0746bcb
+ blx r3
+ cmp r0,#1
+ bne 1f
+ ldr pc,=0xe03aef0d
+1:
+ ldr pc,=0xe03aef13
+
+/* E084EDE0, 8 bytes: cmp.w r0,#0x3600; bls E084EDF2; movs r0,#0 (the check's arguments). r0 is Tv + 0xF00, as in the next two. */
+entry focus_fast_timing_entry
+ cmp.w r0,#0x3900
+ bls 1f
+ movs r0,#0
+ ldr pc,=0xe084ede9
+1:
+ ldr pc,=0xe084edf3
+
+/* E084F120, 10 bytes: cmp.w r1,#0x3600; bhi E084F12E; bl E0BF6DB8. r0 Tv; r2, r3, r12, lr are dead. */
+entry focus_fast_silent_entry
+ cmp.w r1,#0x3900
+ bhi 1f
+ ldr r3,=0xe0bf6db9
+ blx r3
+ ldr pc,=0xe084f12b
+1:
+ ldr pc,=0xe084f12f
+
+/* E084F276, 10 bytes: cmp.w r1,#0x3600; bhi E084F294; bl E0BF6DB8. As above. */
+entry focus_fast_curtain_entry
+ cmp.w r1,#0x3900
+ bhi 1f
+ ldr r3,=0xe0bf6db9
+ blx r3
+ ldr pc,=0xe084f281
+1:
+ ldr pc,=0xe084f295
+
+/* E080C096, 10 bytes: push.w {r4-r10,lr}; mov r6,r0; mov r7,r3; mov r5,r2. The Tv is the first word on the stack; r12 is free. */
+entry focus_fast_dark_entry
+ push.w {r4-r10,lr}
+ mov r6,r0
+ mov r7,r3
+ mov r5,r2
+ ldr.w r12,[sp,#0x20]
+ cmp.w r12,#0x2700
+ ble 1f
+ mov.w r12,#0x2700
+ str.w r12,[sp,#0x20]
+1:
+ ldr pc,=0xe080c0a1
+
+/* E080C308, 8 bytes: push.w {r4-r8,lr}; mov r7,r1; mov r5,r0. r1 the Tv. */
+entry focus_fast_dark_row_entry
+ push.w {r4-r8,lr}
+ mov r7,r1
+ mov r5,r0
+ cmp.w r7,#0x2700
+ ble 1f
+ mov.w r7,#0x2700
+1:
+ ldr pc,=0xe080c311
+
+/* E05F7898, 8 bytes: add.w r0,r1,r0,lsl #3; add.w r0,r0,r4,lsl #3, then the end of the function. r0 the record for AF zone r5 (1: Zone AF), r2 the
+ * number of its table; r1-r3, r12, lr are dead. */
+entry focus_zone_entry
+ add.w r0,r1,r0,lsl #3
+ add.w r0,r0,r4,lsl #3
+ cmp r5,#1
+ bne 1f
+ mov r1,r2
+ bl focus_zone
+1:
+ ldr pc,=0xe05f78a1
+
+/* E06D2170, 8 bytes: mov r2,r0; ldr.w r0,[r9]; mov r4,r9. Live view is about to send the autofocus the message at r1, complete by now. */
+entry focus_zone_eye_entry
+ push {r0,r1}
+ mov r0,r1
+ bl focus_zone_eye
+ pop {r0,r1}
+ mov r2,r0
+ ldr.w r0,[r9]
+ mov r4,r9
+ ldr pc,=0xe06d2179
+
+/* E019CCDC, 8 bytes: ldrh.w r0,[r5,#0xae]; strh.w r0,[r4,#0x65a]. Live view (r4) keeps the place of the focus point from the result (r5). */
+entry focus_zone_shown_entry
+ ldrh.w r0,[r5,#0xae]
+ strh.w r0,[r4,#0x65a]
+ mov r0,r4
+ mov r1,r5
+ bl focus_zone_shown
+ ldr pc,=0xe019cce5
+
+/* E07DB862, 10 bytes: ldr r1,=171D8; movw r2,#0x20c4; ldr r1,[r1,#4]; str r0,[r2,r1]. The menu, or a button's job, sets focus bracketing to r0. */
+entry focus_stack_entry
+ push {r0,lr}
+ bl focus_stack_chosen
+ pop {r0,lr}
+ ldr r1,=0x171d8
+ movw r2,#0x20c4
+ ldr r1,[r1,#4]
+ str r0,[r2,r1]
+ ldr pc,=0xe07db86d
+
+/* E07F8EFC, 8 bytes: push.w {r0-r11,lr}; mov r4,r0; sub sp,#0xc. Gives a new shot its processing steps: r0 the job. */
+entry focus_frames_entry
+ push {r0-r3,r12,lr}
+ bl focus_frames
+ pop {r0-r3,r12,lr}
+ push.w {r0-r11,lr}
+ mov r4,r0
+ sub sp,#0xc
+ ldr pc,=0xe07f8f05
+
+/* E03E5C98, 10 bytes: movs r0,#1; strb.w r0,[r1,#0xc9]; ldr.w r0,[r4,#0x534]. r1 the settings; card 1's image quality becomes JPEG. */
+entry focus_frames_card1_entry
+ push {r1,r2}
+ bl focus_frames_format
+ pop {r1,r2}
+ strb.w r0,[r1,#0xc9]
+ ldr.w r0,[r4,#0x534]
+ ldr pc,=0xe03e5ca3
+
+/* E03E5FEE, 10 bytes: str r7,[sp]; bl E073ABB4; ldr.w r1,[r4,#0x534]. Card 2, one step earlier: the store itself lies on the end of the page. */
+entry focus_frames_card2_entry
+ str r7,[sp]
+ ldr r12,=0xe073abb5
+ blx r12
+ bl focus_frames_format
+ ldr.w r1,[r4,#0x534]
+ cmp r0,#1
+ bne 1f
+ ldr pc,=0xe03e5ff9
+1:
+ strb.w r0,[r1,#0xcf]
+ ldr pc,=0xe03e5fff
+
+/* E0804380, 8 bytes: ldr r0,[r5,#0x3c]; str r0,[r4,#4]; ldr r0,[r5,#0x40]; str r0,[r4,#0xc]. r4 the job that merges the frames; Canon pops lr next. */
+entry focus_merge_entry
+ ldr r0,[r5,#0x3c]
+ str r0,[r4,#4]
+ ldr r0,[r5,#0x40]
+ str r0,[r4,#0xc]
+ mov r0,r4
+ bl focus_merge
+ ldr pc,=0xe0804389
+
+/* E06F9CBC, 10 bytes: push.w {r2-r10,lr}; mov r4,r0; bl E06F9134. r0 the mode for the stabiliser in the camera; nothing else comes in. */
+entry focus_body_entry
+ push {r3,lr}
+ bl focus_body
+ pop {r3,lr}
+ push.w {r2-r10,lr}
+ mov r4,r0
+ ldr r12,=0xe06f9135
+ blx r12
+ ldr pc,=0xe06f9cc7
+
+/* E093D5FC, 8 bytes: push.w {r0-r11,lr}; mov r6,r0; sub sp,#0xb4. Writes the XMP text of a JPEG or HEIF: r2 the rating, r3 the shot. Two callers
+ * are for new photos (E091C1F4, E091F552; rating 0), the third is editing in the camera and stays as it is. */
+entry focus_star_jpeg_entry
+ cbnz r2,2f
+ ldr r12,=0xe091c1f9
+ cmp lr,r12
+ beq 1f
+ ldr r12,=0xe091f557
+ cmp lr,r12
+ bne 2f
+1:
+ push {r0-r3,r12,lr}
+ mov r0,r3
+ bl focus_star
+ str r0,[sp,#8]
+ pop {r0-r3,r12,lr}
+2:
+ push.w {r0-r11,lr}
+ mov r6,r0
+ sub sp,#0xb4
+ ldr pc,=0xe093d605
+
+/* E093DD96, 10 bytes: mov r3,r6; mov r2,r7; mov r1,r5; mov r0,r4; bl E093DB1A (its first half). That writes the XMP text of a RAW: r5 the text, r7 its
+ * room, r6 the shot. */
+entry focus_star_raw_entry
+ mov r3,r6
+ mov r2,r7
+ mov r1,r5
+ mov r0,r4
+ ldr r12,=0xe093db1b
+ blx r12
+ mov r0,r5
+ mov r1,r7
+ mov r2,r6
+ bl focus_star_raw
+ ldr pc,=0xe093dda3
+
+/* E0B16DA2, 10 bytes: push {r4,lr}; bl E0B16D7A; bl E0AB00BE. Opens Canon's menu, any of its pages; ours comes on top when all of it is there. */
+entry focus_menu_shown_entry
+ push {r4,lr}
+ bl 1f
+ bl focus_menu_shown
+ movs r0,#0
+ pop {r4,pc}
+1:
+ push {r4,lr}
+ ldr r12,=0xe0b16d7b
+ blx r12
+ ldr r12,=0xe0ab00bf
+ blx r12
+ ldr pc,=0xe0b16dad
+
 .section .note.GNU-stack,"",%progbits

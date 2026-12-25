@@ -1,4 +1,14 @@
 [
+ {"version": 54, "date": "2026-12-25", "notes": [
+   "The settings page has five tabs: Buttons, Shutter, Focus, Stacks and Other. Turn the main dial or tap a tab. Not tested in a camera yet.",
+   "IBIS (camera): use only the stabiliser in the lens or only the one in the camera. It starts as Canon made it. Not tested in a camera yet.",
+   "IBIS High-resolution shot: the flash can fire in all nine frames, the nine frames can be saved as JPEG or RAW + JPEG, and the camera can skip its own merging. Off until you turn it on.",
+   "Flash with the electronic shutter: Enable for X2T is for a Godox X2T without high-speed sync (tested with an X2T-C on firmware V1.4). ES flash delay moves the flash in steps of 0.1 ms. The dark band that appeared only in focus stacks is gone.",
+   "Star on 1st photo: the first photo of every focus stack gets one star. Keep bracketing on: focus bracketing comes back after you switch the camera off and on. Both are off until you turn them on.",
+   "RATE and trash have a job for a short and for a long press, chosen from a page of pictures, with 26 of Canon's own functions and Next AF method. Holding trash opens the settings page.",
+   "ES up to 1/16000: one stop shorter with the electronic shutter, in M and Tv. Off until you turn it on.",
+   "Zone AF: choose the width and height of its frame, and let it focus on an eye inside the frame. Viewfinder sensor: makes the eye sensor less sensitive.",
+   "Everything new starts as Canon made it, except the long press of trash. Your settings stay as they are."]},
  {"version": 36, "date": "2026-12-23", "notes": [
    "In the camera's own menu, Flash firing under External Speedlite control can now also be changed while focus bracketing is on."]},
  {"version": 35, "date": "2026-12-23", "notes": [

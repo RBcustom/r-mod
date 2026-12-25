@@ -27,8 +27,17 @@
 #define FD_MIN 3 /* Canon's own files use 0..2 */
 
 static const char path[] DATA = "B:/R5FPS.CFG", drive[] DATA = CROP_STORE_DRIVE;
-static uint32_t file[CROP_STORE_BYTES / 4u] __attribute__((aligned(64))); /* magic, rate, ~rate, zebra, ~zebra, options, ~options, zeros */
-static uint32_t ticks, loaded, seen, saved, changed_tick; /* all choices: rate | zebra << 8 | options << 16 */
+static uint32_t file[CROP_STORE_BYTES / 4u] __attribute__((aligned(64))); /* magic, rate, ~rate, zebra, ~zebra, options, ~options, extras, ~extras, buttons, ~buttons, zeros */
+static uint32_t loaded, seen, saved, changed_tick; /* all choices: rate | zebra << 8 | options << 16 */
+static uint32_t seen_extras, saved_extras, seen_buttons, saved_buttons;
+
+CODE static uint32_t buttons_valid(uint32_t buttons)
+{
+    for (uint32_t press = 0u; press < FB_PRESSES; ++press)
+        if (fb_job(buttons, press) >= FB_JOBS)
+            return 0u;
+    return 1u;
+}
 
 CODE static uint32_t load(void)
 {
@@ -43,15 +52,26 @@ CODE static uint32_t load(void)
         return 0u;
     if (f[4] == ~zebra && zebra <= FB_ZEBRAS) /* build 9 stored no zebra, those before 19 no options */
         rate |= zebra << 8;
-    if (!(f[5] & FB_OPTIONS_NEW) && job && job < FB_JOBS) /* an older build's choice stays; its "off" was the default and becomes the new one */
-        options = (options & ~(7u << FB_RATE_SHIFT)) | ((job < 2u ? job + FB_JOBS : job) - 2u) << FB_RATE_SHIFT;
-    if (f[6] == ~f[5] && options <= 0xffffu && FB_FLASH_FIELD(options) <= FB_FLASH_LAST && FB_JOB_FIELD(options, FB_TRASH_SHIFT) < FB_JOBS &&
-        FB_JOB_FIELD(options, FB_RATE_SHIFT) < FB_JOBS)
-        rate |= options << 16;
+    if (!(f[5] & FB_OPTIONS_NEW) && job && job < FB_OLD_JOBS) /* an older build's choice stays; its "off" was the default and becomes the new one */
+        options = (options & ~(7u << FB_RATE_SHIFT)) | ((job < 2u ? job + FB_OLD_JOBS : job) - 2u) << FB_RATE_SHIFT;
+    if (FB_FLASH_FIELD(options) == 3u) /* a test of build 46: "Enable"; its other test, 2, is now the X2T's */
+        options = (options & ~(31u << FB_FLASH_SHIFT)) | 1u << FB_FLASH_SHIFT;
+    if (f[6] == ~f[5] && options <= 0xffffu && FB_FLASH_FIELD(options) <= FB_FLASH_LAST && FB_JOB_FIELD(options, FB_TRASH_SHIFT) < FB_OLD_JOBS &&
+        FB_JOB_FIELD(options, FB_RATE_SHIFT) < FB_OLD_JOBS) {
+        job = FB_JOB_FIELD(options, FB_RATE_SHIFT) + FB_JOB_SHUTTER;
+        saved_buttons = ((job < FB_OLD_JOBS ? job : job - FB_OLD_JOBS) ^ FB_JOB_SHUTTER) << 8u * FB_PRESS_RATE |
+                        (FB_JOB_FIELD(options, FB_TRASH_SHIFT) ^ FB_JOB_SUBJECT) << 8u * FB_PRESS_TRASH;
+        rate |= (options & ~(7u << FB_TRASH_SHIFT | 7u << FB_RATE_SHIFT)) << 16;
+    }
+    if (f[10] == ~f[9] && buttons_valid(f[9])) /* builds before 38 stored none; theirs are in the options */
+        saved_buttons = f[9];
+    if (f[8] == ~f[7] && f[7] < FB_EXTRAS_END && FB_FRAMES_FIELD(f[7]) < FB_FRAMES_KINDS && FB_BODY_FIELD(f[7]) < FB_BODY_KINDS && FB_DELAY_FIELD(f[7]) < FB_DELAYS && FB_ZONE_FIELD(f[7], FB_ZONE_WIDTH_SHIFT) < FB_ZONE_WIDTHS &&
+        FB_ZONE_FIELD(f[7], FB_ZONE_HEIGHT_SHIFT) < FB_ZONE_HEIGHTS) /* builds before 37 stored none */
+        saved_extras = f[7];
     return rate;
 }
 
-CODE static void save(uint32_t all)
+CODE static void save(uint32_t all, uint32_t extras, uint32_t buttons)
 {
     volatile uint32_t *f = file; /* volatile: no memset is linked */
     for (uint32_t i = 0u; i < CROP_STORE_BYTES / 4u; ++i)
@@ -63,6 +83,10 @@ CODE static void save(uint32_t all)
     f[4] = ~f[3];
     f[5] = all >> 16 | FB_OPTIONS_NEW;
     f[6] = ~f[5];
+    f[7] = extras;
+    f[8] = ~extras;
+    f[9] = buttons;
+    f[10] = ~buttons;
     (void)A.remove(path); /* absent is fine */
     int32_t fd = A.create(path);
     if (fd < FD_MIN)
@@ -78,9 +102,12 @@ CODE static void save(uint32_t all)
 
 CODE void focus_store_step(void)
 {
-    uint32_t now = ++ticks, rate = __atomic_load_n(&focus_bracket_state.rate, __ATOMIC_ACQUIRE);
+    uint32_t now = focus_bracket_state.ticks + 1u, rate = __atomic_load_n(&focus_bracket_state.rate, __ATOMIC_ACQUIRE);
     uint32_t zebra = __atomic_load_n(&focus_bracket_state.zebra, __ATOMIC_ACQUIRE);
     uint32_t options = __atomic_load_n(&focus_bracket_state.options, __ATOMIC_ACQUIRE), all = rate | zebra << 8 | options << 16;
+    uint32_t extras = __atomic_load_n(&focus_bracket_state.extras, __ATOMIC_ACQUIRE);
+    uint32_t buttons = __atomic_load_n(&focus_bracket_state.buttons, __ATOMIC_ACQUIRE);
+    __atomic_store_n(&focus_bracket_state.ticks, now, __ATOMIC_RELEASE); /* nobody else writes it */
     if (!loaded) {
         if (now < BOOT_TICKS || now & (RETRY_TICKS - 1u) || !A.idle() || ((uint32_t (*)(const char *))CARD_READY)(drive) != 1u)
             return;
@@ -92,16 +119,26 @@ CODE void focus_store_step(void)
             __atomic_store_n(&focus_bracket_state.zebra, saved >> 8 & 0xffu, __ATOMIC_RELEASE);
         if (!options)
             __atomic_store_n(&focus_bracket_state.options, saved >> 16, __ATOMIC_RELEASE);
+        seen_extras = saved_extras;
+        if (!extras)
+            __atomic_store_n(&focus_bracket_state.extras, saved_extras, __ATOMIC_RELEASE);
+        seen_buttons = saved_buttons;
+        if (!buttons)
+            __atomic_store_n(&focus_bracket_state.buttons, saved_buttons, __ATOMIC_RELEASE);
         return;
     }
-    if (all != seen) {
+    if (all != seen || extras != seen_extras || buttons != seen_buttons) {
         seen = all;
+        seen_extras = extras;
+        seen_buttons = buttons;
         changed_tick = now;
     }
-    if (all == saved || now - changed_tick < QUIET_TICKS || !A.idle())
+    if ((all == saved && extras == saved_extras && buttons == saved_buttons) || now - changed_tick < QUIET_TICKS || !A.idle())
         return;
     saved = all; /* also after a failure: the next change tries again */
-    save(all);
+    saved_extras = extras;
+    saved_buttons = buttons;
+    save(all, extras, buttons);
 }
 
 #ifdef OBSERVER_FIRMWARE

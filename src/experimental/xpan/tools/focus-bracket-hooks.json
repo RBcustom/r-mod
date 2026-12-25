@@ -259,6 +259,14 @@
       "resume_thumb": 3770289529
     },
     {
+      "role": "flash_orders",
+      "va": 3770332992,
+      "length": 10,
+      "original_bytes": "616ca8f1c008fdf7d7ff",
+      "destination_symbol": "focus_flash_orders_entry",
+      "resume_thumb": 3770333003
+    },
+    {
       "role": "flash_way",
       "va": 3770333076,
       "length": 10,
@@ -273,6 +281,158 @@
       "original_bytes": "c7f6c5f5d0f8fc0203e0",
       "destination_symbol": "focus_flash_ready_entry",
       "resume_thumb": 3771372225
+    },
+    {
+      "role": "fastest_shutter",
+      "va": 3761810544,
+      "length": 8,
+      "original_bytes": "2046bde8104029e7",
+      "destination_symbol": "focus_fast_limit_entry",
+      "resume_thumb": 3761810125
+    },
+    {
+      "role": "fastest_shutter_limit",
+      "va": 3761958530,
+      "length": 12,
+      "original_bytes": "304697f3a1fe012842d13ee0",
+      "destination_symbol": "focus_fast_clamp_entry",
+      "resume_thumb": 3761958669
+    },
+    {
+      "role": "fast_timing",
+      "va": 3766808032,
+      "length": 8,
+      "original_bytes": "b0f5585f05d90020",
+      "destination_symbol": "focus_fast_timing_entry",
+      "resume_thumb": 3766808041
+    },
+    {
+      "role": "fast_timing_silent",
+      "va": 3766808864,
+      "length": 10,
+      "original_bytes": "b1f5585f03d8a7f347fe",
+      "destination_symbol": "focus_fast_silent_entry",
+      "resume_thumb": 3766808875
+    },
+    {
+      "role": "fast_timing_curtain",
+      "va": 3766809206,
+      "length": 10,
+      "original_bytes": "b1f5585f0bd8a7f39cfd",
+      "destination_symbol": "focus_fast_curtain_entry",
+      "resume_thumb": 3766809217
+    },
+    {
+      "role": "fast_dark_current",
+      "va": 3766534294,
+      "length": 10,
+      "original_bytes": "2de9f04706461f461546",
+      "destination_symbol": "focus_fast_dark_entry",
+      "resume_thumb": 3766534305
+    },
+    {
+      "role": "fast_dark_current_row",
+      "va": 3766534920,
+      "length": 8,
+      "original_bytes": "2de9f0410f460546",
+      "destination_symbol": "focus_fast_dark_row_entry",
+      "resume_thumb": 3766534929
+    },
+    {
+      "role": "af_zone_record",
+      "va": 3764353176,
+      "length": 8,
+      "original_bytes": "01ebc00000ebc400",
+      "destination_symbol": "focus_zone_entry",
+      "resume_thumb": 3764353185
+    },
+    {
+      "role": "af_zone_eye",
+      "va": 3765248368,
+      "length": 8,
+      "original_bytes": "0246d9f800004c46",
+      "destination_symbol": "focus_zone_eye_entry",
+      "resume_thumb": 3765248377
+    },
+    {
+      "role": "af_zone_shown",
+      "va": 3759787228,
+      "length": 8,
+      "original_bytes": "b5f8ae00a4f85a06",
+      "destination_symbol": "focus_zone_shown_entry",
+      "resume_thumb": 3759787237
+    },
+    {
+      "role": "bracketing_chosen",
+      "va": 3766335586,
+      "length": 10,
+      "original_bytes": "e24942f2c40249685050",
+      "destination_symbol": "focus_stack_entry",
+      "resume_thumb": 3766335597
+    },
+    {
+      "role": "star_jpeg",
+      "va": 3767784956,
+      "length": 8,
+      "original_bytes": "2de9ff4f0646adb0",
+      "destination_symbol": "focus_star_jpeg_entry",
+      "resume_thumb": 3767784965
+    },
+    {
+      "role": "star_raw",
+      "va": 3767786902,
+      "length": 10,
+      "original_bytes": "33463a4629462046fff7",
+      "destination_symbol": "focus_star_raw_entry",
+      "resume_thumb": 3767786915
+    },
+    {
+      "role": "menu_opened",
+      "va": 3769724322,
+      "length": 10,
+      "original_bytes": "10b5fff7e9ff99f789f9",
+      "destination_symbol": "focus_menu_shown_entry",
+      "resume_thumb": 3769724333
+    },
+    {
+      "role": "shot_steps",
+      "va": 3766456060,
+      "length": 8,
+      "original_bytes": "2de9ff4f044683b0",
+      "destination_symbol": "focus_frames_entry",
+      "resume_thumb": 3766456069
+    },
+    {
+      "role": "frames_format_card1",
+      "va": 3762183320,
+      "length": 10,
+      "original_bytes": "012081f8c900d4f83405",
+      "destination_symbol": "focus_frames_card1_entry",
+      "resume_thumb": 3762183331
+    },
+    {
+      "role": "frames_format_card2",
+      "va": 3762184174,
+      "length": 10,
+      "original_bytes": "009754f3e0fdd4f83415",
+      "destination_symbol": "focus_frames_card2_entry",
+      "resume_thumb": 3762184185
+    },
+    {
+      "role": "merge_steps",
+      "va": 3766502272,
+      "length": 8,
+      "original_bytes": "e86b6060286ce060",
+      "destination_symbol": "focus_merge_entry",
+      "resume_thumb": 3766502281
+    },
+    {
+      "role": "body_stabiliser",
+      "va": 3765411004,
+      "length": 10,
+      "original_bytes": "2de9fc470446fff737fa",
+      "destination_symbol": "focus_body_entry",
+      "resume_thumb": 3765411015
     }
   ],
   "source_guard_pages": [

@@ -1499,6 +1499,12 @@
       "sha256": "1740839aa143aa431b8aa0f3046b72d389c3dc139ffb20767f46f365cab1b013"
     },
     {
+      "name": "focus_bracket_page_e03e5000",
+      "address": 3762180096,
+      "bytes": 4096,
+      "sha256": "5dddae1344b9e94bee2f239dade2f68f46a51c3799a04e348ba5b1122b75c96f"
+    },
+    {
       "name": "focus_bracket_page_e0600000",
       "address": 3764387840,
       "bytes": 4096,
@@ -1863,6 +1869,72 @@
       "address": 3770331136,
       "bytes": 4096,
       "sha256": "9efeb8e37af8fae3af8c449ca7e812b4a16efd2101275b5180b2f0ca54e1b8e7"
+    },
+    {
+      "name": "focus_bracket_page_e05f7000",
+      "address": 3764350976,
+      "bytes": 4096,
+      "sha256": "5c1a593a5897916da3c5f01600c5e1e0a9cfc888d52f0dddab230b574d969255"
+    },
+    {
+      "name": "focus_bracket_page_e019c000",
+      "address": 3759783936,
+      "bytes": 4096,
+      "sha256": "bd095d4957b75a2270845d0612daa5cd98ef8302872f05e9ec5e3691d4eb4ebd"
+    },
+    {
+      "name": "focus_bracket_page_e06d2000",
+      "address": 3765248000,
+      "bytes": 4096,
+      "sha256": "0cc9a8b3a8dcd4bb226ec148e679152a27916e9c259e04eb8852e5e6218bc120"
+    },
+    {
+      "name": "focus_bracket_page_e080c000",
+      "address": 3766534144,
+      "bytes": 4096,
+      "sha256": "c4a8f188eb2b26cd6ffa346ec8740a46bd17a91c07fdc75ace6210a115250fb4"
+    },
+    {
+      "name": "focus_bracket_page_e084e000",
+      "address": 3766804480,
+      "bytes": 4096,
+      "sha256": "369c7ff702ff1a33111df1bed2e7279a3bacf34ed02f638b2a18723beeec42dd"
+    },
+    {
+      "name": "focus_bracket_page_e084f000",
+      "address": 3766808576,
+      "bytes": 4096,
+      "sha256": "e2b93d7a8ddc7b6216c97f936a6d6f0ca3fc78ac1b1515e392a64089f60dbdf0"
+    },
+    {
+      "name": "focus_bracket_page_e093d000",
+      "address": 3767783424,
+      "bytes": 4096,
+      "sha256": "fb01bed69caf6e465797110ebff25bb4e7421d6d7cb5ffb407080208ff6a696f"
+    },
+    {
+      "name": "focus_bracket_page_e0b16000",
+      "address": 3769720832,
+      "bytes": 4096,
+      "sha256": "32d28f373e1e4ec57a9050bc1ad52eee95311ced00af166defd296d3d1645356"
+    },
+    {
+      "name": "focus_bracket_page_e07f8000",
+      "address": 3766452224,
+      "bytes": 4096,
+      "sha256": "27ac9ba41683fdbdd328fed35460f6db30e1668ed9694c48809cea75c9205981"
+    },
+    {
+      "name": "focus_bracket_page_e0804000",
+      "address": 3766501376,
+      "bytes": 4096,
+      "sha256": "e5bc35d7a873813003d32ffbc538d14e1a588c4b669f7ac4135ca17923d51ff5"
+    },
+    {
+      "name": "focus_bracket_page_e06f9000",
+      "address": 3765407744,
+      "bytes": 4096,
+      "sha256": "0c703d11e565cc5a983431fbc794d36c20001cf4e9be65d86943f0b6830270fc"
     }
   ]
 }

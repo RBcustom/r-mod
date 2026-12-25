@@ -261,7 +261,9 @@ CODE void sound_worker_entry(void *arg)
         /* --focus-bracket: end a flash wait that lasts too long; load and save the frame rate while Canon is idle. */
         focus_bracket_step();
         focus_store_step();
+        focus_key_step();
         focus_zebra_step();
+        focus_sensor_step();
 #endif
         boot_mmu_tick();
         if (sound_worker_api.sleep_ms) {
