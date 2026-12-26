@@ -34,6 +34,24 @@
  *                         ends a stack whose lens cannot go further, by the same way. A stack started without the button held (a
  *                         tap, the self-timer, an app) runs on as stock, until the button is pressed and let go. Any shutter mode.
  *
+ *  A to B (focus_far.c, focus_keys.c), off unless chosen: while focus bracketing is on, RATE marks point A, where the lens is now, and the subject's
+ *                         icon becomes Canon's one for focus bracketing. A stack then runs from where the lens is (B) to A and ends by the way of
+ *                         E0C7DC86 above. The worker asks the lens for its focus position with Canon's E0A2D860, so a lens that does not
+ *                         answer cannot stop the shooting.
+ *  E0A2D0EA lens count    after each One-Shot AF Canon starts the count of the lens anew. While A is marked, what it was is added up first.
+ *  E0C7DA28 shots         Canon's own number of shots stays. Unless it is 999, such a stack takes that many photos, evenly from B to A.
+ *  E09BB716 step          with 999 shots the size of Canon's step stays, else it is an equal part of the way from B to A, at least 1. Worked out once,
+ *                         before the first photo. Towards A, and the last one lands on A.
+ *  E0AB8012 first move    "Start before focus", off unless chosen: before the first photo Canon moves the lens by nothing and waits for it. Now by
+ *                         that many of the user's steps, nearer (through E09BB716). Not from A to B. The number of shots stays.
+ *  Past 30 s (focus_bulb.c); off unless chosen: in M the dial of the shutter speed goes on after 30 s. The exposure is Canon's alone.
+ *  E038A12A next speed    in M at 30 s, clicks to a slower one are counted. The GUI task then sets Canon's own Bulb timer, as Canon's menu does,
+ *                         60 to 900 s, and the mode B, as Canon's screens for the mode do. Back below 60 s it sets M again.
+ *  E06D5B8E dial          (what, dial): in B the dial that had the shutter speed in M counts clicks as well; Canon would give it the aperture.
+ *  E062C4C0 its text      with the timer on the seconds are drawn where BULB would be.
+ *
+ *  Time per photo         E0C9C210 (above): a stack gets the chosen time as its frame rate, in any shutter mode.
+ *
  *  Frame rate of Low-speed continuous (drive mode 5 only, with and without bracketing):
  *  E0B44628 Q screen key  on the drive mode item INFO takes the next rate: Canon's own, 1 to 12, 15. Canon uses INFO there
  *                         only for the self-timer. Its handler then runs as for every key.
@@ -196,6 +214,7 @@
 #define FB_WAIT_TICKS 3000u     /* worker ticks of 20 ms: at least 60 s */
 #define FB_CTX_SLOT UINT32_C(0x0001259c)
 #define FB_CTX_MODE 0x5c4u
+#define FB_CTX_TAKEN 0x5d0u /* 1 as a stack begins, one more with each photo */
 #define FB_CTX_TV 0xf9cu        /* signed half-word */
 #define FB_TV_BULB (-0x2100)
 /* state.options, 0 for a mod with everything on: one bit for each switch that is off, in the page's order */
@@ -246,7 +265,13 @@ enum { FB_PRESS_RATE, FB_PRESS_RATE_LONG, FB_PRESS_TRASH, FB_PRESS_TRASH_LONG, F
 #define FB_BODY_SHIFT 23u /* the stabiliser in the camera: 0 follows the lens, as Canon has it, 1 off, 2 on */
 #define FB_BODY_KINDS 3u
 #define FB_BODY_FIELD(extras) ((extras) >> FB_BODY_SHIFT & 3u)
-#define FB_EXTRAS_END (1u << 25)
+#define FB_TIME_SHIFT 25u /* the least time from one photo of a stack to the next: 0 as fast as it goes, else see focus_bracket.c */
+#define FB_TIMES 8u
+#define FB_TIME_FIELD(extras) ((extras) >> FB_TIME_SHIFT & 7u)
+#define FB_BULB (1u << 28) /* the shutter speed goes past 30 s */
+#define FB_A_TO_B (1u << 29) /* RATE marks where stacks end */
+#define FB_EXTRAS_END (1u << 30)
+#define FB_FRONTS 11u /* state.front */
 #define FB_BUS_LOCK 0xe04f9621u /* the I2C bus: its power, a channel, one transfer (0: good) */
 #define FB_BUS_UNLOCK 0xe04f96b3u
 #define FB_BUS_OPEN 0xe05723b3u
@@ -256,6 +281,7 @@ enum { FB_PRESS_RATE, FB_PRESS_RATE_LONG, FB_PRESS_TRASH, FB_PRESS_TRASH_LONG, F
 #define FB_TV_CANON 0x2700     /* 1/8000 */
 #define FB_TV_FAST 0x2a00      /* 1/16000 */
 #define FB_FORMAT_PROGRESS 0xe0c11297u /* the format screen's callback */
+#define FB_SLEEP_MS 0xe07f1703u
 #define FB_WAIT_SLOT UINT32_C(0x00012594) /* wait-bit module; its ignore mask is at +0x80 */
 #define FB_CTX_EXTERNAL 0x264u  /* EfStatus.IsExternalFlash */
 #define FB_CTX_CHARGE 0x28cu    /* bit 2: EfStatus.fExtChargeOK */
@@ -282,6 +308,9 @@ struct focus_bracket_api {
 };
 extern const struct focus_bracket_api focus_bracket_api;
 
+#define FB_NOTES 64u
+enum { FB_NOTE_READ = 1, FB_NOTE_SHOTS, FB_NOTE_FAR, FB_NOTE_CANON, FB_NOTE_FRAME, FB_NOTE_MOVE, FB_NOTE_END, FB_NOTE_RESTART }; /* kind << 28 | 28 bits */
+#define FB_NOTE_NONE 0x07ffffff /* no answer */
 struct focus_bracket_state {
     uint32_t active; /* this burst uses the merged lists; set at every ENTER */
     uint32_t wait;   /* this burst waits for the flash */
@@ -298,6 +327,22 @@ struct focus_bracket_state {
     uint32_t ticks;  /* 20 ms each, counted by the worker */
     uint32_t sensor; /* the eye sensor's reading, above it the near limit; 0: none. Written by the worker */
     uint32_t eyes;   /* see focus_zone.c; live view counts, the settings page sets it to 0 */
+    int32_t bulb_clicks; /* to longer times than 30 s, for the GUI task */
+    uint32_t lens_ask;   /* 1: the worker is to read the focus position of the lens. Then 0, and */
+    uint32_t lens_good;  /* 1: lens_position is that */
+    int32_t lens_position;
+    uint32_t far_set;    /* point A is marked, at far. Both the GUI task's; lost at power-off, as the lens counts anew then */
+    int32_t far;
+    uint32_t goal_set;   /* this stack goes from A to B; this and the next four are worked out as it begins */
+    int32_t left;        /* pulses still to go to A; then the autofocus task's */
+    int32_t base;        /* what the lens had counted when Canon started its count anew, added up; the autofocus task's */
+    uint32_t moves;      /* steps done; the autofocus task's */
+    uint32_t steps;      /* still to go, the last one stays 1. 0: the user's increment, as many as it takes */
+    uint32_t front;      /* steps a stack starts nearer than the focus, 0 to 10; written like rate */
+    uint32_t pull;       /* the next move of the lens is that */
+    uint32_t later;      /* tick at which the worker notes where the lens ended; 0: none */
+    uint32_t noted;      /* how many notes there were, for a test; focus_store.c keeps the last ones */
+    uint32_t notes[FB_NOTES];
 };
 extern struct focus_bracket_state focus_bracket_state;
 
@@ -326,6 +371,17 @@ void focus_bracket_key(void);                     /* INFO on the Q screen, GUI t
 const char *focus_bracket_name(uint32_t string);  /* text for a string id; 0: Canon's */
 uint32_t focus_bracket_wait_bits(void);
 uint32_t focus_bracket_busy(uint32_t canon);
+uint32_t focus_lens_position(int32_t *position); /* any task but the worker; 1: read. Waits up to 0.4 s */
+void focus_lens_step(void);    /* worker, every tick */
+void focus_far_choose(void);   /* GUI task: A to B on or off; forgets A */
+void focus_far_mark(void);     /* GUI task: A is where the lens is now; none if it does not answer */
+void focus_far_restart(void);  /* autofocus task: Canon is about to start the count of the lens anew */
+uint32_t focus_far_shots(uint32_t canon); /* PhotoOperator task, at the start of a stack: its number of shots */
+uint32_t focus_far_width(uint32_t width); /* the task that asks for the move before the first photo: its width */
+const char *focus_front_name(void);
+int32_t focus_far_pulses(int32_t pulses, uint32_t width); /* autofocus task: the step to the next photo */
+uint32_t focus_far_reached(void); /* PhotoOperator task, twice after each frame: 0 no, 1 end the stack, 2 not from A to B */
+const char *focus_time_name(void);
 uint32_t focus_bracket_let_go(void); /* PhotoOperator task, after each frame of a stack; 1: end it */
 void focus_bracket_step(void); /* worker, every tick */
 const uint32_t *focus_long_key(const uint32_t *key); /* PhotoOperator task */
@@ -372,5 +428,9 @@ void focus_frames(volatile uint8_t *job);
 uint32_t focus_frames_format(void);
 void focus_merge(volatile uint8_t *job);
 uint32_t focus_body(uint32_t mode); /* focus_body.c */
+uint32_t focus_bulb_dial(uint32_t kind, uint32_t dial); /* focus_bulb.c */
+void focus_bulb_slower(const int32_t *step);
+void focus_bulb_refresh(uint32_t window);
+uint32_t focus_bulb_text(char *text);
 extern const struct crop_store_api focus_store_api;
 #endif

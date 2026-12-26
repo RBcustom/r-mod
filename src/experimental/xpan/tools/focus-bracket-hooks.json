@@ -433,6 +433,62 @@
       "original_bytes": "2de9fc470446fff737fa",
       "destination_symbol": "focus_body_entry",
       "resume_thumb": 3765411015
+    },
+    {
+      "role": "bulb_dial",
+      "va": 3765263246,
+      "length": 10,
+      "original_bytes": "38b50c46054645f063fc",
+      "destination_symbol": "focus_bulb_dial_entry",
+      "resume_thumb": 3765263257
+    },
+    {
+      "role": "bulb_text",
+      "va": 3764569280,
+      "length": 8,
+      "original_bytes": "f0b50c468db00546",
+      "destination_symbol": "focus_bulb_text_entry",
+      "resume_thumb": 3764569289
+    },
+    {
+      "role": "far_shots",
+      "va": 3771193896,
+      "length": 10,
+      "original_bytes": "2168d0f8600ec1f88800",
+      "destination_symbol": "focus_far_shots_entry",
+      "resume_thumb": 3771193907
+    },
+    {
+      "role": "bulb_slower",
+      "va": 3761807658,
+      "length": 10,
+      "original_bytes": "2de9f8430446dff8d083",
+      "destination_symbol": "focus_bulb_slower_entry",
+      "resume_thumb": 3761807669
+    },
+    {
+      "role": "far_width",
+      "va": 3769335826,
+      "length": 12,
+      "original_bytes": "0020019060880395adf80800",
+      "destination_symbol": "focus_far_width_entry",
+      "resume_thumb": 3769335839
+    },
+    {
+      "role": "far_pulses",
+      "va": 3768301334,
+      "length": 10,
+      "original_bytes": "a16803b02846bde8f043",
+      "destination_symbol": "focus_far_pulses_entry",
+      "resume_thumb": 3768301345
+    },
+    {
+      "role": "far_restart",
+      "va": 3768766698,
+      "length": 10,
+      "original_bytes": "3ff57dfb6068002802d0",
+      "destination_symbol": "focus_far_restart_entry",
+      "resume_thumb": 3768766709
     }
   ],
   "source_guard_pages": [

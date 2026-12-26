@@ -70,8 +70,17 @@
 
 static const uint32_t pictures[4] DATA = {0x400003cfu, 0x4000087du, 0x4000087cu, 0x4000087eu}; /* OFF, person, dog, car */
 static const uint8_t places[3][4] DATA = {{121u, 60u, 36u, 32u}, {13u, 60u, 32u, 28u}, {15u, 46u, 32u, 28u}}; /* x/4, y, height, picture height */
-static uint32_t drawn; /* GUI task only */
+static uint32_t drawn, marked_at; /* GUI task only */
+#define ICON_STACK 0x400004ffu /* Canon's for focus bracketing: point A is marked */
+#define BLINK_TICKS 15u        /* the icon goes away for 0.3 s at every new mark */
+#define EXTRAS __atomic_load_n(&focus_bracket_state.extras, __ATOMIC_ACQUIRE)
 static void restore_stack(void);
+
+/* GUI task. RATE marks point A now. */
+CODE static uint32_t marking(void)
+{
+    return EXTRAS & FB_A_TO_B && focus_bracket_api.lv_state() != MOVIE && ((uint32_t (*)(void))FK_GET_BRACKET)() == 1u;
+}
 
 /* GUI task, at every refresh of live view. */
 CODE uint32_t focus_subject_icon(uint32_t window, uint32_t force)
@@ -80,6 +89,7 @@ CODE uint32_t focus_subject_icon(uint32_t window, uint32_t force)
     uint32_t tracking[3], screen, now = 0u;
     focus_flash_refresh();
     restore_stack();
+    focus_bulb_refresh(window);
     if (visible(ICON_LENS)) {
         drawn = ~0u;
         return 0u;
@@ -87,17 +97,19 @@ CODE uint32_t focus_subject_icon(uint32_t window, uint32_t force)
     *(volatile uint32_t *)CANON_LENS_SHOWN = 0u;
     ((void (*)(uint32_t *))FK_GET_TRACKING)(tracking);
     screen = ((uint32_t (*)(void))FK_SCREEN)();
-    if (!(OPTIONS & FB_NO_ICON) && screen <= 1u && tracking[0] <= 3u && ((uint32_t (*)(uint32_t))FK_INFO_SHOWN)(INFO_EXPOSURE)) {
+    uint32_t stack = __atomic_load_n(&focus_bracket_state.far_set, __ATOMIC_ACQUIRE) && marking();
+    if (stack ? screen <= 1u && TICKS - marked_at >= BLINK_TICKS
+              : !(OPTIONS & FB_NO_ICON) && screen <= 1u && tracking[0] <= 3u && ((uint32_t (*)(uint32_t))FK_INFO_SHOWN)(INFO_EXPOSURE)) {
         if (screen && ((uint32_t (*)(void))FK_POSTURE)())
             screen = 2u;
-        now = 1u + tracking[0] + 4u * screen;
+        now = 1u + (stack ? 4u : tracking[0]) + 5u * screen;
     }
     if (now == drawn && !force)
         return 1u;
     drawn = now;
     if (now) {
         const uint8_t *place = places[screen];
-        uint32_t look[3] = {pictures[tracking[0]], place[3] | 100u << 16, 100u}, angle = 0u;
+        uint32_t look[3] = {stack ? ICON_STACK : pictures[tracking[0]], place[3] | 100u << 16, 100u}, angle = 0u;
         ((uint32_t (*)(uint32_t, uint32_t, const void *, uint32_t, uint32_t))FK_ITEM_SET)(window, ICON_ANGLE, &angle, 4u, ICON);
         ((void (*)(uint32_t, uint32_t, const void *))FK_ITEM_PICTURE)(window, ICON, look);
         ((void (*)(uint32_t, uint32_t, uint32_t))FK_ITEM_PLACE)(window, 1u, ICON);
@@ -235,6 +247,17 @@ CODE void focus_subject_key(uint32_t event, uint32_t window)
     uint32_t press = event & ~1u, slot = press == PRESS_ERASE ? FB_PRESS_TRASH : FB_PRESS_RATE, buttons = BUTTONS, waits;
     if ((press != PRESS_ERASE && press != PRESS_RATE) || ((uint32_t (*)(void))FK_RECORDING)())
         return;
+    if (press == PRESS_RATE && marking()) { /* the button does nothing else then */
+        pressed = 0u;
+        __atomic_store_n(&held, 0u, __ATOMIC_RELEASE);
+        if (event != press)
+            return;
+        focus_far_mark();
+        marked_at = TICKS;
+        if (window && focus_subject_icon(window, 0u))
+            ((void (*)(uint32_t))FK_REDRAW)(window);
+        return;
+    }
     waits = fb_job(buttons, slot + 1u) != FB_JOB_NOTHING;
     if (event == press) {
         pressed = waits ? press : 0u;

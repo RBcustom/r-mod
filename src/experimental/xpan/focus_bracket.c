@@ -82,6 +82,15 @@ static const uint8_t limits[FB_RATES] DATA = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11,
 static const char names[FB_RATES + 1u][24] DATA = {"Low speed stock fps", NAME(1), NAME(2), NAME(3), NAME(4), NAME(5), NAME(6),
                                                 NAME(7), NAME(8), NAME(9), NAME(10), NAME(11), NAME(12), NAME(15)};
 
+/* Time per photo, and the rate for it in thousandths of a photo per second. Canon counts in us with 64 bits (E0C9C2B4). */
+static const struct { char name[8]; uint32_t rate; } times[FB_TIMES] DATA = {
+    {"Canon", 0u}, {"1 s", 1000u}, {"2 s", 500u}, {"3 s", 333u}, {"5 s", 200u}, {"8 s", 125u}, {"10 s", 100u}, {"15 s", 66u}};
+
+CODE const char *focus_time_name(void)
+{
+    return times[FB_TIME_FIELD(GET(extras))].name;
+}
+
 CODE static uint32_t continuous(uint32_t drive)
 {
     return drive == 4u || drive == FB_LOW_SPEED || drive == 8u || drive == FB_HIGH_SPEED_PLUS;
@@ -103,7 +112,8 @@ CODE const uint32_t *focus_bracket_params(uint32_t id, uint32_t mode, uint32_t t
         rate = 0u;
     drive = focus_bracket_drive(drive);
     uint32_t silent_flash = mode == FB_ELECTRONIC && focus_flash_on() && flash_in_use(ctx);
-    if (!mine && !rate && !silent_flash)
+    uint32_t slow = id == FB_SEQUENCE && !bulb(ctx) ? times[FB_TIME_FIELD(GET(extras))].rate : 0u;
+    if (!mine && !rate && !silent_flash && !slow)
         return 0;
     const uint32_t *block = focus_bracket_timing(mine ? FB_TIMING : id, mode, third);
     if (!block)
@@ -115,6 +125,8 @@ CODE const uint32_t *focus_bracket_params(uint32_t id, uint32_t mode, uint32_t t
         fps = limits[rate - 1u] * 1000u;
     if (silent_flash && fps != UINT32_MAX && fps > FB_FLASH_FPS)
         fps = FB_FLASH_FPS;
+    if (slow && fps != UINT32_MAX && fps > slow)
+        fps = slow;
     if (fps == block[0])
         return block;
     for (uint32_t i = 1u; i < FB_TIMING_WORDS; ++i)
@@ -214,6 +226,9 @@ CODE uint32_t focus_bracket_wait_bits(void)
 
 CODE uint32_t focus_bracket_let_go(void)
 {
+    uint32_t far = focus_far_reached();
+    if (far != 2u)
+        return far;
     return *(const uint32_t *)(const void *)(context() + FB_CTX_SHOTS) == FB_SHOTS_HOLD && GET(hold) && !pressed();
 }
 

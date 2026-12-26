@@ -94,16 +94,18 @@
 #define ASK_TICKS 500u /* ten seconds */
 #define BUTTONS __atomic_load_n(&focus_bracket_state.buttons, __ATOMIC_ACQUIRE)
 
-enum { LINE_RATE_BUTTON, LINE_RATE_HELD, LINE_TRASH, LINE_TRASH_HELD, LINE_ICON, LINE_ISO, LINE_LONG, LINE_FORMAT, LINE_FLASH, LINE_DELAY, LINE_RATE, LINE_ZEBRA, LINE_FAST, LINE_KEEP, LINE_STAR, LINE_FRAMES, LINE_NO_MERGE, LINE_BODY, LINE_ZONE_WIDTH, LINE_ZONE_HEIGHT, LINE_ZONE_EYE, LINE_SENSOR, LINE_READING, LINE_EYES, LINES };
+enum { LINE_RATE_BUTTON, LINE_RATE_HELD, LINE_TRASH, LINE_TRASH_HELD, LINE_ICON, LINE_ISO, LINE_LONG, LINE_FORMAT, LINE_FLASH, LINE_DELAY, LINE_RATE, LINE_ZEBRA, LINE_FAST, LINE_KEEP, LINE_STAR, LINE_FRAMES, LINE_NO_MERGE, LINE_BODY, LINE_TIME, LINE_BULB, LINE_ZONE_WIDTH, LINE_ZONE_HEIGHT, LINE_ZONE_EYE, LINE_SENSOR, LINE_READING, LINE_EYES, LINE_FAR, LINE_FRONT, LINES };
 static const char labels[LINES][24] DATA = {"RATE, short press", "RATE, long press", "Trash, short press", "Trash, long press", "Subject icon", "ISO dial to Auto", "Elec. shutter 30 s",
-                                            "Format keeps mod", "Flash with ES", "ES flash delay", "Low-speed rate", "Zebras", "ES up to 1/16000", "Keep bracketing on", "Star on 1st photo", "High-res: save 9", "High-res: no merge", "IBIS (camera)", "Zone AF width", "Zone AF height", "Zone AF on eye", "Viewfinder sensor",
-                                            "Sensor / limit", "Zone eyes seen"};
+                                            "Format keeps mod", "Flash with ES", "ES flash delay", "Low-speed rate", "Zebras", "ES up to 1/16000", "Keep bracketing on", "Star on 1st photo", "High-res: save 9", "High-res: no merge", "IBIS (camera)", "Time per photo", "Shutter past 30 s", "Zone AF width", "Zone AF height", "Zone AF on eye", "Viewfinder sensor",
+                                            "Sensor / limit", "Zone eyes seen", "Focus stack", "Start before focus"};
 _Static_assert(LINE_TRASH_HELD + 1 == FB_PRESSES, "the first lines are the presses");
 static const char on_off[2][8] DATA = {"Enable", "Disable"};
 static const char flash_names[FB_FLASH_LAST + 1u][16] DATA = {"Disable", "Enable", "Enable for X2T"};
 static const char body_names[FB_BODY_KINDS][20] DATA = {"With lens switch", "Off", "On"};
+static const char bulb_names[2][16] DATA = {"Disable", "Up to 900 s"};
+static const char far_names[2][20] DATA = {"Number of shots", "A to B with RATE"};
 static const char frame_names[FB_FRAMES_KINDS][12] DATA = {"Disable", "JPEG", "RAW + JPEG"};
-static const char title[] DATA = "R5 mod settings, v54"; /* the build number; tools/make_share.py refuses any other */
+static const char title[] DATA = "R5 mod settings, v60"; /* the build number; tools/make_share.py refuses any other */
 /* The layout has six rows with a value (0x0A to 0x0F) and six empty ones (4 to 9); one of those is made like the others, five are the tabs. */
 #define ROWS 7u /* on the screen; no tab has more lines */
 static const uint16_t rows[ROWS] DATA = {0x0au, 0x0bu, 0x0cu, 0x0du, 0x0eu, 0x0fu, 0x04u};
@@ -118,9 +120,9 @@ static const char tab_names[TABS][8] DATA = {"Buttons", "Shutter", "Focus", "Sta
 /* The first tab begins with the presses: close_grid counts on it. */
 static const uint8_t tabs[TABS][ROWS] DATA = {
     {LINE_RATE_BUTTON, LINE_RATE_HELD, LINE_TRASH, LINE_TRASH_HELD, LINE_ISO, LINES, LINES},
-    {LINE_FLASH, LINE_DELAY, LINE_LONG, LINE_FAST, LINE_RATE, LINES, LINES},
+    {LINE_FLASH, LINE_DELAY, LINE_LONG, LINE_FAST, LINE_RATE, LINE_BULB, LINES},
     {LINE_ZONE_WIDTH, LINE_ZONE_HEIGHT, LINE_ZONE_EYE, LINE_EYES, LINE_ICON, LINES, LINES},
-    {LINE_KEEP, LINE_STAR, LINE_FRAMES, LINE_NO_MERGE, LINES, LINES, LINES},
+    {LINE_FAR, LINE_FRONT, LINE_TIME, LINE_KEEP, LINE_STAR, LINE_FRAMES, LINE_NO_MERGE},
     {LINE_BODY, LINE_ZEBRA, LINE_SENSOR, LINE_READING, LINE_FORMAT, LINES, LINES}};
 /* The grid: box and area of job i are the items GRID + 2 i and GRID + 2 i + 1, numbers that no event and no item of the layout has. */
 #define GRID 0x200u
@@ -247,7 +249,7 @@ CODE static void fill(void) /* the names of a rate and a look start with "Low sp
         text(rows[row], ROW_NAME, labels[i]);
         text(rows[row], ROW_VALUE, i < FB_PRESSES ? focus_job_name(fb_job(BUTTONS, i))
                                  : i == LINE_FLASH ? flash_names[FB_FLASH_FIELD(options)] : i == LINE_DELAY ? focus_flash_delay_name() : i == LINE_RATE ? focus_bracket_rate_name() + 10 : i == LINE_ZEBRA ? focus_zebra_name() + 6
-                                 : i == LINE_FAST ? on_off[!(EXTRAS & FB_FAST)] : i == LINE_KEEP ? on_off[!(EXTRAS & FB_KEEP)] : i == LINE_STAR ? on_off[!(EXTRAS & FB_STAR)] : i == LINE_FRAMES ? frame_names[FB_FRAMES_FIELD(EXTRAS)] : i == LINE_NO_MERGE ? on_off[!(EXTRAS & FB_NO_MERGE)] : i == LINE_BODY ? body_names[FB_BODY_FIELD(EXTRAS)] : i == LINE_ZONE_WIDTH ? focus_zone_name(EXTRAS, FB_ZONE_WIDTH_SHIFT)
+                                 : i == LINE_FAST ? on_off[!(EXTRAS & FB_FAST)] : i == LINE_KEEP ? on_off[!(EXTRAS & FB_KEEP)] : i == LINE_STAR ? on_off[!(EXTRAS & FB_STAR)] : i == LINE_FRAMES ? frame_names[FB_FRAMES_FIELD(EXTRAS)] : i == LINE_NO_MERGE ? on_off[!(EXTRAS & FB_NO_MERGE)] : i == LINE_BODY ? body_names[FB_BODY_FIELD(EXTRAS)] : i == LINE_TIME ? focus_time_name() : i == LINE_BULB ? bulb_names[!!(EXTRAS & FB_BULB)] : i == LINE_FAR ? far_names[!!(EXTRAS & FB_A_TO_B)] : i == LINE_FRONT ? focus_front_name() : i == LINE_ZONE_WIDTH ? focus_zone_name(EXTRAS, FB_ZONE_WIDTH_SHIFT)
                                  : i == LINE_ZONE_HEIGHT ? focus_zone_name(EXTRAS, FB_ZONE_HEIGHT_SHIFT)
                                  : i == LINE_ZONE_EYE ? on_off[!(EXTRAS & FB_EYE)] : i == LINE_SENSOR ? focus_sensor_name() : i > LINE_SENSOR ? measured(i) : on_off[options >> (i - LINE_ICON) & 1u]);
     }
@@ -463,6 +465,14 @@ CODE static void change(uint32_t line, uint32_t back)
         focus_zebra_choose(back);
         return;
     }
+    if (line == LINE_FAR) {
+        focus_far_choose();
+        return;
+    }
+    if (line == LINE_FRONT) {
+        __atomic_store_n(&focus_bracket_state.front, fb_step(__atomic_load_n(&focus_bracket_state.front, __ATOMIC_ACQUIRE), FB_FRONTS - 1u, back), __ATOMIC_RELEASE);
+        return;
+    }
     if (line >= LINE_READING) { /* any key shows them anew; this also starts the count again */
         if (line == LINE_EYES)
             __atomic_store_n(&focus_bracket_state.eyes, 0u, __ATOMIC_RELEASE);
@@ -482,6 +492,10 @@ CODE static void change(uint32_t line, uint32_t back)
             extras ^= FB_NO_MERGE;
         else if (line == LINE_BODY)
             extras = (extras & ~(3u << FB_BODY_SHIFT)) | fb_step(FB_BODY_FIELD(extras), FB_BODY_KINDS - 1u, back) << FB_BODY_SHIFT;
+        else if (line == LINE_TIME)
+            extras = (extras & ~(7u << FB_TIME_SHIFT)) | fb_step(FB_TIME_FIELD(extras), FB_TIMES - 1u, back) << FB_TIME_SHIFT;
+        else if (line == LINE_BULB)
+            extras ^= FB_BULB;
         else if (line == LINE_ZONE_EYE)
             extras ^= FB_EYE;
         else

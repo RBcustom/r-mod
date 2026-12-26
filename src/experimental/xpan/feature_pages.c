@@ -43,7 +43,7 @@ extern void focus_bracket_lock_entry(void),focus_bracket_loop_entry(void),focus_
  focus_flash_sync_entry(void),focus_flash_time_entry(void),focus_flash_ready_entry(void),focus_flash_orders_entry(void),focus_flash_way_entry(void),focus_flash_row_entry(void),focus_flash_stack_row_entry(void),
  focus_fast_limit_entry(void),focus_fast_clamp_entry(void),focus_fast_timing_entry(void),focus_fast_silent_entry(void),focus_fast_curtain_entry(void),
  focus_fast_dark_entry(void),focus_fast_dark_row_entry(void),focus_zone_entry(void),focus_zone_eye_entry(void),focus_zone_shown_entry(void),focus_stack_entry(void),
- focus_star_jpeg_entry(void),focus_star_raw_entry(void),focus_menu_shown_entry(void),focus_frames_entry(void),focus_frames_card1_entry(void),focus_frames_card2_entry(void),focus_merge_entry(void),focus_body_entry(void); /* focus_bracket_hooks.S */
+ focus_bulb_dial_entry(void),focus_bulb_slower_entry(void),focus_bulb_text_entry(void),focus_far_shots_entry(void),focus_far_pulses_entry(void),focus_far_restart_entry(void),focus_far_width_entry(void),focus_star_jpeg_entry(void),focus_star_raw_entry(void),focus_menu_shown_entry(void),focus_frames_entry(void),focus_frames_card1_entry(void),focus_frames_card2_entry(void),focus_merge_entry(void),focus_body_entry(void); /* focus_bracket_hooks.S */
 #endif
 #define CODE __attribute__((section(".resident_text")))
 #define DATA __attribute__((section(".resident_rodata")))

@@ -16,9 +16,9 @@ CHOICES = (OFF, MECHANICAL)
 FLAG = "--focus-bracket"
 DEFINE = "-DR5_FOCUS_BRACKET=1"
 HOOK_EXTENSION = "focus-bracket-hooks.json"
-C_MODULES = ("focus_bracket", "focus_store", "focus_zebra", "focus_long", "focus_flash", "focus_format", "focus_keys", "focus_shutter", "focus_menu", "focus_zone", "focus_sensor", "focus_star", "focus_body")
+C_MODULES = ("focus_bracket", "focus_store", "focus_zebra", "focus_long", "focus_flash", "focus_format", "focus_keys", "focus_shutter", "focus_menu", "focus_zone", "focus_sensor", "focus_star", "focus_body", "focus_far", "focus_bulb")
 ASM_MODULES = (("focus_bracket_hooks.S", "focus-bracket-hooks.o"),)
-SOURCE_NAMES = ("focus_bracket.h", "focus_bracket.c", "focus_bracket_hooks.S", "focus_store.c", "focus_zebra.c", "focus_long.c", "focus_flash.c", "focus_format.c", "focus_keys.c", "focus_shutter.c", "focus_shutter_pictures.h", "focus_menu.c", "focus_zone.c", "crop_store.h", "focus_sensor.c", "focus_star.c", "focus_body.c")
+SOURCE_NAMES = ("focus_bracket.h", "focus_bracket.c", "focus_bracket_hooks.S", "focus_store.c", "focus_zebra.c", "focus_long.c", "focus_flash.c", "focus_format.c", "focus_keys.c", "focus_shutter.c", "focus_shutter_pictures.h", "focus_menu.c", "focus_zone.c", "crop_store.h", "focus_sensor.c", "focus_star.c", "focus_body.c", "focus_far.c", "focus_bulb.c")
 TOOL_NAMES = ("focus_bracket.py", HOOK_EXTENSION)
 LISTS_HEADER = "focus-bracket-lists.h"
 
@@ -78,6 +78,13 @@ HOOKS = (  # va, length, original bytes, destination
     (0xE03E5FEE, 10, "009754f3e0fdd4f83415", "focus_frames_card2_entry"),
     (0xE0804380, 8, "e86b6060286ce060", "focus_merge_entry"),
     (0xE06F9CBC, 10, "2de9fc470446fff737fa", "focus_body_entry"),
+    (0xE06D5B8E, 10, "38b50c46054645f063fc", "focus_bulb_dial_entry"),
+    (0xE062C4C0, 8, "f0b50c468db00546", "focus_bulb_text_entry"),
+    (0xE0C7DA28, 10, "2168d0f8600ec1f88800", "focus_far_shots_entry"),
+    (0xE038A12A, 10, "2de9f8430446dff8d083", "focus_bulb_slower_entry"),
+    (0xE0AB8012, 12, "0020019060880395adf80800", "focus_far_width_entry"),
+    (0xE09BB716, 10, "a16803b02846bde8f043", "focus_far_pulses_entry"),
+    (0xE0A2D0EA, 10, "3ff57dfb6068002802d0", "focus_far_restart_entry"),
 )
 API = (0xE077138B, 0xE077139B, 0xE07726B5, 0xE0CA211B, 0xE0CA2127, 0xE07D6929, 0xE0B9672D, 0xE07C8329, 0xE07545F5, 0xE0819A09)
 # focus_store_api after its first word: the file calls, in order (crop_ratio.py STORE_API); None: the mod's own function.
@@ -85,10 +92,10 @@ STORE_API = (0xE07E1E4B, None, 0xE07E2111, 0xE07E2D6F, 0xE07E207D, 0xE07E1F0B, 0
 STORE_PATH = b"B:/R5FPS.CFG\0"
 SYMBOLS = (*(h[3] for h in HOOKS), "focus_bracket_lock", "focus_bracket_row", "focus_bracket_params", "focus_bracket_timing", "focus_bracket_key",
            "focus_bracket_drive", "focus_bracket_info_key", "focus_zebra_setting", "focus_zebra_look", "focus_zebra_name", "focus_zebra_step", "focus_sensor_step", "focus_sensor_name", "focus_menu_open",
-           "focus_long_key", "focus_fast_limit", "focus_zone", "focus_zone_eye", "focus_zone_shown", "focus_stack_chosen", "focus_flash_on", "focus_flash_orders", "focus_flash_sync", "focus_flash_ready", "focus_flash_way", "focus_flash_time", "focus_flash_refresh", "focus_format", "focus_subject_key", "focus_key_step", "focus_subject_icon", "focus_shutter_icon", "focus_picture", "focus_iso_auto", "focus_menu_info", "focus_menu_ask", "focus_menu_shown", "focus_star", "focus_star_raw", "focus_frames", "focus_frames_format", "focus_body",
+           "focus_long_key", "focus_fast_limit", "focus_zone", "focus_zone_eye", "focus_zone_shown", "focus_stack_chosen", "focus_flash_on", "focus_flash_orders", "focus_flash_sync", "focus_flash_ready", "focus_flash_way", "focus_flash_time", "focus_flash_refresh", "focus_format", "focus_subject_key", "focus_key_step", "focus_subject_icon", "focus_shutter_icon", "focus_picture", "focus_iso_auto", "focus_menu_info", "focus_menu_ask", "focus_menu_shown", "focus_star", "focus_star_raw", "focus_frames", "focus_frames_format", "focus_body", "focus_bulb_dial", "focus_bulb_slower", "focus_bulb_refresh", "focus_bulb_text", "focus_far_reached", "focus_lens_step", "focus_far_choose", "focus_far_mark", "focus_far_shots", "focus_far_pulses", "focus_far_width", "focus_front_name",
            "focus_bracket_name",
            "focus_bracket_wait_bits", "focus_bracket_busy", "focus_bracket_let_go", "focus_bracket_step", "focus_store_step", "focus_store_api", "focus_bracket_api", "focus_bracket_state", "fb_rows", "fb_words")
-STATE_BYTES = 4 * (8 + 9 + 6) + 8
+STATE_BYTES = 4 * (8 + 9 + 23 + 64)
 
 RECORDS = {0x00: 0xE1CD92D8, 0x41: 0xE1CDCE28}  # sequence ID -> record; its phase rows start at +0xDC
 PHASES = ("ENTER", "AFTER", "CONTI", "AFTER", "EXIT", "CANCEL")

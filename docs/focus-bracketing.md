@@ -10,11 +10,15 @@ Tested on two EOS R5 bodies. It is experimental: use a spare card and back up yo
 | --- | --- |
 | **Focus stacks with flash** | Canon's focus bracketing with the mechanical shutter, electronic 1st curtain or electronic shutter. Each photo waits until the flash is ready again. |
 | **Stack while you hold the button** | Set *Number of shots* to 999. The stack ends when you let go, or when the focus reaches the far end. |
+| **Stacks from A to B** | Focus on one end, press RATE, focus on the other end and press the shutter. The camera takes the number of photos you set, evenly spread between the two, whichever end comes first. Tested in a camera with one lens, an EF 24-105mm on the adapter: four stacks of nine photos. |
+| **Start in front of the focus** | Focus on the main subject and let the stack begin 1 to 10 steps nearer to the camera, for a leg or an antenna that sticks out towards the lens. Worked in a first test in a camera. |
+| **Time per photo** | From 1 to 15 seconds from one photo of a stack to the next, for a flash that needs rest or a subject that must stop moving. Not tested in a camera yet. |
 | **Flash with the electronic shutter** | For single photos and focus stacks, with a flash on manual power, at 1/50 or slower. Off until you turn it on. |
 | **Frame rate of Low-speed continuous** | Canon's own rate, 1 to 12, or 15 photos a second. |
 | **RATE and trash buttons** | Choose what each one does while you take photos: next shutter mode, subject to detect, focus bracketing on or off, exposure simulation, zebras, next AF method, one of 26 Canon functions, or nothing extra. A short and a long press each have their own job. |
 | **Zebras for photos** | Seven looks, in live view. |
 | **Long electronic exposures** | Up to 30 seconds with the electronic shutter. Canon stops at 0.5 second. |
+| **Shutter speeds past 30 seconds** | In M the shutter speed dial goes on after 30 seconds: 60, 90, 120, 180, 240, 300, 480, 600, 720 and 900. The camera uses Canon's own Bulb mode and *Bulb timer* for it, so you press the button once. Off until you turn it on. Worked in a first test in a camera. |
 | **Electronic 1/16000** | One stop shorter than Canon's limit, with the electronic shutter in M and Tv. Off until you turn it on. |
 | **Zone AF on the eye** | Zone AF focuses on one point: on an eye if one is inside the frame, else in the middle. Off unless chosen. Worked in a first test in a camera. |
 | **Viewfinder eye sensor** | Less sensitive in seven steps, so the camera switches to the viewfinder only when something is nearer. Not tested in a camera yet. |
@@ -80,6 +84,10 @@ On the four lines for the RATE and trash buttons, SET or a tap opens a page with
 | Low-speed rate | The highest rate of Low-speed continuous | Stock |
 | Zebras | The look of the zebras | Off |
 | ES up to 1/16000 | See below | Disable |
+| Shutter past 30 s | *Up to 900 s*: turn the shutter speed dial on after 30 seconds in M. The camera changes to B with Canon's *Bulb timer* and shows the seconds; turn back below 60 and it is in M at 30 seconds again. In B with C1 to C3, turning back ends at BULB without a timer. Not in Tv | Disable |
+| Focus stack | *A to B with RATE*: while focus bracketing is on, the RATE button marks point A, where the lens is focused now, and does nothing else. The icon for focus bracketing appears in place of the subject's icon and blinks at every mark. Then focus on the other end, B, and take the stack. *Number of shots* is the total: the photos are spread evenly from B to A, and *Focus increment* does not count. With 999 it is the other way round: the steps are Canon's *Focus increment*, as many as it takes. A very short way can take fewer photos than chosen. The steps are worked out once, before the first photo. You can focus as often as you like in between. The mod notes the lens positions of the last stacks in `R5FPS.CFG`, for finding faults. A stays for the next stack. Mark it again after zooming, changing the lens, or when the camera was off or asleep. Without a mark a stack is as before | Number of shots |
+| Start before focus | *1 step* to *10 steps*: before the first photo the camera moves the focus that many steps nearer, and the stack runs from there. One step is Canon's *Focus increment*. *Number of shots* stays the same, so with 3 steps and 10 shots the fourth photo is where you focused. The lens stays where the last photo was, as Canon has it, so focus again before the next stack. Not used in a stack from A to B | Disable |
+| Time per photo | The time from one photo of a stack to the next, at least. The camera may need longer | Canon |
 | Keep bracketing on | Canon switches focus bracketing off with the camera. With this it is on again after the next start, if you left it on | Disable |
 | Star on 1st photo | One star for the first photo of every focus stack, written by the camera in the RAW, JPEG or HEIF file, so you find each stack in Lightroom or on the camera. A stack that you stop early has its star too | Disable |
 | High-res: save 9 | For an IBIS High-resolution shot: the camera also saves the nine frames it merges, not only the merged photo. *RAW + JPEG* gives each frame a RAW file too. Choose it first, then switch the High-resolution shot off and on. The merged photo is always a JPEG | Disable |
@@ -141,7 +149,7 @@ The automatic modes stay at 1/8000. With the other shutters the time goes back t
 
 ## How it works
 
-The mod changes no firmware. It maps patched copies of 40 of Canon's code pages from memory, with 54 small patches, as the rest of R Mod does. The patches are listed with their reasons in [`focus_bracket.h`](../src/experimental/xpan/focus_bracket.h). The build merges Canon's own step lists for a normal photo and for focus bracketing, read from your firmware copy.
+The mod changes no firmware. It maps patched copies of 45 of Canon's code pages from memory, with 61 small patches, as the rest of R Mod does. The patches are listed with their reasons in [`focus_bracket.h`](../src/experimental/xpan/focus_bracket.h). The build merges Canon's own step lists for a normal photo and for focus bracketing, read from your firmware copy.
 
 `tools/check_focus_bracket.py` runs the built code together with Canon's code on your computer, in a small ARM emulator, and compares the result with the unmodified camera. It needs your firmware copy and the Python package `capstone`:
 

@@ -8,6 +8,9 @@
 | Feature | What you get |
 | --- | --- |
 | **Focus stacking with flash** | Canon's focus bracketing with a flash on every photo, with the mechanical shutter, electronic 1st curtain or electronic shutter (at 1/50 or slower). |
+| **Stacks from A to B** | Focus on one end, press RATE, focus on the other end and shoot. The camera spreads the number of photos you chose evenly between the two. New in 60. |
+| **Start in front of the focus** | A stack can begin 1 to 10 steps nearer than where you focused. New in 60. |
+| **Shutter speeds past 30 seconds** | In M, the shutter speed dial goes on to 900 seconds. New in 60. |
 | **Stack while you hold the button** | Set the number of shots to 999 and let go when you have enough. |
 | **Flash with the electronic shutter** | For single photos and focus stacks. Manual flash power, at 1/50 or slower. |
 | **Your own frame rate** | 1 to 12, or 15 photos a second for Low-speed continuous. |

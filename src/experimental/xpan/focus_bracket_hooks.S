@@ -169,6 +169,46 @@ entry focus_bracket_hold_entry
 1:
  ldr pc,=0xe0c7dce1
 
+/* E0C7DA28, 10 bytes: ldr r1,[r4]; ldr r0,[r0,#0xe60]; str r0,[r1,#0x88]: Number of shots to the release manager. r0-r3, r12, lr are dead behind it. */
+entry focus_far_shots_entry
+ ldr r0,[r0,#0xe60]
+ bl focus_far_shots
+ ldr r1,[r4]
+ str r0,[r1,#0x88]
+ ldr pc,=0xe0c7da33
+
+/* E0AB8012, 12 bytes: movs r0,#0; str r0,[sp,#4]; ldrh r0,[r4,#2]; str r5,[sp,#0xc]; strh.w r0,[sp,#8]. The move before the first photo, to the
+ * autofocus: {width, aperture, callback} at sp + 4. r4: the user's width, a byte, and the aperture. Canon puts 0 for the width. r0-r3, r12, lr are dead. */
+entry focus_far_width_entry
+ ldrb r0,[r4]
+ bl focus_far_width
+ str r0,[sp,#4]
+ ldrh r0,[r4,#2]
+ str r5,[sp,#0xc]
+ strh.w r0,[sp,#8]
+ ldr pc,=0xe0ab801f
+
+/* E0A2D0EA, 10 bytes: bl E076C7E8 (LensIf_ResetFpc: the lens counts from 0); ldr r0,[r4,#4]; cmp r0,#0; beq E0A2D0FA; then that is called. */
+entry focus_far_restart_entry
+ bl focus_far_restart
+ ldr r3,=0xe076c7e9
+ blx r3
+ ldr r0,[r4,#4]
+ cbz r0,1f
+ ldr pc,=0xe0a2d0f5
+1:
+ ldr pc,=0xe0a2d0fb
+
+/* E09BB716, 10 bytes: ldr r1,[r4,#8]; add sp,#0xc; mov r0,r5; pop {r4-r9,lr}; then Canon moves the lens by r0. r4: {width, aperture, callback}. */
+entry focus_far_pulses_entry
+ mov r0,r5
+ ldr r1,[r4]
+ bl focus_far_pulses
+ ldr r1,[r4,#8]
+ add sp,sp,#0xc
+ pop {r4-r9,lr}
+ ldr pc,=0xe09bb721
+
 /* E0C98E34, 10 bytes: movs r0,#2; bl E0C98D2E; bl E0770E44. r1: Canon's "strobo busy"; r0, r2, r3, r12, lr are dead. */
 entry focus_bracket_flash_entry
  mov r0,r1
@@ -707,6 +747,47 @@ entry focus_body_entry
  ldr r12,=0xe06f9135
  blx r12
  ldr pc,=0xe06f9cc7
+
+/* E06D5B8E, 10 bytes: push {r3,r4,r5,lr}; mov r4,r1; mov r5,r0; bl E071B45E. A function: r0 what a dial changes, r1 the dial. */
+entry focus_bulb_dial_entry
+ push {r0,r1,r4,lr}
+ bl focus_bulb_dial
+ cmp r0,#0
+ pop.w {r0,r1,r4,lr}
+ beq 1f
+ bx lr
+1:
+ push {r3,r4,r5,lr}
+ mov r4,r1
+ mov r5,r0
+ ldr r12,=0xe071b45f
+ blx r12
+ ldr pc,=0xe06d5b99
+
+/* E038A12A, 10 bytes: push.w {r3-r9,lr}; mov r4,r0; ldr.w r8,=0x1266c. A function without effects: r0 its six words. */
+entry focus_bulb_slower_entry
+ push.w {r3-r9,lr}
+ mov r4,r0
+ bl focus_bulb_slower
+ mov r0,r4 /* Canon reads its words through it next */
+ ldr.w r8,=0x1266c
+ ldr pc,=0xe038a135
+
+/* E062C4C0, 8 bytes: push {r4-r7,lr}; mov r4,r1; sub sp,#0x34; mov r5,r0. A function: r0 room for the text of the exposure time; returns 1. */
+entry focus_bulb_text_entry
+ push {r0,r1,r4,lr}
+ bl focus_bulb_text
+ cmp r0,#0
+ pop.w {r0,r1,r4,lr}
+ beq 1f
+ movs r0,#1
+ bx lr
+1:
+ push {r4,r5,r6,r7,lr}
+ mov r4,r1
+ sub sp,#0x34
+ mov r5,r0
+ ldr pc,=0xe062c4c9
 
 /* E093D5FC, 8 bytes: push.w {r0-r11,lr}; mov r6,r0; sub sp,#0xb4. Writes the XMP text of a JPEG or HEIF: r2 the rating, r3 the shot. Two callers
  * are for new photos (E091C1F4, E091F552; rating 0), the third is editing in the camera and stays as it is. */

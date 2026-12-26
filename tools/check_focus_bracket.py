@@ -8,6 +8,7 @@ import heapq
 import itertools
 import json
 import random
+import re
 import struct
 import sys
 import time
@@ -29,17 +30,25 @@ CC = {1: lambda n, z, c, v: z, 2: lambda n, z, c, v: not z, 3: lambda n, z, c, v
 signed = lambda x: x - (1 << 32) if x >> 31 else x
 
 
+VOID = re.findall(r"^void (focus_\w+)\(", next(Path(__file__).resolve().parents[1].glob("**/src/experimental/xpan/focus_bracket.h")).read_text(), re.M)
+
+
 class Camera:
     def __init__(self, rom, build=None):
         self.rom, self.ram, self.code, self.cache = rom, {}, {}, {}
         self.posts, self.sync, self.stubs, self.sym = [], [], {}, {}
         self.r, self.cleaned = [0] * 16, {}
+        self.hooks, self.back = range(0), {}
         self.flags = (0, 0, 0, 0)
         if build:
             self.sym = json.loads((build / "symbols.json").read_text())
             image = (build / "autoexec.bin").read_bytes()
             start, load = self.sym["_resident_start"], self.sym["_resident_load_offset"]
             self.code[start] = image[load:load + self.sym["_resident_data_end"] - start]
+            # The mod's assembly, and which of its C functions return nothing: after a call from there r0 to r3 and r12 hold anything (AAPCS).
+            mine = [v & ~1 for k, v in self.sym.items() if k.startswith("focus_") and k.endswith("_entry")]
+            self.hooks = range(min(mine), max(mine) + 0x100)
+            self.nothing = {self.sym[k] & ~1 for k in VOID if k in self.sym}
             for h in json.loads((build / "feature-contract.json").read_text())["hooks"]:
                 self.patch(int(h["va"], 16), h["length"], self.sym[h["destination"]] | 1)
         self.stub(0xE0773046, lambda c: 0)                                             # log level
@@ -144,6 +153,10 @@ class Camera:
                     pc = self.r[14] & ~1
                     continue
             pc = self.step(pc)
+            if pc in self.back and self.r[13] == self.back[pc][1]:  # Canon's code must not need what a call may have changed
+                nothing = self.back.pop(pc)[0]
+                for i in (*((0,) if nothing else ()), 1, 2, 3, 12):
+                    self.r[i] = 0xBAD00001 + 0x1000 * i
         if pc == STOP:
             assert self.r[13] == STACK and self.r[4:12] == self.saved, f"{va:#x} breaks the caller's registers"
         self.pc = pc
@@ -175,13 +188,23 @@ class Camera:
         if insn.update_flags and name.endswith("s") and name not in ("vmrs",):
             name = name[:-1]
         put = lambda i, v: r.__setitem__(REGS[i], v & M32)
+        if name == "ldrex":  # nothing comes between here
+            put(ops[0].reg, self.rd(self.address(ops[1], insn)))
+            return nxt
+        if name == "strex":
+            self.w(self.address(ops[2], insn), self.reg(ops[1].reg, insn))
+            put(ops[0].reg, 0)
+            return nxt
         if name in ("b",):
             return ops[0].imm & M32
         if name in ("cbz", "cbnz"):
             return ops[1].imm & M32 if (self.reg(ops[0].reg, insn) == 0) == (name == "cbz") else nxt
         if name in ("bl", "blx"):
+            to = ops[0].imm & ~1 & M32 if ops[0].type == ARM_OP_IMM else self.target(self.reg(ops[0].reg, insn))
             r[14] = nxt | 1
-            return ops[0].imm & ~1 & M32 if ops[0].type == ARM_OP_IMM else self.target(self.reg(ops[0].reg, insn))
+            if pc in self.hooks and to not in self.hooks:
+                self.back[nxt] = to in self.nothing, r[13]
+            return to
         if name == "bx":
             return self.target(self.reg(ops[0].reg, insn))
         if name in ("tbb", "tbh"):
@@ -581,6 +604,10 @@ def stored(job, press):
 
 word = lambda jobs: sum(stored(job, i) << 8 * i for i, job in enumerate(jobs))
 SENSOR, EYES = 4 * (8 + 9 + 6), 4 * (8 + 9 + 7)  # focus_bracket_state.sensor: reading, limit above it; .eyes: ten bits each
+BULB_CLICKS = 4 * (8 + 9 + 8)
+FAR = 4 * (8 + 9 + 9)  # focus_bracket_state, after .bulb_clicks: lens_ask, lens_good, lens_position, far_set, far, goal_set, left, frames, moves, steps, front, pull, later, noted, notes
+FRONT = FAR + 4 * 10
+TIMES = (0, 1000, 500, 333, 200, 125, 100, 66)  # time per photo, as a rate in thousandths
 EXTRAS = 4 * (8 + 9 + 3)  # focus_bracket_state.extras: bit 0 1/16000, then 3 bits each for the zone's width and height and the eye sensor, bit 10 the eye in the zone
 ZEBRA = 4 * (8 + 9)  # focus_bracket_state.zebra
 ZEBRAS = 7
@@ -881,6 +908,570 @@ def check_hold(rom, build, rounds, seed):
     return "with 999 shots a stack ends after the frame during which the button is let go, as at the end of the lens' travel; any other number as stock"
 
 
+class Lens:
+    """A lens for Canon's E0A2D860 as it is, down to the order it sends to the lens processor, and the mod's worker while others sleep."""
+
+    def __init__(self, c, at=0, rf=1):
+        self.c, self.at, self.rf, self.answers, self.asked, self.slept = c, at, rf, 1, 0, 0
+        self.stale, self.last, self.zero = 0, at, 0  # zero: where the lens was when it began to count
+        c.w(0x134B60, 1)         # a lens with a focus motor
+        c.w(0x134B60 + 0x94, rf)
+        c.w(0x11DE4, 1)          # the way to the lens is open
+        for a in (0xE07F564E, 0xE07F56A6, 0xE0553588):
+            c.stub(a, lambda c: 0)
+        c.stub(0xE099FFB4, self.order)
+        c.stub(0xE07F1702, self.sleep)
+
+    def focused(self, calls=0):
+        """The end of Canon's One-Shot AF."""
+        c, called = self.c, []
+        c.stub(0xE0123456, lambda c: called.append(1))
+        c.w(0x1212C + 0x20, 1)
+        c.w(0x1212C + 4, 0xE0123457 * calls)
+        c.call(0xE0A2D0D6)
+        assert len(called) == calls and c.r[13] == STACK
+
+    def order(self, c):
+        if c.r[1] == 0x23:  # LensIf_ResetFpc
+            self.zero, self.at, self.last = self.zero + self.at, 0, 0
+            return 0
+        assert c.r[1] == (0x5A if self.rf else 0x25) and not self.answers < 0, hex(c.r[1])
+        self.asked += 1
+        now, self.last = self.at if not self.stale else self.last, self.at
+        c.w(0x130DE4 if self.rf else 0x130DD0, now & M32, 4 if self.rf else 2)
+        return 0
+
+    def sleep(self, c):
+        self.slept += 1
+        if self.answers:
+            keep = c.r[:], c.flags, c.saved, {a: v for a, v in c.ram.items() if STACK - 0x1000 <= a < STACK + 0x100}  # another task, with its own stack
+            c.call(c.sym["focus_lens_step"])
+            c.r[:], c.flags, c.saved = keep[:3]
+            c.ram.update(keep[3])
+        return 0
+
+
+def check_far(rom, build, part=0):
+    """A stack between two points: Canon's own number of shots, decision after each frame, step and way to ask the lens. Part 0: the user's step, 1 to 3: a chosen number of photos."""
+    SHOTS, MESSAGE, PARAMETERS, DONE = 0x01050000, 0x01050100, 0x01050200, 0xE0123457
+    rng, ends, passed, even, gaps, restarts = random.Random(56 + part), 0, 0, 0, 0, 0
+
+    class Two(Stack):
+        def __init__(self, build, shots, mode, rf=1):
+            super().__init__(rom, build, shots, mode)
+            c, self.shots, self.moves, self.lens = self.c, shots, [], None
+            if build:
+                self.lens = Lens(c, 0, rf)
+            for a in (0xE0A2DC54, 0xE0A9DDF8, 0xE0736780, 0xE07381B2):
+                c.stub(a, lambda c: 1)
+            c.stub(0xE0A9EC22, lambda c: 1)
+            c.stub(0xE0726BCC, lambda c: c.r[0] // 10 if c.r[1] == 10 else c.r[0])
+            c.stub(0xE07238A4, lambda c: 10 * self.size if c.rd(PARAMETERS) else 0)
+            c.stub(0xE0A9EB82, lambda c: self.most)
+            c.stub(0xE0A2D556, self.move)
+            self.most = rng.choice((5000, 0x7FFF))  # Canon's two limits
+
+        def move(self, c):
+            assert c.r[1] == DONE and c.r[4:12] == c.saved and c.r[13] == STACK and c.r[14] == STOP | 1, "Canon's own end of the step"
+            self.moves.append(signed(c.r[0]))
+            return 0
+
+        def begin(self):
+            self.start()
+            c = self.c
+            c.stub(0xE0770E44, lambda c: CTX)
+            c.w(SHOTS, RELEASE_MANAGER)
+            c.call(0xE0C7DA28, CTX, stop=(0xE0C7DA32,), r4=SHOTS)
+            assert c.r[13] == STACK and c.r[4] == SHOTS
+            return c.rd(RELEASE_MANAGER + 0x88)
+
+        def step(self, width=3, slip=0):
+            c = self.c
+            c.w(MESSAGE + 8, PARAMETERS)
+            for n, v in enumerate((width, 0x400, DONE)):
+                c.w(PARAMETERS + 4 * n, v)
+            self.moves.clear()
+            c.call(0xE09BB644, MESSAGE)
+            assert len(self.moves) == 1
+            if self.lens:
+                self.lens.at += self.moves[0] + (slip if self.moves[0] else 0)
+            return self.moves[0]
+
+        def photo(self, **how):
+            """As the log of build 59 showed it: the photo starts, the step after it is ordered, and only then Canon asks, twice, whether to go on."""
+            self.c.w(CTX + 0x5D0, self.taken + 2)
+            self.step(**how)
+            first = self.frame()
+            self.taken -= 1
+            assert self.frame() == first, "the second question gets the same answer"
+            return first
+
+    for mode, rf, case in itertools.product((part - 1,) if part else (0, 1, 2), (1, 0), range(3 if part else 12)):
+        shots = rng.choice((5, 100, 999))
+        plain = Two(None, shots, mode)
+        assert plain.begin() == shots
+        go, end = plain.frame(), plain.frame(lens_end=1)
+        plain.size = size = rng.randrange(4, 60)
+        canon = plain.step(), plain.step(0), plain.step(11 - 1)
+        assert canon == (size, 0, size), canon
+        s = Two(build, shots, mode, rf)
+        s.size, lens = size, s.lens
+        at = s.c.sym["focus_bracket_state"]
+        read = lambda i: s.c.rd(at + FAR + 4 * i)
+        # Not chosen, or nothing marked: as stock, and the lens is not asked.
+        for _ in range(2):
+            s.button(1)
+            assert s.begin() == shots and s.frame() == go and (s.step(), s.step(0)) == canon[:2] and lens.asked == 0
+            s.c.call(s.c.sym["focus_far_choose"])
+        s.c.call(s.c.sym["focus_far_choose"])
+        assert s.c.rd(at + EXTRAS) == 1 << 29 and read(3) == 0
+        shots = 999  # Canon's highest: with the user's own steps, as many as it takes
+        s.c.w(CTX + 0xE60, shots)
+        a, count = rng.choice((-900, 0, 700)), rng.randrange(1, 40)
+        way = rng.choice((-1, 1)) * (size * (count - 1) + rng.choice((0, 0, rng.randrange(size), size // 4, size // 4 + 1, size - 1)) * (case > 1))
+        b, rest = a - way, abs(way) % size
+        photos = 1 if not way else abs(way) // size + 1 + (4 * rest > size or (not abs(way) // size and rest > 0))
+        lens.at, lens.asked = a, 0
+        s.c.call(s.c.sym["focus_far_mark"])
+        assert read(3) == 1 and read(4) == a * 10 & M32 and lens.asked == 2 and read(0) == 0, "Canon gives ten times the count"
+        for again in range(0 if part else 2):  # A stays for the next stack
+            lens.at = b
+            s.button(1)
+            assert s.begin() == 999
+            assert s.step(0) == 0  # Canon's first one never moves the lens
+            s.button(case & 1)  # held or let go: no difference
+            silent = rng.randrange(2, photos) if case in (4, 5) and photos > 3 else 0
+            for n in range(1, photos + 1):
+                lens.answers = n != silent
+                before = lens.slept, lens.asked
+                answer = s.photo()
+                lens.answers = 1
+                assert (lens.slept, lens.asked) == before, "nothing is asked on the way"
+                assert answer == (end if n == photos else go), (mode, rf, case, n, photos, size, way, lens.at, answer)
+            assert lens.at == a, (lens.at, a, size, rest)
+            ends += 1
+        # The first answer is the one to the question before: the second counts, for A and for the beginning.
+        if not part:
+            lens.stale = 1
+            lens.at = b
+            s.c.call(s.c.sym["focus_lens_step"])
+            lens.at = a
+            s.c.call(s.c.sym["focus_far_mark"])
+            assert read(4) == a * 10 & M32
+            lens.at = b
+            s.begin()
+            for n in range(1, photos + 1):
+                assert s.photo() == (end if n == photos else go)
+            assert lens.at == a
+            lens.stale = 0
+            passed += 1
+            # What happened is noted, and where the lens ended 2 s later, once.
+            asked, ticks = lens.asked, s.c.sym["focus_bracket_state"] + 4 * 22
+            for _ in range(3):
+                s.c.call(s.c.sym["focus_lens_step"])
+            assert lens.asked == asked
+            s.c.w(ticks, s.c.rd(ticks) + 101)
+            for _ in range(3):
+                s.c.call(s.c.sym["focus_lens_step"])
+            assert lens.asked == asked + 2 * (photos > 1)
+            count_ = read(13)
+            notes = [read(14 + i % 64) for i in range(max(0, count_ - 64), count_)]
+            signed28 = lambda v: (v & 0xFFFFFFF ^ 0x8000000) - 0x8000000
+            tail = [(v >> 28, signed28(v)) for v in notes]
+            if photos > 1:
+                assert tail[-1] == (7, a * 10) and tail[-2][0] != 7, tail[-4:]
+            if photos < 20:
+                begin = max(i for i, v in enumerate(tail) if v[0] == 2)
+                assert tail[begin - 1] == (1, b * 10) and tail[begin] == (2, 999) and tail[begin + 1] == (3, a * 10)
+                assert sum(v for kind, v in tail[begin:] if kind == 6) == a - b and [v for kind, v in tail[begin:] if kind == 5] == [n for n in range(1, photos + 1) for _ in "12"]
+            # Canon starts the count of the lens anew after each One-Shot AF: between A and B, more than once, and between two stacks.
+            s.c.call(s.c.sym["focus_far_mark"])
+            goal = lens.zero + lens.at
+            for again in range(3):
+                for _ in range(rng.randrange(1, 4)):
+                    lens.at += rng.randrange(-900, 900)
+                    lens.focused(calls=again & 1)
+                    assert lens.at == 0 and read(3) == 1
+                lens.at = goal - way - lens.zero  # B, in the new count
+                if again:
+                    lens.focused()
+                assert s.begin() == 999 and s.step(0) == 0
+                for n in range(1, photos + 1):
+                    assert s.photo() == (end if n == photos else go), (n, photos)
+                assert lens.zero + lens.at == goal, (lens.zero, lens.at, goal)
+                restarts += 1
+            lens.zero = 0
+            s.c.w(at + FAR + 4 * 7, 0)
+            # A lens that does not answer then: A is forgotten, and Canon goes on. Without A the lens is asked nothing more than by Canon.
+            s.c.w(0x11DE4, 0)  # no way to the lens
+            lens.focused()
+            assert read(3) == 0
+            s.c.w(0x11DE4, 1)
+            before = lens.asked
+            lens.focused()
+            assert lens.asked == before and read(7) == 0
+            s.c.w(at + FAR + 4 * 3, 1)
+        # No answer as the stack begins: it is Canon's, after 0.4 s at most.
+        lens.at, lens.answers, before = b, 0, lens.slept
+        assert s.begin() == shots and lens.slept - before <= 40
+        lens.answers = 1
+        assert s.step() == size and s.frame() == go
+        # Canon's own ends come as before.
+        lens.at = b
+        s.begin()
+        assert s.frame(lens_end=1) == end
+        # Any other number of shots: that many, evenly from B to A, whatever the user's step is.
+        for photos in (2, 3, 10, rng.randrange(4, 60), *([998] if case + rf == 0 else [])) if part else ():
+            for far in (0, 1, 2, photos - 2, photos - 1, photos, rng.randrange(1, 5000), 32767, s.most * (photos - 1) + 50):
+                if far > 400000 or photos == 998 and far != photos:
+                    continue
+                direction = rng.choice((-1, 1))
+                if not rf and abs(a - direction * far) > 32000:  # an EF lens counts in 16 bits
+                    direction = -direction
+                    if abs(a - direction * far) > 32000:
+                        continue
+                lens.at, moves = a - direction * far, []
+                s.c.w(CTX + 0xE60, photos)
+                s.button(1)
+                assert s.begin() == photos and s.step(0) == 0
+                s.button(case & 1)
+                for n in range(1, photos + 1):
+                    answer = s.photo()
+                    moves.append(s.moves[0] * direction)
+                    if answer != go:
+                        break
+                want = min(photos, far + 1)
+                assert not moves.pop() or n == photos and far > s.most * (photos - 1), "past A there is no step"
+                assert answer != go and n == want, (photos, far, n, answer)
+                if far <= s.most * (photos - 1):
+                    assert lens.at == a and sum(moves) == far and max(moves, default=0) - min(moves, default=0) <= 1, (photos, far, moves)
+                else:
+                    assert set(moves) == {s.most}, "no further at once than Canon lets a lens move"
+                even += 1
+                # A lens that is off by up to a third of a step each time, or silent: the same number of photos.
+                step = far // (photos - 1)
+                if step >= 6 and photos > 3 and far <= s.most * (photos - 1) and photos < 150:
+                    lens.at, n, off = a - direction * far, 0, 0
+                    s.begin()
+                    lens.answers = 0
+                    for n in range(1, photos + 1):
+                        slip = rng.randrange(-(step // 3), step // 3 + 1)
+                        done = s.photo(slip=slip) != go
+                        off += slip if s.moves[0] else 0
+                        if done:
+                            break
+                    lens.answers = 1
+                    assert n == photos and lens.at == a + off, (photos, far, n, lens.at, a)
+                    gaps += 1
+        s.c.w(CTX + 0xE60, shots)
+        # A lens that does not answer, or none: nothing is marked, and the stack is Canon's.
+        for bad in range(2):
+            lens.answers = bad
+            s.c.w(0x134B60, 1 - bad)
+            s.c.call(s.c.sym["focus_far_mark"])
+            s.c.call(s.c.sym["focus_lens_step"])
+            s.button(1)
+            assert read(3) == 0 and s.begin() == shots and s.frame() == go and s.step() == size
+        s.c.w(0x134B60, 1)
+        # Switched off: A is forgotten.
+        lens.at = a
+        s.c.call(s.c.sym["focus_far_mark"])
+        s.c.call(s.c.sym["focus_far_choose"])
+        assert read(3) == 0 and s.c.rd(at + EXTRAS) == 0
+    if part:
+        return f"{even} stacks with a chosen number of photos take that many in equal steps and end on A, {gaps} also with an inexact lens; no move longer than Canon's limit"
+    return f"{ends} stacks from either side end on A, RF and EF lens, three shutter modes; {passed} with a first answer that is an old one, {restarts} after Canon's autofocus has started the lens' count anew; nothing is asked on the way; a silent lens is waited for 0.4 s"
+
+
+def check_front(rom, build):
+    """The steps back before the first photo, from Canon's own function that asks for that move (E0AB7FDC) to the order for the lens."""
+    PARAMETERS, WORDS, MESSAGE, n = 0x01050200, 0x01050300, 0x01050100, 0
+
+    def camera(build, size, most, front=0, extras=0, far_set=0):
+        c = Camera(rom, build)
+        c.moves, c.asked = [], []
+        for a in (0xE0A2DC54, 0xE0A9DDF8, 0xE0736780, 0xE07381B2, 0xE0A9EC22):
+            c.stub(a, lambda c: 1)
+        c.stub(0xE0726BCC, lambda c: c.r[0] // 10 if c.r[1] == 10 else c.r[0])
+        c.stub(0xE07238A4, lambda c: 10 * size * c.rd(PARAMETERS))
+        c.stub(0xE0A9EB82, lambda c: most)
+        c.stub(0xE0A2D556, lambda c: c.moves.append(signed(c.r[0])) or 0)
+        c.stub(0xE09BAE88, lambda c: c.asked.append(tuple(c.rd(c.r[0] + 4 * i) for i in range(3))) or 0)  # hands the words to the autofocus task
+        if build:
+            at = c.sym["focus_bracket_state"]
+            c.w(at + FRONT, front)
+            c.w(at + EXTRAS, extras)
+            c.w(at + FAR + 12, far_set)
+        return c
+
+    def move(c, first, width, aperture=0x480):
+        c.w(WORDS, width, 1)
+        c.w(WORDS + 2, aperture, 2)
+        c.asked.clear()
+        c.moves.clear()
+        c.call(0xE0AB7FDC if first else 0xE0AB8056, 0xE0123457, 0, WORDS)
+        assert len(c.asked) == 1
+        got = c.asked[0]
+        for i, v in enumerate(got):
+            c.w(PARAMETERS + 4 * i, v)
+        c.w(MESSAGE + 8, PARAMETERS)
+        c.call(0xE09BB644, MESSAGE)
+        assert len(c.moves) == 1
+        return got[0], got[1] & 0xFFFF, got[2], c.moves[0]
+    for size, most, width in itertools.product((1, 60, 900), (0x7FFFFFFF, 4660), (1, 3, 10)):
+        stock = camera(None, size, most)
+        first, later = move(stock, 1, width), move(stock, 0, width)
+        assert first == (0, 0x480, 0xE0123457, 0) and later == (width, 0x480, 0xE0123457, size * width), (first, later)
+        for front in range(11):
+            for extras, far_set in ((0, 0), (1 << 29, 0), (1 << 29, 1), (0, 1)):
+                c = camera(build, size, most, front, extras, far_set)
+                for stack in range(2):
+                    got = move(c, 1, width)
+                    if front and not (extras and far_set):
+                        assert got == (width, 0x480, 0xE0123457, -min(front * size * width, most)), (size, most, width, front, got)
+                    else:
+                        assert got == first
+                    assert move(c, 0, width) == later and move(c, 0, width) == later, "the steps to the next photos stay Canon's"
+                    n += 1
+    return f"{n} stacks begin 0 to 10 of the user's steps nearer, no further than the lens may move at once; from A to B, and every later step, as before"
+
+
+def check_bulb(rom, build):
+    """Past 30 s: from the event of a dial through Canon's own code to its Bulb timer, its mode and its text."""
+    times = [0, 60, 90, 120, 180, 240, 300, 480, 600, 720, 900]
+    OUT, EVENTS = 0x02060000, {0: (0x35, 0xE0605882, 0x1AC), 1: (0x37, 0xE060597C, 0x1BC), 2: (0x36, None, 0x1B4)}
+    TV, AV, S30 = 0x0D, 0x0E, -0xF00 & 0xFFFF
+    rng, n = random.Random(56), 0
+
+    def camera(build, mode, option, chosen=None, functions=(TV, AV), tv=S30, movie=0):
+        c = Camera(rom, build)
+        settings_store(c, {(LIVE, 8): mode, (LIVE, 0xD4): 1})
+        c.ctx = 0x02040000
+        for a in (0x126D4, 0x1266C, 0x126E0, 0x12694, 0x20324, 0x1269C, 0x12690):
+            c.w(a, c.ctx)
+        c.w(0x12698, c.ctx)  # E06D6B22 and others have it one word later
+        c.w(c.ctx + 0x3534, LIVE)
+        c.w(c.ctx + 0x34B0, 0x02028000)
+        c.w(c.ctx + 0x2C0, movie)
+        c.w(LIVE + 0x61E, tv, 2)
+        c.w(LIVE + 0x1AC, functions[0])
+        c.w(LIVE + 0x1BC, functions[1])
+        c.w(0x171DC, 0x02050000)
+        c.w(0x93D4 - 0x50 + 0x14, mode if chosen is None else chosen)
+        c.log, c.late = [], 0
+        c.stub(0xE071B45E, lambda c: 1)
+        for a in (0xE07F7178, 0xE07F718A, 0xE06522A4, 0xE0747696, 0xE06554FA):
+            c.stub(a, lambda c: 0)
+        c.stub(0xE06554FA, lambda c: {0x35: 0, 0x36: 2, 0x37: 1}[c.r[0]])
+
+        def divide(c):
+            x, y = signed(c.r[0]), signed(c.r[1])
+            q = abs(x) // abs(y) * (1 if x * y >= 0 else -1)
+            c.r[1] = x - q * y & M32
+            return q
+        for a in (0xE0726BC4, 0xE0726BCC):
+            c.stub(a, divide)
+        c.stub(0xE038AC40, lambda c: 0x1800)
+        c.stub(0xE038AC78, lambda c: S30)
+        for a in (0xE0651B02, 0xE0651AE0):
+            c.stub(a, lambda c: 0)
+        c.stub(0xE0287CD0, lambda c: c.log.append(("told", c.r[0], signed(c.r[1]))) or 0)
+
+        def speed(c):
+            v = c.rd(c.r[0], 2)
+            c.log.append(("speed", v))
+            c.w(LIVE + 0x61E, v, 2)
+            return 0
+        c.stub(0xE06D9BC6, speed)
+
+        def request(c):
+            c.log.append(("set", c.r[0], bytes(c.byte(c.r[1] + i) for i in range(c.r[2]))))
+            if c.r[0] == 0x80000001 and not c.late:
+                arrive(c)
+            return 0
+        c.stub(0xE07F2098, request)
+        c.stub(0xE07C4A38, lambda c: 0)
+        c.stub(0xE062C5A0, lambda c: c.log.append(("time", c.r[0], c.r[1])) or 0)
+        c.stub(0xE06024A6, lambda c: c.log.append(("redraw", c.r[0])) or 0)
+        copy = lambda c: [c.w(c.r[0] + i, c.byte(c.r[1] + i), 1) for i in range(c.r[2])] and c.r[0]
+        c.stub(0xE080A048, copy)
+        c.stub(0xE080A04C, copy)
+        c.stub(0xE0651BC0, lambda c: c.log.append(("aperture", c.r[0])) or 0)
+        for a in (0xE0651C98, 0xE0651D70):
+            c.stub(a, lambda c, a=a: c.log.append(("canon", hex(a), c.r[0])) or 0)
+        if build:
+            c.w(c.sym["focus_bracket_state"] + EXTRAS, option << 28)
+        return c
+
+    def arrive(c):
+        """The camera has the mode the screen asked for; Canon keeps M's own shutter speed. In B its dials have the aperture."""
+        mode = c.rd(0x02050000 + 0x1F8)
+        c.w(LIVE + 8, mode)
+        c.w(0x93D4 - 0x50 + 0x14, mode)
+
+    def turn(c, dial, clicks, function=None, ticks=0):
+        """From E0707E0C, which the handlers of all dials call with the event and its function."""
+        c.w(c.ctx + 0x10E + dial, clicks & 0xFF, 1)
+        c.log.clear()
+        event = EVENTS[dial][0]
+        c.stub(0xE0651900, lambda c: ...)
+        c.call(0xE0707E0C, event, function, stop=(0xE0707F0A, 0xE0707E98))
+        return c.log[:]
+
+    def refresh(c, ticks=0):
+        at = c.sym["focus_bracket_state"] + TICKS
+        c.w(at, c.rd(at) + ticks & M32)
+        c.log.clear()
+        c.call(c.sym["focus_bulb_refresh"], 0x777)
+        return c.log[:]
+
+    def timer(c):
+        on, h, m, s = (c.byte(0x02050000 + 0x9D4 + i) for i in range(4))
+        return h * 3600 + m * 60 + s if on == 1 else 0
+
+    def set_timer(c, value, on=1):
+        for i, v in enumerate((on, value // 3600, value // 60 % 60, value % 60)):
+            c.w(0x02050000 + 0x9D4 + i, v, 1)
+
+    def text(c):
+        for i in range(0x24):
+            c.w(OUT + i, 0xEE, 1)
+        end = c.call(0xE062C4C0, OUT, 1, stop=(0xE0B3DD98,))
+        return bytes(c.byte(OUT + i) for i in range(0x24)).split(b"\0")[0].decode("latin1") if c.pc == STOP and end == 1 else None
+    # Canon's own dials, whatever is chosen: every mode, both functions, both ways, three speeds. Only two cases are the mod's.
+    for mode, option, dial, function, clicks, tv, movie in itertools.product((0, 1, 2, 3, 4, 0x37), (0, 1), (0, 1), (TV, AV), (-1, 1), (S30, S30 + 0x100, 0x600), (0, 1)):
+        stock, mod = (camera(b, mode, option, tv=tv, movie=movie) for b in (None, build))
+        a, b = turn(stock, dial, clicks, function), turn(mod, dial, clicks, function)
+        taken = mode == 4 and option and (function == TV or dial == 0)
+        assert (b == [("told", 0x35, clicks)] * (dial == 0)) if taken else a == b, (mode, option, dial, function, clicks, tv, a, b)
+        counted = signed(mod.rd(mod.sym["focus_bracket_state"] + BULB_CLICKS))
+        past = mode == 3 and option and function == TV and clicks < 0 and tv == S30 and not movie
+        assert counted == (-clicks if taken else 1 if past else 0), (mode, option, dial, function, clicks, tv, counted)
+        set_timer(mod, 300)
+        assert text(mod) == ("300\"" if mode == 4 and option else None)
+        n += 1
+    # The whole way as the user has it: M, slower past 30 s, B with a time, and back. The dial may be the other one.
+    for dial, late in itertools.product((0, 1), (0, 1)):
+        c = camera(build, 3, 1, tv=0x600)
+        c.late, at, here = late, 0, 3
+        seen = set()
+        for _ in range(400):
+            clicks = rng.choice((-6, -3, -2, -1, -1, -1, 1, 1, 1, 2, 5))
+            before = signed(c.rd(LIVE + 0x61E, 2) << 16) >> 16
+            in_b = c.rd(LIVE + 8) == 4
+            assert in_b == (at > 0)
+            log = turn(c, dial, clicks, AV if in_b else TV)
+            got = refresh(c, 3)
+            if not in_b:
+                assert ("speed", c.rd(LIVE + 0x61E, 2)) in log
+                want = -clicks if before == -0xF00 and clicks < 0 else 0
+            else:
+                want = at - clicks
+            want = max(0, min(10, want))
+            mode = 4 if want else 3
+            if want == at:
+                assert not got, got
+            elif mode != (4 if at else 3):
+                assert [x[1] for x in got] == [0x8004005B, 0x80000001] and got[1][2] == bytes((mode, 0, 0, 0)), got
+                if late:  # Canon needs some time for it: clicks in between are not lost
+                    assert refresh(c, 3) == []
+                    turn(c, dial, -1, TV if want else AV)
+                    assert refresh(c, 3) == []
+                    arrive(c)
+                    got = refresh(c, 3)
+                    if want:
+                        want = min(10, want + 1)
+                    else:  # M at its own speed again
+                        assert got and got[-1][1] == 0x80000001
+                        arrive(c)
+                        want = 1
+            else:
+                assert [x[0] for x in got] == ["set", "time", "redraw"] and got[0][1] == 0x8004005B and got[1][1:] == (0x777, 1), got
+            at = want
+            seen.add(at)
+            assert timer(c) == times[at] and c.rd(LIVE + 8) == (4 if at else 3) and text(c) == (f'{times[at]}"' if at else None), (at, timer(c))
+            assert not refresh(c, 3)
+            if not at and in_b:
+                assert c.rd(LIVE + 0x61E, 2) == S30, "back at 30 s"
+        assert seen == set(range(11)), seen
+    # C1 to C3 with M: no change of the mode; with B, or B on the dial where M is not allowed: no timer instead of M.
+    for chosen in (7, 0x10, 0x11):
+        c = camera(build, 3, 1, chosen=chosen)
+        turn(c, 0, -2, TV)
+        assert refresh(c) == [] and refresh(c, 3) == []
+        c = camera(build, 4, 1, chosen=chosen)
+        set_timer(c, 60)
+        turn(c, 0, 1, AV)
+        assert [x[0] for x in refresh(c)] == ["set", "time", "redraw"] and timer(c) == 0 and text(c) is None
+    for allowed in range(16, 32):  # "Restrict shooting modes": bit 3 is M, bit 4 is B
+        for mode, clicks in ((3, -1), (4, 1)):
+            c = camera(build, mode, 1)
+            c.w(0x3544C + 0x4C, 1)
+            c.stub(0xE0728984, lambda c, v=allowed - 16 << 2: v)
+            set_timer(c, 60)
+            turn(c, 0, clicks, TV if mode == 3 else AV)
+            log = refresh(c)
+            word_ = allowed - 16 << 2
+            may = not word_ or word_ >> (4 if mode == 3 else 3) & 1
+            assert (0x80000001 in [x[1] for x in log]) == bool(may), (allowed, mode, log)
+            assert may or (log == [] if mode == 3 else timer(c) == 0)
+    # From a time chosen in Canon's menu: the next one up or down. From BULB: 60 s; the other way nothing.
+    for value, clicks, want in ((45, -1, 60), (100, 1, 90), (100, -1, 120), (7200, 1, 900), (7200, -1, 7200), (0, -1, 60), (0, 1, 0)):
+        c = camera(build, 4, 1)
+        set_timer(c, value, on=int(value > 0))
+        assert text(c) == (f'{value}"' if value else None)
+        turn(c, 0, clicks, AV)
+        refresh(c)
+        assert timer(c) == want and c.rd(LIVE + 8) == 4, (value, clicks, timer(c))
+    # Turned where no live view is drawn, and seen much later; another mode in between; a mode that never comes: forgotten.
+    c = camera(build, 3, 1)
+    turn(c, 0, -1, TV)
+    assert refresh(c, 101) == [] and refresh(c) == []
+    turn(c, 0, -1, TV)
+    c.w(LIVE + 8, 2)
+    assert refresh(c) == []
+    c.w(LIVE + 8, 3)
+    assert refresh(c) == []
+    c.late = 1
+    turn(c, 0, -1, TV)
+    assert len(refresh(c)) == 2 and refresh(c, 49) == []
+    turn(c, 0, -1, TV)
+    assert refresh(c) == [] and len(refresh(c, 1)) == 2, "asked again after a second"
+    return f"{n} dials, functions, modes and speeds: only the shutter speed's dial at 30 s in M and in B; 1600 turns from M through 60 to 900 s in B and back; C1 to C3 and restricted modes stay"
+
+
+def check_time(rom, build):
+    """The time per photo: Canon's own time between two frames (E0C9C2B4), in microseconds."""
+    stock, mod = Camera(rom), Camera(rom, build)
+    extras = mod.sym["focus_bracket_state"] + EXTRAS
+    for cam in (stock, mod):
+        cam.stub(0xE0D4CB1C, lambda c: c.r.__setitem__(1, 0) or (c.r[1] << 32 | c.r[0]) // c.r[2])
+        cam.w(CTX + 0xF9C, 0x1800, 2)
+        cam.w(CTX + 0x14, 0x12)
+
+    def gap(cam, sequence, mode):
+        for i, v in enumerate((sequence, 0x1800, mode, 0, 0, 0, 0, 0)):
+            cam.w(0x0202B000 + 4 * i, v)
+        cam.call(0xE0C9C2B4, 0x0202B000, stop=(0xE0C9C310,))
+        return cam.r[5], cam.r[4]
+    n = 0
+    for sequence, mode in itertools.product((1, 2, 3, 0xD, 0xE, 0x41, 0x47), range(3)):
+        if stock.rd(stock.call(0xE0C9C210, sequence, mode, 0) or 0x700000) in (0, M32):
+            continue
+        base = None
+        for i, rate in enumerate(TIMES):
+            mod.w(extras, i << 25 | 0x5B)
+            got = gap(mod, sequence, mode)
+            base = base or got
+            seconds = (0, 1, 2, 3, 5, 8, 10, 15)[i]
+            assert got[1] == 0 and (abs(got[0] - seconds * 1000000) <= 0.011 * seconds * 1000000 if sequence == 0x41 and i else got == base), (sequence, mode, i, got)
+            n += 1
+    mod.w(CTX + 0xF9C, -0x2100 & 0xFFFF, 2)  # bulb: as stock
+    mod.w(extras, 3 << 25)
+    assert mod.call(0xE0C9C210, 0x41, 2, 0) == stock.call(0xE0C9C210, 0x41, 2, 0)
+    return f"{n} cases: 1 to 15 s from photo to photo in stacks with every shutter mode, all else as before"
+
+
 def check_order(rom, build, rounds, seed):
     """Run the step lists the mod serves with random step times, as Canon's runner does: a step starts when all it waits for are done."""
     rng = random.Random(seed)
@@ -1127,6 +1718,14 @@ def check_store(rom, build):
     k = on()
     k.rate = 5
     assert k.step(48) == load and k.rate == 5 and k.step(150) == save
+    # The notes of a test: saved 5 s after the last one, kept over power-off, and nothing else is touched.
+    if "focus_far_mark" in k.c.sym:
+        at = k.c.sym["focus_bracket_state"] + FAR + 4 * 13
+        for i, v in enumerate((3, 0x10000001, 0x57FFFFFF, 0x60000009)):
+            k.c.w(at + 4 * i, v)
+        assert k.step(249) == [] and k.step(3) == save and k.step(400) == [] and k.rate == 5
+        k = on()
+        assert k.step(48) == load and k.rate == 5 and [k.c.rd(at + 4 * i) for i in range(5)] == [3, 0x10000001, 0x57FFFFFF, 0x60000009, 0] and k.step(400) == []
     # The zebra look is kept as well, alone and together with a rate; a file of build 9 has none.
     for zebra, rate in ((1, 0), (7, 13), (3, 5), (0, 5)):
         k.zebra, k.rate = zebra, rate
@@ -1165,7 +1764,7 @@ def check_store(rom, build):
     # 1/16000 and the zone's size: alone and together with the rest; a file from before build 37, a damaged or an impossible value means stock.
     k = on()
     assert k.step(48) == load and k.extras == 0
-    for extras, options in ((1, 0), (0x5D, 0x80F), (0x0C, 0x80F), (0x50, 0), (0x3DD, 0x80F), (0x80, 0), (0x400, 0), (0x7DD, 0x80F), (0x1800, 0), (0x1FDD, 0x80F), (60 << 13 | 0x1FDD, 0x80F), (5 << 13, 0), (0x80000, 0), (0x80000 | 60 << 13 | 0x1FDD, 0x80F), (0x100000, 0), (0x180000 | 60 << 13 | 0x1FDD, 0x80F), (1 << 23, 0), (2 << 23 | 0x180000 | 60 << 13 | 0x1FDD, 0x80F), (0, 0)):
+    for extras, options in ((1, 0), (0x5D, 0x80F), (0x0C, 0x80F), (0x50, 0), (0x3DD, 0x80F), (0x80, 0), (0x400, 0), (0x7DD, 0x80F), (0x1800, 0), (0x1FDD, 0x80F), (60 << 13 | 0x1FDD, 0x80F), (5 << 13, 0), (0x80000, 0), (0x80000 | 60 << 13 | 0x1FDD, 0x80F), (0x100000, 0), (0x180000 | 60 << 13 | 0x1FDD, 0x80F), (1 << 23, 0), (5 << 25, 0), (2 << 23 | 0x180000 | 60 << 13 | 0x1FDD, 0x80F), (0, 0)):
         k.extras, k.options = extras, options
         assert k.step(60) == save, extras
         k = on()
@@ -1174,7 +1773,7 @@ def check_store(rom, build):
     k.step(20)
     k.extras = 0
     assert k.step(300) == []
-    for words, want in (((0, 0), 0), ((0x5D, 0x5D), 0), ((0x5D, 0x5D ^ M32), 0x5D), ((0x0E, 0x0E ^ M32), 0), ((0x60, 0x60 ^ M32), 0), ((0x80, 0x80 ^ M32), 0x80), ((0x400, 0x400 ^ M32), 0x400), ((0x1C00, 0x1C00 ^ M32), 0x1C00), ((0x2000, 0x2000 ^ M32), 0x2000), ((60 << 13, 60 << 13 ^ M32), 60 << 13), ((61 << 13, 61 << 13 ^ M32), 0), ((63 << 13, 63 << 13 ^ M32), 0), ((0x80000, 0x80000 ^ M32), 0x80000), ((0x100000, 0x100000 ^ M32), 0x100000), ((0x200000, 0x200000 ^ M32), 0x200000), ((0x300000, 0x300000 ^ M32), 0), ((0x400000, 0x400000 ^ M32), 0x400000), ((0x600000, 0x600000 ^ M32), 0x600000), ((0x700000, 0x700000 ^ M32), 0), ((1 << 23, 1 << 23 ^ M32), 1 << 23), ((2 << 23, 2 << 23 ^ M32), 2 << 23), ((3 << 23, 3 << 23 ^ M32), 0), ((1 << 25, 1 << 25 ^ M32), 0), ((M32, 0), 0)):
+    for words, want in (((0, 0), 0), ((0x5D, 0x5D), 0), ((0x5D, 0x5D ^ M32), 0x5D), ((0x0E, 0x0E ^ M32), 0), ((0x60, 0x60 ^ M32), 0), ((0x80, 0x80 ^ M32), 0x80), ((0x400, 0x400 ^ M32), 0x400), ((0x1C00, 0x1C00 ^ M32), 0x1C00), ((0x2000, 0x2000 ^ M32), 0x2000), ((60 << 13, 60 << 13 ^ M32), 60 << 13), ((61 << 13, 61 << 13 ^ M32), 0), ((63 << 13, 63 << 13 ^ M32), 0), ((0x80000, 0x80000 ^ M32), 0x80000), ((0x100000, 0x100000 ^ M32), 0x100000), ((0x200000, 0x200000 ^ M32), 0x200000), ((0x300000, 0x300000 ^ M32), 0), ((0x400000, 0x400000 ^ M32), 0x400000), ((0x600000, 0x600000 ^ M32), 0x600000), ((0x700000, 0x700000 ^ M32), 0), ((1 << 23, 1 << 23 ^ M32), 1 << 23), ((2 << 23, 2 << 23 ^ M32), 2 << 23), ((3 << 23, 3 << 23 ^ M32), 0), ((7 << 25, 7 << 25 ^ M32), 7 << 25), ((1 << 28, 1 << 28 ^ M32), 1 << 28), ((1 << 29, 1 << 29 ^ M32), 1 << 29), ((1 << 30, 1 << 30 ^ M32), 0), ((M32, 0), 0)):
         k = Card(rom, build, {Card.PATH: struct.pack("<9I", 0x31535046, 5, 5 ^ M32, 2, 2 ^ M32, 0x425, 0x425 ^ M32, *words) + bytes(476)})
         assert k.step(48) == load and (k.rate, k.zebra, k.options, k.extras) == (5, 2, 5, want), words
     k = on()
@@ -1182,6 +1781,25 @@ def check_store(rom, build):
     assert k.step(48) == load and k.extras == 0x13 and k.step(150) == save
     k.extras = 0
     assert k.step(150) == save
+    # The steps before the focus: with the rest; a file from before build 57, a damaged or an impossible value means none.
+    if "focus_far_width" in k.c.sym:
+        at = k.c.sym["focus_bracket_state"] + FRONT
+        for front, rate, zebra in ((10, 13, 7), (1, 5, 0), (7, 5, 7), (0, 5, 0)):
+            k = on()
+            assert k.step(48) == load
+            k.c.w(at, front)
+            k.rate, k.zebra = rate, zebra
+            assert k.step(60) == save, front
+            k = on()
+            assert k.step(48) == load and (k.c.rd(at), k.rate, k.zebra, k.options, k.extras, k.buttons) == (front, rate, zebra, 0, 0, 0) and k.step(200) == []
+        for words, want in (((0, 0), 0), ((3, 3), 0), ((3, 3 ^ M32), 3), ((10, 10 ^ M32), 10), ((11, 11 ^ M32), 0), ((16, 16 ^ M32), 0), ((M32, 0), 0)):
+            k = Card(rom, build, {Card.PATH: struct.pack("<13I", 0x31535046, 5, 5 ^ M32, 2, 2 ^ M32, 0x425, 0x425 ^ M32, 1, 1 ^ M32, 0, M32, *words) + bytes(460)})
+            assert k.step(48) == load and (k.c.rd(at), k.rate, k.zebra, k.options, k.extras, k.buttons) == (want, 5, 2, 5, 1, 0), words
+        k = on()
+        k.c.w(at, 4)  # chosen before the file is read: stays and is stored
+        assert k.step(48) == load and k.c.rd(at) == 4 and k.step(150) == save
+        k.c.w(at, 0)
+        assert k.step(150) == save
     # The four presses' jobs: every job for each, together with the rest; a damaged or impossible word leaves the older file's jobs (options 0x4B5: trash 3, RATE 5).
     k = on()
     assert k.step(48) == load and k.buttons == 0
@@ -1798,6 +2416,76 @@ CANON_JOBS = ((0x51, 0xE07D855C), (0x07, 0xE0B39F3E), (0x5A, "f094"), (0x45, 0xE
               (0x36, "100ad"), (0x35, "9089"), (0x46, 0xE0A926A2), (0x33, 0xE07D46A0), (0x28, 0xE0AB659A), (0x53, "2024"), (0x25, "c049"), (0x22, "2002"), (0x1E, "2003"))
 
 
+def check_mark(rom, build):
+    """RATE marks point A while the A to B mode and focus bracketing are on, in both screens; the icon; else the button keeps its job."""
+    RATE_KEY, PICTURE, SHOW, store = 0x10000032, 0x80C0E00, 1, 0x700000
+    STACK_ICON, PERSON = 0x400004FF, 0x4000087D
+    screens = {"live": (0xE0600728, 0xE0600874), "info": (0xE0AAB13A, 0xE0AAB15C)}
+    n = 0
+    for screen, chosen, bracket, movie, recording, jobs, screen_ in itertools.product(screens, (0, 1), (0, 1), (0, 1), (0, 1), ((8, 9), (8, 2), (2, 2)), (0, 1)):
+        c, started = Camera(rom, build), []
+        state = c.sym["focus_bracket_state"]
+        items, lens = Items(c, screen=screen_), Lens(c, 321)
+        c.w(0x171DC, store)
+        c.w(store + 0x1A4, 1)
+        c.w(store + 0x20C4, bracket)
+        c.stub(0xE07545F4, lambda c: 2 if movie else 0)
+        c.stub(0xE07C6FB8, lambda c: recording)
+        c.stub(0xE0B15E02, lambda c: 0)
+        c.stub(0xE0B16410, lambda c: started.append(c.r[0]) or 0)
+        c.w(state + BUTTONS, word((*jobs, 2, 2)))
+        c.w(state + EXTRAS, chosen << 29)
+
+        def key(event, at):
+            started.clear()
+            items.seen.clear()
+            c.w(state + TICKS, at)
+            start, resume = screens[screen]
+            c.call(start, items.WINDOW, 0x222, event, 0x333, stop=(resume,))
+            return list(started)
+
+        def draw(at, **more):
+            items.seen.clear()
+            c.w(state + TICKS, at)
+            c.call(0xE0628472, items.WINDOW, 0)
+            return dict(items.seen)
+        assert draw(90)[PICTURE] == PERSON
+        marks = chosen and bracket and not movie and not recording
+        far = lambda: (c.rd(state + FAR + 12), c.rd(state + FAR + 16))
+        ends = key(RATE_KEY, 100), far(), key(RATE_KEY + 1, 180), far()
+        if marks:
+            assert ends == ([], (1, 3210), [], (1, 3210)), ends  # once, when it is pressed; the button's own jobs do not come
+            assert lens.asked == 2, "twice for a mark: the second answer counts"
+            assert draw(101).get(SHOW, 0) == 0 and draw(114) == {}, "goes away for 0.3 s"
+            seen = draw(115)
+            assert seen[PICTURE] == STACK_ICON and seen[SHOW] == 1 and draw(130) == {}, seen
+            c.w(state + OPTIONS, NO_ICON)  # without the subject's icon as well
+            assert draw(140) == {}
+            c.w(state + OPTIONS, 0)
+            lens.at = -5
+            key(RATE_KEY, 200)
+            assert far() == (1, -50 & M32) and draw(201).get(SHOW, 0) == 0 and draw(216)[PICTURE] == STACK_ICON, "a new mark"
+            c.w(store + 0x20C4, 0)  # bracketing off: the subject again
+            assert draw(220)[PICTURE] == PERSON and key(RATE_KEY, 230) + key(RATE_KEY + 1, 231) == [c_ for c_ in codes_of(jobs)[:1] if c_] and lens.asked == 4
+            c.w(store + 0x20C4, 1)
+            assert draw(240)[PICTURE] == STACK_ICON
+            lens.answers = 0  # a silent lens: nothing is marked, and the icon says so
+            key(RATE_KEY, 300)
+            assert far()[0] == 0 and {**items.seen, **draw(320)}[PICTURE] == PERSON
+        else:
+            assert lens.asked == 0 and far() == (0, 0)
+            short, long_ = codes_of(jobs)
+            assert ends[0] + ends[2] == ([] if recording else [x for x in [long_ or short] if x]), (jobs, ends)
+            assert draw(400) == {}
+        n += 1
+    return f"{n} cases: A is marked only with the mode and focus bracketing on, not in movies; then the button does nothing else"
+
+
+def codes_of(jobs):
+    """Canon's functions behind these jobs; 0: none."""
+    return [CANON_JOBS[j - 8][0] if j >= 8 else 0 for j in jobs]
+
+
 def check_presses(rom, build):
     """Short and long presses in both shooting screens, Canon's own functions behind them, and the next AF method."""
     RATE_KEY, ERASE, STARTER, screens = 0x10000032, 0x10000014, 0xE0B16410, {"live": (0xE0600728, 0xE0600874), "info": (0xE0AAB13A, 0xE0AAB15C)}
@@ -2125,6 +2813,8 @@ class Page:
         window_system(c)
         self.rom, self.log, self.alive, self.callback, self.window, self.shown, self.palettes = rom, [], 0, 0, 0, [], 0
         c.lowest = 0x1000
+        if "focus_far_choose" in c.sym:
+            Lens(c, 1234)
         held = lambda: c.rd(0x199F4 + 8) and c.rd(0x199F4 + 0x10)
         alloc = c.stubs[0xE07CD5CC]
 
@@ -3323,7 +4013,7 @@ def check_grid(rom, page, line, row, name, jobs, saved):
         assert page.title == f"{name}: {jobs[job]}" and page.box == job and page.alive, (page.title, jobs[job])
 
     def is_closed(job):
-        assert page.alive and page.title == "R5 mod settings, v54" and page.marked == row and page.values == saved(job) and page.value[row] == jobs[job], (page.title, job, page.values)
+        assert page.alive and page.title == "R5 mod settings, v60" and page.marked == row and page.values == saved(job) and page.value[row] == jobs[job], (page.title, job, page.values)
 
     def choose(way):
         if way:
@@ -3411,7 +4101,7 @@ def check_grid(rom, page, line, row, name, jobs, saved):
     # Canon closes all pages while the pictures are shown; opened again, it is the page with the rows.
     choose(0)
     assert page.raw(0x805, page.window) == 0 and page.log == ["delete"] and page.palettes == 0
-    assert page.menu(0x1000000E) == 0 and page.title == "R5 mod settings, v54" and page.marked == 0
+    assert page.menu(0x1000000E) == 0 and page.title == "R5 mod settings, v60" and page.marked == 0
     choose(0)
     page.raw(0x83E)
     for _ in range(line):
@@ -3428,15 +4118,15 @@ def check_page(rom, build, part):
     """Part 0 to 3: the jobs of one press, by dial and by picture. Part 4: the settings page, from INFO on the menu line to the last key and touch; events that are not its own go where Canon's page lets them go."""
     page = Page(rom, build)
     opened, jobs, limits = ["guide", "create", "show"], JOBS, len(LIMITS) + 1
-    names = ["RATE, short press", "RATE, long press", "Trash, short press", "Trash, long press", "Subject icon", "ISO dial to Auto", "Elec. shutter 30 s", "Format keeps mod", "Flash with ES", "ES flash delay", "Low-speed rate", "Zebras", "ES up to 1/16000", "Keep bracketing on", "Star on 1st photo", "High-res: save 9", "High-res: no merge", "IBIS (camera)", "Zone AF width", "Zone AF height", "Zone AF on eye", "Viewfinder sensor", "Sensor / limit", "Zone eyes seen"]
+    names = ["RATE, short press", "RATE, long press", "Trash, short press", "Trash, long press", "Subject icon", "ISO dial to Auto", "Elec. shutter 30 s", "Format keeps mod", "Flash with ES", "ES flash delay", "Low-speed rate", "Zebras", "ES up to 1/16000", "Keep bracketing on", "Star on 1st photo", "High-res: save 9", "High-res: no merge", "IBIS (camera)", "Time per photo", "Shutter past 30 s", "Zone AF width", "Zone AF height", "Zone AF on eye", "Viewfinder sensor", "Sensor / limit", "Zone eyes seen", "Focus stack", "Start before focus"]
     tab_names = ["Buttons", "Shutter", "Focus", "Stacks", "Other"]
-    layout = [[0, 1, 2, 3, 5], [8, 9, 6, 12, 10], [18, 19, 20, 23, 4], [13, 14, 15, 16], [17, 11, 21, 22, 7]]
+    layout = [[0, 1, 2, 3, 5], [8, 9, 6, 12, 10, 19], [20, 21, 22, 25, 4], [26, 27, 18, 13, 14, 15, 16], [17, 11, 23, 24, 7]]
     assert sorted(sum(layout, [])) == list(range(len(names))), "every line is on one tab"
     on_tab = lambda t: [names[line] for line in layout[t]]
     assert page.menu(0x1000000E) == 0 and page.log == opened and page.palettes == 1
     first = page.look()
     check_paint(rom, first)
-    assert {d[7] for d in first if d[7]} == {"R5 mod settings, v54", *page.names, *page.value, *tab_names}, "every text is drawn, no other text is"
+    assert {d[7] for d in first if d[7]} == {"R5 mod settings, v60", *page.names, *page.value, *tab_names}, "every text is drawn, no other text is"
     assert page.marked == 0 and page.menu(0x1000000E) == 0 and page.log == [], "opened twice"
     assert [page.string(i, 0x50) for i in page.TABS] == tab_names
 
@@ -3481,9 +4171,9 @@ def check_page(rom, build, part):
     page.tap(page.AREAS[0])
     is_on(0)
     # Every line: SET, right and a tap go forward through all its values, left goes back; only its own value changes and shows.
-    counts = jobs, jobs, jobs, jobs, 2, 2, 2, 2, 3, 61, limits, ZEBRAS + 1, 2, 2, 2, 3, 2, 3, 7, 6, 2, 8, 1, 1
+    counts = jobs, jobs, jobs, jobs, 2, 2, 2, 2, 3, 61, limits, ZEBRAS + 1, 2, 2, 2, 3, 2, 3, 8, 2, 7, 6, 2, 8, 1, 1, 2, 11
     full = lambda line, v: (0, 0, 0, 0, stored((v + DEFAULTS[line]) % jobs, line) << 8 * line) if line < 4 else (*want(line - 4, v), 0, 0)[:5]
-    want = lambda line, v: ((v, 0, 0), (v << 1, 0, 0), (v << 2, 0, 0), (v << 3, 0, 0), (v << FLASH, 0, 0), (0, 0, 0, v << 13), (0, v, 0), (0, 0, v), (0, 0, 0, v), (0, 0, 0, v << 11), (0, 0, 0, v << 19), (0, 0, 0, v << 20), (0, 0, 0, v << 22), (0, 0, 0, v << 23), (0, 0, 0, v << 1), (0, 0, 0, v << 4), (0, 0, 0, v << 10), (0, 0, 0, v << 7), (0, 0, 0), (0, 0, 0))[line]
+    want = lambda line, v: ((v, 0, 0), (v << 1, 0, 0), (v << 2, 0, 0), (v << 3, 0, 0), (v << FLASH, 0, 0), (0, 0, 0, v << 13), (0, v, 0), (0, 0, v), (0, 0, 0, v), (0, 0, 0, v << 11), (0, 0, 0, v << 19), (0, 0, 0, v << 20), (0, 0, 0, v << 22), (0, 0, 0, v << 23), (0, 0, 0, v << 25), (0, 0, 0, v << 28), (0, 0, 0, v << 1), (0, 0, 0, v << 4), (0, 0, 0, v << 10), (0, 0, 0, v << 7), (0, 0, 0), (0, 0, 0), (0, 0, 0, v << 29), (0, 0, 0))[line]
     texts = [None] * len(names)
     for t, row in ((t, row) for t, lines in enumerate(layout) for row in range(len(lines))):
         line = layout[t][row]
@@ -3512,6 +4202,7 @@ def check_page(rom, build, part):
                 else:
                     value = (value + step) % count
                 assert page.values == full(line, value) and page.marked == row, (line, value, page.values)
+                assert page.c.rd(page.c.sym["focus_bracket_state"] + FRONT) == (value if line == 27 else 0)
                 assert seen.setdefault(value, page.value[row]) == page.value[row]
                 assert [v for i, v in enumerate(page.value) if i != row] == [v for i, v in enumerate(start) if i != row]
                 if n < count and keys == (page.RIGHT if line < 4 or line == 9 else page.SET):
@@ -3531,8 +4222,8 @@ def check_page(rom, build, part):
         return f"{jobs} jobs, by their picture (keys and touch) and by dial, each saved in its own place"
     assert [texts[8][i] for i in range(3)] == ["Disable", "Enable", "Enable for X2T"]
     assert [texts[9][i] for i in range(61)] == [f"{(i if i <= 50 else i - 61) / 10:+.1f} ms" if i else "0.0 ms" for i in range(61)]
-    assert [[t[i] for i in sorted(t)] for t in texts[12:]] == [["Disable", "Enable"], ["Disable", "Enable"], ["Disable", "Enable"], ["Disable", "JPEG", "RAW + JPEG"], ["Disable", "Enable"], ["With lens switch", "Off", "On"], ["9 (Canon)", "3", "5", "7", "11", "13", "15"], ["9 (Canon)", "3", "5", "7", "11", "13"], ["Disable", "Enable"],
-                                                              ["Canon", "1.25 x", "1.5 x", "2 x", "3 x", "4 x", "6 x", "8 x"], ["-"], ["0 / 0 / 0"]]
+    assert [[t[i] for i in sorted(t)] for t in texts[12:]] == [["Disable", "Enable"], ["Disable", "Enable"], ["Disable", "Enable"], ["Disable", "JPEG", "RAW + JPEG"], ["Disable", "Enable"], ["With lens switch", "Off", "On"], ["Canon", "1 s", "2 s", "3 s", "5 s", "8 s", "10 s", "15 s"], ["Disable", "Up to 900 s"], ["9 (Canon)", "3", "5", "7", "11", "13", "15"], ["9 (Canon)", "3", "5", "7", "11", "13"], ["Disable", "Enable"],
+                                                              ["Canon", "1.25 x", "1.5 x", "2 x", "3 x", "4 x", "6 x", "8 x"], ["-"], ["0 / 0 / 0"], ["Number of shots", "A to B with RATE"], ["Disable", "1 step", *(f"{i} steps" for i in range(2, 11))]]
     assert [t[0] for t in texts[:4]] == ["Shutter mode", "Off", "Subject to detect", "R5 mod settings"]
     # The two lines that only show: numbers as Python writes them, new at any key; SET on the last starts the count again.
     state = lambda at, *v: page.c.w(page.state + at, *v) if v else page.c.rd(page.state + at)
@@ -4073,10 +4764,12 @@ def main():
                          ("focus_flash_on", [("flash with the electronic shutter", check_flash, ())]),
                          ("focus_star", [("star on the first photo", check_star, ())]),
                          ("focus_frames", [("frames of a High-resolution shot", check_frames, ()), ("shot without a merge", check_no_merge, ())]),
+                         ("focus_far_reached", [("A to B", check_far, ()), *((f"A to B, number of photos, {name}", check_far, (i,)) for i, name in enumerate(("mechanical", "1st curtain", "electronic"), 1)), ("start before the focus", check_front, ()), ("time per photo", check_time, ())]),
+                         ("focus_bulb_dial", [("past 30 s", check_bulb, ())]),
                          ("focus_body", [("stabiliser in the camera", check_body, ())]),
                          ("focus_menu_shown", [("settings page by a button", check_open, ())]),
                          ("focus_format", [("format card", check_format, ())]),
-                         ("focus_subject_key", [("subject button", check_subject, ()), ("short and long presses", check_presses, ()), ("subject icon", check_icon, ()),
+                         ("focus_subject_key", [("subject button", check_subject, ()), ("short and long presses", check_presses, ()), ("A by the RATE button", check_mark, ()), ("subject icon", check_icon, ()),
                                                 ("icon place", check_icon_place, ()), ("ISO dial", check_iso, ())]),
                          ("focus_shutter_icon", [("shutter icons", check_shutter_icon, ())]),
                          ("focus_menu_info", [("settings page", check_page, (4,)), *((f"settings page: {name} press", check_page, (i,)) for i, name in enumerate(("RATE, short", "RATE, long", "trash, short", "trash, long"))), ("switched off: ISO", check_iso, (1,)),

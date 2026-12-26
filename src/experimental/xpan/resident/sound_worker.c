@@ -264,6 +264,7 @@ CODE void sound_worker_entry(void *arg)
         focus_key_step();
         focus_zebra_step();
         focus_sensor_step();
+        focus_lens_step();
 #endif
         boot_mmu_tick();
         if (sound_worker_api.sleep_ms) {

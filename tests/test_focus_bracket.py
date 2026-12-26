@@ -65,9 +65,9 @@ class OptionTests(unittest.TestCase):
     def test_state_size_and_api_match_the_sources(self):
         header = (TOOLS.parent / "focus_bracket.h").read_text()
         state = header.split("struct focus_bracket_state {")[1].split("};")[0]
-        fields = [n for line in state.splitlines() if "uint32_t" in line
-                  for n in line.split(";")[0].replace("uint32_t", "").split(",")]
-        size = {"timing[FB_TIMING_WORDS]": 9}
+        fields = [n for line in state.splitlines() if "int32_t" in line
+                  for n in line.split(";")[0].replace("uint32_t", "").replace("int32_t", "").split(",")]
+        size = {"timing[FB_TIMING_WORDS]": 9, "notes[FB_NOTES]": 64}
         self.assertEqual(sum(4 * size.get(n.strip(), 1) for n in fields), fb.STATE_BYTES)
         source = (TOOLS.parent / "focus_bracket.c").read_text()
         for address in fb.API:
