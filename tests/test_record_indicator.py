@@ -1461,8 +1461,9 @@ def _synthetic_indicator_rom():
 # Updated for --crop-ratio: the hook and page limits and the live view row lookup in frame_row.c.
 # Updated for the ratio typed in the menu: only the same two limits (two more hooks and pages). The image is unchanged.
 # Updated for --focus-bracket: only the page limit (26 to 29). The image and commands are unchanged.
+# Updated for build 45: only the limits (96 pages, 96 patches, 15 tables). The image and commands are unchanged.
 DEFAULT_OFF_MOCK_IMAGE_SHA256 = "d947aeb135c56d02c169d967bb363bc3c48a7fbdfc6b49a47c52d648bbc2241a"
-DEFAULT_OFF_MOCK_DIGEST = "e8aeb5845118a98358dcf2dd85d368706544ea90fb540b5211574b1acad166f4"
+DEFAULT_OFF_MOCK_DIGEST = "32c713a467a186a12f5b0efa3afe6241b616515e4f1d32f21213cf2c67afb95c"
 # Outputs that carry the source digest (every tracked input change moves it) or
 # temporary host paths; everything else must be byte-identical.
 DIGEST_OR_PATH_OUTPUTS = {"build.json", "build.log", "source-manifest.json", "observer-source.h",

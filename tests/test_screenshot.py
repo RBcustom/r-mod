@@ -451,7 +451,7 @@ class MockBuild(unittest.TestCase):
         feature = json.loads((out / "feature-contract.json").read_text())
         self.assertEqual(len(feature["hooks"]), 43)
         self.assertEqual({h["destination"] for h in feature["hooks"]} & DESTINATIONS, DESTINATIONS)
-        self.assertEqual(feature["capacity"], {"pages": 29, "tables": 11, "patches": 47})
+        self.assertEqual(feature["capacity"], {"pages": 96, "tables": 15, "patches": 96})
         self.assertEqual(len(feature["pages"]), 25)
         source = json.loads((out / "source-manifest.json").read_text())
         self.assertEqual(source["configuration"]["screenshot"], sc.facts("rate"))
@@ -473,7 +473,7 @@ class MockBuild(unittest.TestCase):
         bindings = (out / "rec-tone-bindings.c").read_text()
         self.assertEqual(bindings, ri.bindings_source(ri.facts("ding"), self.inputs[0]["audio"]), "the indicator's own bindings")
         feature = json.loads((out / "feature-contract.json").read_text())
-        self.assertEqual((len(feature["hooks"]), len(feature["pages"]), feature["capacity"]["pages"]), (44, 26, 29))
+        self.assertEqual((len(feature["hooks"]), len(feature["pages"]), feature["capacity"]["pages"]), (44, 26, 96))
 
     def test_hook_inventory_must_agree_with_the_choice(self):
         manifest, _, _, base_hooks, _, _ = self.inputs
@@ -540,7 +540,7 @@ class RealBuild(unittest.TestCase):
                                  remaining_user_bytes=on_disk["reservation"]["remaining_user_bytes"])
         self.assertEqual(json.loads(json.dumps(again)), shot)
         self.assertEqual((len(feature["hooks"]), len(feature["pages"]), feature["capacity"]),
-                         (43, 25, {"pages": 29, "tables": 11, "patches": 47}))
+                         (43, 25, {"pages": 96, "tables": 15, "patches": 96}))
         for name in ("rec_tone_state", "rec_tone_step", "rec_tone_report", "rec_tone_cues", "rec_state_entry"):
             self.assertNotIn(name, symbols, "a screenshot-only build links the preflight alone")
         log = (out / "build.log").read_text()
