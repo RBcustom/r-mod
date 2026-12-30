@@ -260,9 +260,9 @@ static uint32_t authority_current_diag(const struct playback_mask_fit_scope *s,u
  }
  return snapshots_current(s);
 }
-static uint32_t pfv_pack(uint32_t w,uint32_t h,uint32_t *out)
+static __attribute__((unused)) uint32_t pfv_pack(uint32_t w,uint32_t h,uint32_t *out)
 {if(w>0xffffu||h>0xffffu)return 0u;*out=(w<<16)|h;return 1u;}
-static uint32_t pfv_native_bits(uint32_t obj_known,uint32_t obj_kind,uint32_t cache_known,uint32_t cache_kind,
+static __attribute__((unused)) uint32_t pfv_native_bits(uint32_t obj_known,uint32_t obj_kind,uint32_t cache_known,uint32_t cache_kind,
  uint32_t view_ready,uint32_t admitted,uint32_t unresolved,uint32_t native_flags)
 {
  uint32_t f=((obj_kind&3u)<<PFV_FLAG_OBJ_KIND_SHIFT)|((cache_kind&3u)<<PFV_FLAG_CACHE_KIND_SHIFT)|(native_flags&(PFV_FLAG_NATIVE_ASPECT|PFV_FLAG_NATIVE_HEADER_OK|PFV_FLAG_NATIVE_MODEL));
@@ -279,6 +279,7 @@ struct pfv_fit_ctx {
  uint32_t have_cache,cache_w,cache_h,cache_kind,aux_a,aux_b,aux_c,aux_mask;
  uint32_t view_ready,admitted,unresolved,native_flags;
 };
+#if !defined(R5_XPAN_LEAN) || !R5_XPAN_LEAN
 static __attribute__((noinline)) void pfv_emit_fit(const struct pfv_fit_ctx *c)
 {
  struct playback_first_view_facts pf;clear_bytes(&pf,sizeof(pf));
@@ -301,6 +302,13 @@ static __attribute__((noinline)) void pfv_emit_fit(const struct pfv_fit_ctx *c)
  else if(c->bucket==PFV_FIT_SNAPSHOT_REJECT)playback_first_view_claim(PFV_FIT_SNAPSHOT_REJECT,&pf);
  if(c->obj_kind==PB_BOX_RAW_L||c->cache_kind==PB_BOX_RAW_L)playback_first_view_claim(PFV_FIT_RAW_L_REJECT,&pf);
 }
+#endif
+#if defined(R5_XPAN_LEAN) && R5_XPAN_LEAN /* no records are kept (frame_lean.c) */
+static inline void pfv_diag_fit_begin(const struct playback_mask_fit_scope *s,
+ const struct playback_mask_fit_facts *f,uint32_t reason,uint32_t bucket,uint32_t actual,uint32_t expected,
+ const struct playback_mask_geometry *geom)
+{(void)s;(void)f;(void)reason;(void)bucket;(void)actual;(void)expected;(void)geom;}
+#else
 static __attribute__((noinline)) void pfv_diag_fit_begin(const struct playback_mask_fit_scope *s,
  const struct playback_mask_fit_facts *f,uint32_t reason,uint32_t bucket,uint32_t actual,uint32_t expected,
  const struct playback_mask_geometry *geom)
@@ -342,6 +350,7 @@ static __attribute__((noinline)) void pfv_diag_fit_begin(const struct playback_m
  }
  pfv_emit_fit(&c);
 }
+#endif
 static uint32_t entry_reject_reason(const struct playback_mask_fit_scope *s,const struct playback_mask_cpu *cpu,
  uint32_t sp,uint32_t continuation,uint32_t *actual,uint32_t *expected)
 {
@@ -406,6 +415,11 @@ void playback_mask_fit_begin(struct playback_mask_fit_scope *s,const struct play
  }
  s->admitted=1u;atomic_fetch_add_explicit(&counts.admitted,1u,memory_order_relaxed);
 }
+#if defined(R5_XPAN_LEAN) && R5_XPAN_LEAN /* no records are kept (frame_lean.c) */
+static inline void pfv_diag_fit_end(const struct playback_mask_fit_scope *s,
+ uint32_t reason,uint32_t bucket,uint32_t actual,uint32_t expected,uint32_t aux_a,uint32_t aux_b,uint32_t aux_c,uint32_t native_flags)
+{(void)s;(void)reason;(void)bucket;(void)actual;(void)expected;(void)aux_a;(void)aux_b;(void)aux_c;(void)native_flags;}
+#else
 static __attribute__((noinline)) void pfv_diag_fit_end(const struct playback_mask_fit_scope *s,
  uint32_t reason,uint32_t bucket,uint32_t actual,uint32_t expected,uint32_t aux_a,uint32_t aux_b,uint32_t aux_c,uint32_t native_flags)
 {
@@ -425,6 +439,7 @@ static __attribute__((noinline)) void pfv_diag_fit_end(const struct playback_mas
  c.aux_mask=PFV_K(aux_a)|PFV_K(aux_b)|PFV_K(aux_c);
  pfv_emit_fit(&c);
 }
+#endif
 /* JPEG-only XPan Quick Review route (issue #31). The fit caller E071106E keeps
  * its 5th argument in r8 (E071107C ldr.w r8,[sp,#56]), reads it only at
  * E0711116 (cmp.w r8,#1) after a 0 fit result, and restores its own r8 at
@@ -519,6 +534,15 @@ static uint32_t candidate(uint32_t *view,uint32_t *object,uint32_t *cache,uint32
   ready!=revision(before)||before!=atomic_load_explicit(&playback_mask_view.control,memory_order_seq_cst))return 0u;
  *view=ready;*object=o;*cache=c;*category=cat;*device=dev;*orientation=ori;*rotation=rot;return 1u;
 }
+#if defined(R5_XPAN_LEAN) && R5_XPAN_LEAN /* no records are kept (frame_lean.c) */
+static inline void pfv_diag_guide(uint32_t role,uint32_t reason,uint32_t caller,
+ uint32_t vr,uint32_t category,uint32_t view_ready,uint32_t actual,uint32_t expected,
+ uint32_t o_ok,uint32_t obj_kind,uint32_t o_w,uint32_t o_h,
+ uint32_t c_ok,uint32_t cache_kind,uint32_t c_w,uint32_t c_h,
+ uint32_t unresolved,uint32_t native_flags,
+ uint32_t aux_a,uint32_t aux_b,uint32_t aux_c)
+{(void)role;(void)reason;(void)caller;(void)vr;(void)category;(void)view_ready;(void)actual;(void)expected;(void)o_ok;(void)obj_kind;(void)o_w;(void)o_h;(void)c_ok;(void)cache_kind;(void)c_w;(void)c_h;(void)unresolved;(void)native_flags;(void)aux_a;(void)aux_b;(void)aux_c;}
+#else
 static __attribute__((noinline)) void pfv_diag_guide(uint32_t role,uint32_t reason,uint32_t caller,
  uint32_t vr,uint32_t category,uint32_t view_ready,uint32_t actual,uint32_t expected,
  uint32_t o_ok,uint32_t obj_kind,uint32_t o_w,uint32_t o_h,
@@ -538,6 +562,14 @@ static __attribute__((noinline)) void pfv_diag_guide(uint32_t role,uint32_t reas
  if(c_ok&&pfv_pack(c_w,c_h,&pf.cache_dims))pf.known_mask|=PFV_K(cache_dims);
  playback_first_view_claim(role,&pf);
 }
+#endif
+#if defined(R5_XPAN_LEAN) && R5_XPAN_LEAN /* no records are kept (frame_lean.c) */
+static inline void pfv_guide_reject_if_relevant(uint32_t reason,uint32_t caller,
+ uint32_t vr,uint32_t category,uint32_t view_ready,uint32_t actual,uint32_t expected,
+ const struct playback_tag_snapshot *o,uint32_t o_ok,const struct playback_tag_snapshot *c,uint32_t c_ok,
+ uint32_t native_flags,uint32_t aux_a,uint32_t aux_b,uint32_t aux_c)
+{(void)reason;(void)caller;(void)vr;(void)category;(void)view_ready;(void)actual;(void)expected;(void)o;(void)o_ok;(void)c;(void)c_ok;(void)native_flags;(void)aux_a;(void)aux_b;(void)aux_c;}
+#else
 static __attribute__((noinline)) void pfv_guide_reject_if_relevant(uint32_t reason,uint32_t caller,
  uint32_t vr,uint32_t category,uint32_t view_ready,uint32_t actual,uint32_t expected,
  const struct playback_tag_snapshot *o,uint32_t o_ok,const struct playback_tag_snapshot *c,uint32_t c_ok,
@@ -561,6 +593,7 @@ static __attribute__((noinline)) void pfv_guide_reject_if_relevant(uint32_t reas
  pfv_diag_guide(PFV_GUIDE_RELEVANT_REJECT,reason,caller,vr,category,view_ready,actual,expected,
   o_ok,obj_kind,o_w,o_h,c_ok,cache_kind,c_w,c_h,unresolved,native_flags,aux_a,aux_b,aux_c);
 }
+#endif
 uint32_t playback_mask_guide_decide(const struct playback_mask_cpu *cpu)
 {
  uint32_t vr=0u,orr=0u,cr=0u,cat=0u,dev=0u,ori=0u,rot=0u;

@@ -127,6 +127,8 @@ CODE const uint32_t *xpan_preview_record(const uint32_t *record, const uint32_t 
 #if defined(R5_CROP_RATIO) && R5_CROP_RATIO
     const struct crop_geometry *g = crop_ratio_active();
     const uint32_t *encode_record = g->preview, height = g->height;
+    if (crop_ratio_off())
+        return record;
 #else
     const uint32_t height = XPAN_LARGE_HEIGHT;
 #endif

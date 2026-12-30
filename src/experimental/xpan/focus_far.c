@@ -28,12 +28,14 @@ CODE static uint32_t divide(uint32_t a, uint32_t b) /* b above 0; no division is
     return q;
 }
 
-/* shortcut: for the test of builds 59 and 60, kept in R5FPS.CFG; to be taken out when stacks from A to B are proven. */
-CODE static void note(uint32_t kind, int32_t value)
+#if FB_LOG
+/* shortcut: for tests in the camera, kept in R5FPS.CFG; to be taken out when stacks from A to B and the next face in Servo are proven. */
+CODE void focus_note(uint32_t kind, int32_t value)
 {
     uint32_t at = __atomic_fetch_add(&focus_bracket_state.noted, 1u, __ATOMIC_ACQ_REL);
     PUT(notes[at % FB_NOTES], kind << 28 | ((uint32_t)value & 0x0fffffffu));
 }
+#endif
 
 /* Canon clears "the lens has answered" only after its wait for it, so the first answer can be the one to an earlier question. */
 CODE static uint32_t read_position(int32_t *position)
@@ -53,7 +55,7 @@ CODE void focus_far_restart(void)
         return;
     }
     PUT(base, GET(base) + position);
-    note(FB_NOTE_RESTART, position);
+    focus_note(FB_NOTE_RESTART, position);
 }
 
 CODE void focus_lens_step(void)
@@ -66,7 +68,7 @@ CODE void focus_lens_step(void)
     int32_t position = 0;
     uint32_t good = read_position(&position);
     position += GET(base);
-    note(end ? FB_NOTE_END : FB_NOTE_READ, good ? position : FB_NOTE_NONE);
+    focus_note(end ? FB_NOTE_END : FB_NOTE_READ, good ? position : FB_NOTE_NONE);
     PUT(lens_position, position);
     PUT(lens_good, good);
     PUT(lens_ask, 0u);
@@ -107,9 +109,9 @@ CODE uint32_t focus_far_shots(uint32_t canon)
         PUT(moves, 0u);
         PUT(steps, canon != FB_SHOTS_HOLD ? canon - 1u : 0u);
         CANON_POSITION(&known, &when);
-        note(FB_NOTE_SHOTS, (int32_t)canon);
-        note(FB_NOTE_FAR, GET(far));
-        note(FB_NOTE_CANON, known);
+        focus_note(FB_NOTE_SHOTS, (int32_t)canon);
+        focus_note(FB_NOTE_FAR, GET(far));
+        focus_note(FB_NOTE_CANON, known);
     }
     PUT(goal_set, on);
     return canon;
@@ -121,7 +123,7 @@ CODE uint32_t focus_far_reached(void)
         return 2u;
     /* Canon asks this twice for each photo, and has ordered the step after that photo already: so its own count, which is one ahead. */
     uint32_t taken = *(const volatile uint32_t *)(*(const uint8_t *const volatile *)(uintptr_t)FB_CTX_SLOT + FB_CTX_TAKEN) - 1u;
-    note(FB_NOTE_FRAME, (int32_t)taken);
+    focus_note(FB_NOTE_FRAME, (int32_t)taken);
     return !GET(left) && taken > GET(moves); /* the photo after the last step is taken */
 }
 
@@ -160,9 +162,11 @@ CODE int32_t focus_far_pulses(int32_t pulses, uint32_t width)
     size = size < 1 ? 1 : size > most ? most : size;
     if (away < size || 4 * (int64_t)(away - size) <= size) /* the last one lands on A, also when less than a quarter of a step would be left */
         size = away < most ? away : most;
-    note(FB_NOTE_MOVE, left < 0 ? -size : size);
+    focus_note(FB_NOTE_MOVE, left < 0 ? -size : size);
     PUT(left, left < 0 ? left + size : left - size);
+#if FB_LOG
     if (away == size)
         PUT(later, (GET(ticks) + 100u) | 1u); /* 2 s */
+#endif
     return left < 0 ? -size : size;
 }

@@ -1,0 +1,105 @@
+{
+  "schema": 1,
+  "source_guard_pages": [
+    "0xe06e5000"
+  ],
+  "role": "open gate, a build for tests (focus_gate.c)",
+  "hooks": [
+    {
+      "role": "gate_mode",
+      "va": 3765328442,
+      "length": 10,
+      "original_bytes": "286803213346c9a20090",
+      "destination_symbol": "focus_gate_mode_entry",
+      "resume_thumb": 3765328453
+    },
+    {
+      "role": "gate_picture",
+      "va": 3761549464,
+      "length": 8,
+      "original_bytes": "0446d0f81c520321",
+      "destination_symbol": "focus_gate_picture_entry",
+      "resume_thumb": 3761549473
+    },
+    {
+      "role": "gate_reader",
+      "va": 3763896280,
+      "length": 8,
+      "original_bytes": "10b572f007f20268",
+      "destination_symbol": "focus_gate_reader_entry",
+      "resume_thumb": 3763896289
+    },
+    {
+      "role": "gate_size",
+      "va": 3766445050,
+      "length": 10,
+      "original_bytes": "00eb001000eb40021e48",
+      "destination_symbol": "focus_gate_size_entry",
+      "resume_thumb": 3766445061
+    },
+    {
+      "role": "gate_raw",
+      "va": 3761779702,
+      "length": 10,
+      "original_bytes": "5d4b30b4443bdb681bb3",
+      "destination_symbol": "focus_gate_raw_entry",
+      "resume_thumb": 3761779713
+    },
+    {
+      "role": "gate_measure",
+      "va": 3767461790,
+      "length": 10,
+      "original_bytes": "2de9f043984685b09146",
+      "destination_symbol": "focus_gate_measure_entry",
+      "resume_thumb": 3767461801
+    },
+    {
+      "role": "gate_photo",
+      "va": 3771683290,
+      "length": 10,
+      "original_bytes": "10b5cff674f20e2807d0",
+      "destination_symbol": "focus_gate_photo_entry",
+      "resume_thumb": 3771683301
+    },
+    {
+      "role": "gate_shown",
+      "va": 3761755208,
+      "length": 8,
+      "original_bytes": "70b50b2a4ff47064",
+      "destination_symbol": "focus_gate_shown_entry",
+      "resume_thumb": 3761755217
+    },
+    {
+      "role": "gate_ring",
+      "va": 3763341218,
+      "length": 10,
+      "original_bytes": "d4f8b000adf818600297",
+      "destination_symbol": "focus_gate_ring_entry",
+      "resume_thumb": 3763341229
+    },
+    {
+      "role": "gate_movie",
+      "va": 3761819800,
+      "length": 8,
+      "original_bytes": "70b54ff487535c10",
+      "destination_symbol": "focus_gate_movie_entry",
+      "resume_thumb": 3761819809
+    },
+    {
+      "role": "gate_play",
+      "va": 3767409702,
+      "length": 10,
+      "original_bytes": "38b5b0f5207f4e4b1b68",
+      "destination_symbol": "focus_gate_play_entry",
+      "resume_thumb": 3767409713
+    },
+    {
+      "role": "gate_encoder",
+      "va": 3761973492,
+      "length": 8,
+      "original_bytes": "b8f5805f25d04900",
+      "destination_symbol": "focus_gate_encoder_entry",
+      "resume_thumb": 3761973501
+    }
+  ]
+}

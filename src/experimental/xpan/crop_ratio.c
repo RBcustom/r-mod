@@ -27,13 +27,20 @@ static const struct crop_geometry xpan DATA = {
     .preview = {240u, 240u, 240u, 7u, 8u, 8u, 8u, PREVIEW_ROWS(XPAN_LARGE_HEIGHT) / 8u - 1u, 1920u,
                 PREVIEW_ROWS(XPAN_LARGE_HEIGHT)},
 };
+#if CROP_RATIO_SWITCH
+/* Canon's own 16:9. Nothing else in it is used: the hooks hand Canon its own records then (crop_ratio_off). */
+static const struct crop_geometry stock DATA = {.height = XPAN_STOCK_LARGE_HEIGHT};
+#define FIRST stock
+#else
+#define FIRST xpan
+#endif
 /* 2.71, 2.99, 4.00, 2.00, 2.39 */
 const struct crop_settings crop_ratio_defaults DATA = {
     0u, {{XPAN_LARGE_HEIGHT, "XPan"}, {2736u, ""}, {2048u, ""}, {4096u, ""}, {3424u, ""}}};
 
 static struct crop_geometry slots[2];
 static uint32_t next_slot;                  /* in change() only */
-static const struct crop_geometry *active; /* 0: xpan */
+static const struct crop_geometry *active; /* 0: FIRST */
 static struct crop_settings settings;       /* valid once ready */
 static uint32_t ready;
 static uint32_t shot;                       /* height of the newest developed photo; 0: none yet */
@@ -86,13 +93,31 @@ CODE uint32_t crop_ratio_divide(uint32_t n, uint32_t d)
 CODE const struct crop_geometry *crop_ratio_active(void)
 {
     const struct crop_geometry *g = __atomic_load_n(&active, __ATOMIC_ACQUIRE);
-    return g ? g : &xpan;
+    return g ? g : &FIRST;
+}
+
+CODE uint32_t crop_ratio_off(void)
+{
+#if CROP_RATIO_SWITCH
+    return crop_ratio_active() == &stock;
+#else
+    return 0u;
+#endif
 }
 
 CODE const uint32_t *crop_ratio_row(uint32_t index)
 {
     const struct crop_geometry *g = crop_ratio_active();
+#if CROP_RATIO_SWITCH
+    if (g == &stock)
+        return xpan_frame_row_cases[index].original;
+#endif
     return g == &xpan ? xpan_frame_row_cases[index].projected : g->rows[index];
+}
+
+CODE const uint32_t *crop_ratio_original(uint32_t index)
+{
+    return xpan_frame_row_cases[index].original;
 }
 
 CODE void crop_ratio_mark_shot(void)
@@ -206,13 +231,22 @@ static uint32_t changing; /* 1 while a task is in the settings: the GUI's, or th
 CODE static uint32_t change(uint32_t height)
 {
     uint32_t from = crop_ratio_active()->height, free = next_slot;
-    if (!crop_ratio_height_ok(height))
+    if (!crop_ratio_height_ok(height)
+#if CROP_RATIO_SWITCH
+        && height != XPAN_STOCK_LARGE_HEIGHT
+#endif
+    )
         return 0u;
     if (height == from)
         return 1u;
     if (busy())
         return 0u;
     const struct crop_geometry *g = &xpan;
+#if CROP_RATIO_SWITCH
+    if (height == XPAN_STOCK_LARGE_HEIGHT)
+        g = &stock;
+    else
+#endif
     if (height != XPAN_LARGE_HEIGHT) {
         build(&slots[free], height);
         g = &slots[free];
@@ -224,7 +258,7 @@ CODE static uint32_t change(uint32_t height)
     irq_restore(irq);
     if (refused)
         return 0u;
-    if (g != &xpan)
+    if (g == &slots[free])
         next_slot = free ^ 1u;
     gui_height(from, height);
     crop_icon_show(height, hundredths(height));
@@ -255,7 +289,7 @@ CODE uint32_t crop_ratio_next(void)
     if (!enter())
         return 0u;
     uint32_t next = settings.selected + 1u < CROP_RATIO_PRESETS ? settings.selected + 1u : 0u;
-    uint32_t done = ready && change(settings.preset[next].height);
+    uint32_t done = ready && !crop_ratio_off() && change(settings.preset[next].height);
     if (done)
         settings.selected = next;
     leave();
@@ -267,7 +301,7 @@ CODE uint32_t crop_ratio_edit(uint32_t height, const char *name)
     if (!enter())
         return 0u;
     struct crop_preset *p = &settings.preset[settings.selected];
-    uint32_t done = ready && change(height ? height : p->height);
+    uint32_t done = ready && !crop_ratio_off() && change(height ? height : p->height);
     if (done) {
         volatile char *to = p->name;
         uint32_t i = 0u;
@@ -310,7 +344,11 @@ CODE uint32_t crop_ratio_start(const struct crop_settings *s)
 {
     if (!enter())
         return 0u;
+#if CROP_RATIO_SWITCH
+    uint32_t done = 1u; /* crop_ratio_use sets the height */
+#else
     uint32_t done = change(s->preset[s->selected].height);
+#endif
     if (done) {
         copy(&settings, s);
         __atomic_store_n(&ready, 1u, __ATOMIC_RELEASE);
@@ -318,6 +356,16 @@ CODE uint32_t crop_ratio_start(const struct crop_settings *s)
     leave();
     return done;
 }
+
+#if CROP_RATIO_SWITCH
+CODE void crop_ratio_use(uint32_t on)
+{
+    if (!__atomic_load_n(&ready, __ATOMIC_ACQUIRE) || on != crop_ratio_off() || !enter())
+        return;
+    (void)change(on ? settings.preset[settings.selected].height : XPAN_STOCK_LARGE_HEIGHT); /* refused: the next tick tries again */
+    leave();
+}
+#endif
 
 CODE uint32_t crop_ratio_settings(struct crop_settings *to)
 {

@@ -169,8 +169,11 @@ def crop_symbols() -> tuple[str, ...]:
     return tuple(dict.fromkeys((*CROP_OWNER_SYMBOLS, *REVIEW_FIX_SYMBOLS, *PREVIEW_FIX_SYMBOLS, *hooks)))
 
 
-def _modules(crop: bool) -> tuple[tuple[str, ...], tuple[str, ...], tuple[tuple[str, str], ...]]:
+def _modules(crop: bool, lean: bool = False) -> tuple[tuple[str, ...], tuple[str, ...], tuple[tuple[str, str], ...]]:
     """(resident C, C, ASM) base modules of a build, in the crop build's order."""
+    if crop and lean:  # focus_bracket.py, LEAN_HOOKS
+        return (XPAN_RESIDENT_MODULES, tuple(fb.LEAN_REPLACED.get(n, n) for n in XPAN_C_MODULES if n not in fb.LEAN_MODULES),
+                tuple(m for m in XPAN_ASM_MODULES if m[0] not in fb.LEAN_MODULES))
     if crop:
         return XPAN_RESIDENT_MODULES, XPAN_C_MODULES, XPAN_ASM_MODULES
     return (
@@ -318,7 +321,7 @@ def _optional_extensions(
     return (
         *((ri.HOOK_EXTENSION,) if indicator_on else ()), *((sc.HOOK_EXTENSION,) if screenshot_on else ()),
         *(shc.extensions(crop) if count_on else ()), *((cr.HOOK_EXTENSION,) if ratio_on else ()),
-        *((fb.HOOK_EXTENSION,) if focus_on else ()),
+        *(fb.HOOK_EXTENSIONS if focus_on else ()),
     )
 
 
@@ -394,8 +397,8 @@ def admit_xpan_rom(
     if ratio_on and not crop:
         raise ValueError(f"{cr.FLAG} needs the XPan crop")
     focus_on = fb.enabled(fb.admit_choice(focus_bracket))
-    if focus_on and crop:
-        raise ValueError(f"{fb.FLAG} is built without the XPan crop only")
+    if focus_on and crop and not ratio_on:
+        raise ValueError(f"{fb.FLAG} with the XPan crop needs {cr.FLAG} {cr.CAMERA}")
     optional_extensions = _optional_extensions(indicator_on, screenshot_on, count_on, crop, ratio_on, focus_on)
     if not crop and not optional_extensions:
         raise ValueError(NO_EXTRA_MESSAGE)
@@ -504,7 +507,7 @@ def build_xpan_image(
     shutter_count "total" or "both" links the lifetime counters in the Setup menu
     (tools/shutter_count.py); "off" (the default) links none of it. crop_ratio "camera"
     lets the user change the crop's ratio in the camera (tools/crop_ratio.py). focus_bracket
-    "mechanical" (crop=False only) is tools/focus_bracket.py.
+    "mechanical" is tools/focus_bracket.py; with the crop it needs crop_ratio "camera", whose switch is in its menu.
 
     crop=False (--profile extras) builds the same runtime and the selected extras
     without the XPan crop: no crop module, hook, framing row or menu vector, compiled
@@ -524,8 +527,8 @@ def build_xpan_image(
     if ratio_on and not crop:
         raise ValueError(f"{cr.FLAG} needs the XPan crop")
     focus_on = fb.enabled(fb.admit_choice(focus_bracket))
-    if focus_on and crop:
-        raise ValueError(f"{fb.FLAG} is built without the XPan crop only")
+    if focus_on and crop and not ratio_on:
+        raise ValueError(f"{fb.FLAG} with the XPan crop needs {cr.FLAG} {cr.CAMERA}")
     optional_extensions = _optional_extensions(indicator_on, screenshot_on, count_on, crop, ratio_on, focus_on)
     if not crop and not optional_extensions:
         raise ValueError(NO_EXTRA_MESSAGE)
@@ -738,7 +741,7 @@ def build_xpan_image(
 
     if indicator_on:
         (out / "rec-tone-bindings.c").write_text(ri.bindings_source(indicator_facts, manifest["audio"]))
-    elif screenshot_on:
+    elif screenshot_on or focus_on:
         (out / "rec-tone-bindings.c").write_text(sc.tone_api_bindings(manifest["audio"]))
     if screenshot_on:
         (out / "capture-cue-bindings.c").write_text(sc.capture_cue_bindings(screenshot_facts))
@@ -758,10 +761,12 @@ def build_xpan_image(
         *([ri.DEFINE] if indicator_on else []), *([sc.DEFINE] if screenshot_on else []),
         *([shc.define(shutter_count)] if count_on else []),
         *([cr.DEFINE] if ratio_on else []),
-        *([fb.DEFINE] if focus_on else []),
+        *(fb.DEFINES if focus_on else ()),
+        *([fb.LEAN_DEFINE] if focus_on and crop else []),
         *([] if crop else [CROP_OFF_DEFINE]),
     ]
-    resident_modules, c_modules, asm_modules = _modules(crop)
+    lean = crop and focus_on
+    resident_modules, c_modules, asm_modules = _modules(crop, lean)
     row_include = ["-I", out / "frame-row"] if crop else []
     objects: list[Path] = []
     c_sources: list[tuple[Path, str]] = [
@@ -773,13 +778,13 @@ def build_xpan_image(
         *((XPAN_SRC_DIR / f"{name}.c", f"{name}.o") for name in resident_modules),
         (out / "sound-worker-bindings.c", "sound-worker-bindings.o"),
         *((XPAN_SRC_DIR / f"{name}.c", f"{name}.o") for name in c_modules),
-        *([(XPAN_ROW_DIR / "frame_row.c", "frame-row.o")] if crop else []),
+        *([(XPAN_ROW_DIR / "frame_row.c", "frame-row.o")] if crop and not lean else []),
     ]
     option_modules = [*(ri.C_MODULES if indicator_on else ()), *(sc.C_MODULES if screenshot_on else ()),
                       *(shc.C_MODULES if count_on else ()), *(cr.C_MODULES if ratio_on else ()),
                       *(fb.C_MODULES if focus_on else ())]
     c_sources += [(XPAN_SRC_DIR / f"{name}.c", f"{name}.o") for name in dict.fromkeys(option_modules)]
-    if indicator_on or screenshot_on:
+    if indicator_on or screenshot_on or focus_on:
         c_sources.append((out / "rec-tone-bindings.c", "rec-tone-bindings.o"))
     if screenshot_on:
         c_sources.append((out / "capture-cue-bindings.c", "capture-cue-bindings.o"))
@@ -822,6 +827,7 @@ def build_xpan_image(
         )
         run(
             "ld", "--no-undefined", "--no-warn-rwx-segments",
+            "--no-fix-cortex-a8",  # a Cortex-A9: the A8 workaround would put a jump after the page tables
             "-T", out / "handoff.ld", "-Map=" + str(out / "handoff.map"),
             "-o", out / "handoff.elf", out / "handoff.o", *objects, out / "footer.o",
         )
@@ -898,7 +904,7 @@ def build_xpan_image(
         )
     else:
         indicator_record = None
-        shared = set(sc.SHARED_SYMBOLS) if screenshot_on else set()
+        shared = set(sc.SHARED_SYMBOLS) if screenshot_on or focus_on else set()
         retained = [n for n in ri.ALL_SYMBOLS if n in symbols and n not in shared]
         if retained:
             raise ValueError("record indicator retained without opt-in: " + ", ".join(retained))
@@ -937,6 +943,7 @@ def build_xpan_image(
             crop=crop,
             minimum_user_left=manifest["minimum_user_left"],
             remaining_user_bytes=layout["remaining_user_bytes"],
+            once=fb.COUNT_ENTRIES if focus_on else (),
         )
     else:
         count_record = None

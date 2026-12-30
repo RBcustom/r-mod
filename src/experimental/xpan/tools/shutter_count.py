@@ -99,9 +99,10 @@ def check_hooks(hooks: list[dict], *, selected: bool, crop: bool) -> None:
         raise ValueError(f"shutter count hook inventory disagrees with {FLAG}")
 
 
-def forbidden_entries(data: bytes) -> list[str]:
+def forbidden_entries(data: bytes, once: tuple[int, ...] = ()) -> list[str]:
+    """`once`: entries another option needs, each named one time and no more (focus_bracket.py COUNT_ENTRIES)."""
     return [name for va, name in FORBIDDEN.items()
-            if struct.pack("<I", va) in data or struct.pack("<I", va | 1) in data]
+            if sum(data.count(struct.pack("<I", at)) for at in (va, va | 1)) > (va in once)]
 
 
 def check_object(undefined: str, disassembly: str, *, screenshot: bool) -> None:
@@ -143,7 +144,7 @@ def check_hook_code(data: bytes, symbols: dict, choice: str, owner: str) -> None
 
 
 def verify_linked(data: bytes, symbols: dict, sizes: dict, t: dict, hooks: list[dict], *, crop: bool,
-                  minimum_user_left: int, remaining_user_bytes: int) -> dict:
+                  minimum_user_left: int, remaining_user_bytes: int, once: tuple[int, ...] = ()) -> dict:
     """Check the finalized image; return the linked record."""
     expected = SYMBOLS if crop else (*SYMBOLS, *HOOK_SYMBOLS)
     missing = [n for n in expected if n not in symbols]
@@ -167,7 +168,7 @@ def verify_linked(data: bytes, symbols: dict, sizes: dict, t: dict, hooks: list[
         raise ValueError("linked shutter count API table mismatch")
     owner = Q_LABEL_ENTRY if crop else HOOK_ENTRY
     check_hook_code(data, symbols, t["choice"], owner)
-    hits = forbidden_entries(data)
+    hits = forbidden_entries(data, once)
     if hits:
         raise ValueError("shutter count: an entry that can change a counter or property is in the image: " + ", ".join(hits))
     return {**t, "hook_owner": owner, "state_address": state,

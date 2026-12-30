@@ -52,6 +52,18 @@ CODE static uint32_t small(uint32_t physical,uint32_t memory)
  uint32_t permissions=((rom>>6)&0xa30u)|((rom>>4)&1u);
  return physical|attributes|permissions|2u;
 }
+/* The targets of one section, from *first up to the end returned: child() then looks through a few, not all of them, for each of 256 pages.
+ * The second core does this twice while the first waits for it (root_peer_check). */
+CODE static unsigned section_targets(unsigned section,const struct multi_target *t,unsigned count,unsigned *first)
+{
+ unsigned end=0;
+ *first=count;
+ for(unsigned i=0;i<count;i++)if(((t[i].va>>20)&15u)==section) {
+  if(*first==count)*first=i;
+  end=i+1u;
+ }
+ return end;
+}
 CODE static uint32_t child(unsigned section,unsigned page,const struct multi_target *t,unsigned count)
 {
  uint32_t va=0xe0000000u+section*0x100000u+page*4096u;
@@ -88,8 +100,10 @@ CODE unsigned multi_plan_build(const volatile uint32_t original[16],
  if(!multi_original_supported(original))return MULTI_ORIGINAL;
  struct multi_shape s;error=shape_for(t,count,&s);if(error)return error;
  for(unsigned i=0;i<16u;i++)parents[i]=parent(i,table,&s);
- for(unsigned n=0;n<s.count;n++)for(unsigned page=0;page<256u;page++)
-  children[n][page]=child(s.sections[n],page,t,count);
+ for(unsigned n=0;n<s.count;n++) {
+  unsigned first,end=section_targets(s.sections[n],t,count,&first);
+  for(unsigned page=0;page<256u;page++)children[n][page]=child(s.sections[n],page,t+first,end-first);
+ }
  *out=s;return MULTI_OK;
 }
 CODE int multi_plan_matches(const volatile uint32_t parents[16],
@@ -101,7 +115,10 @@ CODE int multi_plan_matches(const volatile uint32_t parents[16],
  if(s->count!=expected.count)return 0;
  for(unsigned n=0;n<MULTI_MAX_TABLES;n++)if(s->sections[n]!=expected.sections[n])return 0;
  for(unsigned i=0;i<16u;i++)if(parents[i]!=parent(i,table,s))return 0;
- for(unsigned n=0;n<s->count;n++)for(unsigned page=0;page<256u;page++)
-  if(children[n][page]!=child(s->sections[n],page,t,count))return 0;
+ for(unsigned n=0;n<s->count;n++) {
+  unsigned first,end=section_targets(s->sections[n],t,count,&first);
+  for(unsigned page=0;page<256u;page++)
+   if(children[n][page]!=child(s->sections[n],page,t+first,end-first))return 0;
+ }
  return 1;
 }

@@ -149,7 +149,11 @@ extern struct playback_first_view_record playback_first_view_records[PFV_ROLE_CO
 
 /* First immutable observation in each cohort. Later failures/calls increment
  * hits without overwriting the first captured facts. */
+#if defined(R5_XPAN_LEAN) && R5_XPAN_LEAN /* no records are kept (frame_lean.c) */
+#define playback_first_view_claim(role,facts) ((void)(role),(void)(facts))
+#else
 void playback_first_view_claim(uint32_t role,const struct playback_first_view_facts *);
+#endif
 uint32_t playback_first_view_snapshot(uint32_t role,struct playback_first_view_facts *);
 uint32_t playback_first_view_hits(uint32_t role);
 

@@ -12,6 +12,7 @@
 #endif
 #if defined(R5_CROP_RATIO) && R5_CROP_RATIO
 #include "crop_store.h"
+#include "crop_ratio.h"
 #endif
 #if defined(R5_FOCUS_BRACKET) && R5_FOCUS_BRACKET
 #include "focus_bracket.h"
@@ -265,6 +266,13 @@ CODE void sound_worker_entry(void *arg)
         focus_zebra_step();
         focus_sensor_step();
         focus_lens_step();
+        focus_sound_step();
+        focus_colour_step();
+        focus_models_step();
+        focus_engine_step();
+#if defined(R5_CROP_RATIO) && R5_CROP_RATIO
+        crop_ratio_use(!!(__atomic_load_n(&focus_bracket_state.more, __ATOMIC_ACQUIRE) & FB_XPAN));
+#endif
 #endif
         boot_mmu_tick();
         if (sound_worker_api.sleep_ms) {

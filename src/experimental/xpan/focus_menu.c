@@ -2,7 +2,7 @@
  *
  * One of Canon's own menu pages with other texts: layout 0xD0, whose rows are the menu's own (a name, a value, the frame of the selected one),
  * set up and run the way DlgGPS.c does it (E0C342B4, E0C340A0). So Canon's code draws it, colours it, and handles SET and touch.
- * Above the rows are tabs, five of the layout's rows made narrow; the main dial or a touch changes them, as in Canon's menu (E1726D34).
+ * Above the rows are tabs, six of the layout's rows made narrow; the main dial or a touch changes them, as in Canon's menu (E1726D34).
  * It opens with INFO on top of the menu, or with it for a button's job. SET or a tap on one of the four presses replaces its rows by a grid of pictures, one for each job, as
  * Canon's own Customize buttons does it (E0C444B2, E0C43CE8): a box (type 2) with the picture, and an area over it that is touched (type 0x16). */
 #include "focus_bracket.h"
@@ -15,6 +15,7 @@
 #endif
 #define OPTIONS __atomic_load_n(&focus_bracket_state.options, __ATOMIC_ACQUIRE)
 #define EXTRAS __atomic_load_n(&focus_bracket_state.extras, __ATOMIC_ACQUIRE)
+#define MORE __atomic_load_n(&focus_bracket_state.more, __ATOMIC_ACQUIRE)
 #define FM_LAYOUT 0xd0u
 #define FM_SCHEME 10u                /* Canon's colours for a page of the Setup menu */
 #define FM_FIRMWARE 0x7du            /* menu function "Firmware" */
@@ -94,48 +95,73 @@
 #define ASK_TICKS 500u /* ten seconds */
 #define BUTTONS __atomic_load_n(&focus_bracket_state.buttons, __ATOMIC_ACQUIRE)
 
-enum { LINE_RATE_BUTTON, LINE_RATE_HELD, LINE_TRASH, LINE_TRASH_HELD, LINE_ICON, LINE_ISO, LINE_LONG, LINE_FORMAT, LINE_FLASH, LINE_DELAY, LINE_RATE, LINE_ZEBRA, LINE_FAST, LINE_KEEP, LINE_STAR, LINE_FRAMES, LINE_NO_MERGE, LINE_BODY, LINE_TIME, LINE_BULB, LINE_ZONE_WIDTH, LINE_ZONE_HEIGHT, LINE_ZONE_EYE, LINE_SENSOR, LINE_READING, LINE_EYES, LINE_FAR, LINE_FRONT, LINES };
+enum { LINE_RATE_BUTTON, LINE_RATE_HELD, LINE_TRASH, LINE_TRASH_HELD, LINE_ICON, LINE_ISO, LINE_LONG, LINE_FORMAT, LINE_FLASH, LINE_DELAY, LINE_RATE, LINE_ZEBRA, LINE_FAST, LINE_KEEP, LINE_STAR, LINE_FRAMES, LINE_NO_MERGE, LINE_BODY, LINE_TIME, LINE_BULB, LINE_SOUND, LINE_FACE, LINE_XPAN, LINE_ZONE_WIDTH, LINE_ZONE_HEIGHT, LINE_ZONE_EYE, LINE_SENSOR, LINE_READING, LINE_PACE, LINE_FAR, LINE_FRONT, LINE_LENGTH, LINE_MOVIE, LINE_BURST, LINE_AHEAD, LINE_MODELS, LINE_MEMORY, LINE_GATE, LINES };
 static const char labels[LINES][24] DATA = {"RATE, short press", "RATE, long press", "Trash, short press", "Trash, long press", "Subject icon", "ISO dial to Auto", "Elec. shutter 30 s",
-                                            "Format keeps mod", "Flash with ES", "ES flash delay", "Low-speed rate", "Zebras", "ES up to 1/16000", "Keep bracketing on", "Star on 1st photo", "High-res: save 9", "High-res: no merge", "IBIS (camera)", "Time per photo", "Shutter past 30 s", "Zone AF width", "Zone AF height", "Zone AF on eye", "Viewfinder sensor",
-                                            "Sensor / limit", "Zone eyes seen", "Focus stack", "Start before focus"};
+                                            "Format keeps mod", "Flash with ES", "ES flash delay", "Low-speed rate", "Zebras", "ES up to 1/16000", "Keep bracketing on", "Star on 1st photo", "High-res: save 9", "High-res: no merge", "IBIS (camera)", "Time per photo", "Shutter past 30 s", "Sound with ES", "Next face in Servo", "XPan crop (16:9)", "Zone AF width", "Zone AF height", "Zone AF on eye", "Viewfinder sensor",
+                                            "Sensor / limit", "Pre-capture speed", "Focus stack", "Start before focus", "Focal length", "Movies past 30 min", "ES burst speed", "Pre-capture", "R6 III autofocus", "Save memory", "Open gate 4.1K"};
 _Static_assert(LINE_TRASH_HELD + 1 == FB_PRESSES, "the first lines are the presses");
 static const char on_off[2][8] DATA = {"Enable", "Disable"};
 static const char flash_names[FB_FLASH_LAST + 1u][16] DATA = {"Disable", "Enable", "Enable for X2T"};
 static const char body_names[FB_BODY_KINDS][20] DATA = {"With lens switch", "Off", "On"};
+static const char sound_names[FB_SOUNDS][8] DATA = {"Disable", "Shutter", "Click", "Beep"};
 static const char bulb_names[2][16] DATA = {"Disable", "Up to 900 s"};
 static const char far_names[2][20] DATA = {"Number of shots", "A to B with RATE"};
 static const char frame_names[FB_FRAMES_KINDS][12] DATA = {"Disable", "JPEG", "RAW + JPEG"};
-static const char title[] DATA = "R5 mod settings, v60"; /* the build number; tools/make_share.py refuses any other */
-/* The layout has six rows with a value (0x0A to 0x0F) and six empty ones (4 to 9); one of those is made like the others, five are the tabs. */
-#define ROWS 7u /* on the screen; no tab has more lines */
-static const uint16_t rows[ROWS] DATA = {0x0au, 0x0bu, 0x0cu, 0x0du, 0x0eu, 0x0fu, 0x04u};
+static const char title[] DATA = "R5 mod settings, v150"; /* the build number; tools/make_share.py refuses any other */
+/* The layout has six rows with a value (0x0A to 0x0F) and six empty ones (4 to 9); those are the tabs. */
+#define ROWS 6u /* on the screen; no tab has more lines */
+static const uint16_t rows[ROWS] DATA = {0x0au, 0x0bu, 0x0cu, 0x0du, 0x0eu, 0x0fu};
 static const struct { uint32_t item, kind, group; } targets[ROWS + 1u] DATA = {
     {0x0au, TOUCH_ROW, 0u}, {0x0bu, TOUCH_ROW, 0u}, {0x0cu, TOUCH_ROW, 0u}, {0x0du, TOUCH_ROW, 0u}, {0x0eu, TOUCH_ROW, 0u},
-    {0x0fu, TOUCH_ROW, 0u}, {0x04u, TOUCH_ROW, 0u}, {ITEM_TOUCH, TOUCH_BUTTON, 1u}};
-#define TABS 5u
-#define TAB_WIDTH 144u
+    {0x0fu, TOUCH_ROW, 0u}, {ITEM_TOUCH, TOUCH_BUTTON, 1u}};
+#define TABS 6u
 #define TAB_AREA 0x300u /* the areas over the tabs that are touched, numbers that nothing else has */
-static const uint16_t tab_items[TABS] DATA = {0x05u, 0x06u, 0x07u, 0x08u, 0x09u};
-static const char tab_names[TABS][8] DATA = {"Buttons", "Shutter", "Focus", "Stacks", "Other"};
-/* The first tab begins with the presses: close_grid counts on it. */
+static const uint16_t tab_items[TABS] DATA = {0x04u, 0x05u, 0x06u, 0x07u, 0x08u, 0x09u};
+static const char tab_names[TABS][8] DATA = {"Keys", "Shutter", "Focus", "Stacks", "Extras", "Other"};
+static const uint8_t tab_widths[TABS] DATA = {108u, 143u, 109u, 119u, 127u, 114u}; /* the names in a photo of the screen (72, 124, 91, 101, 108, 95) and at least 17, never under 108 for a finger; together 720 */
+#if FB_LOG
+#define LOG_LINE LINE_READING
+#elif FB_GATE
+#define LOG_LINE LINE_GATE
+#elif FB_MEMORY
+#define LOG_LINE LINE_MEMORY
+#else
+#define LOG_LINE LINES
+#endif
+#if FB_MEMORY
+#define MEMORY_NAME(i) (i) == LINE_MEMORY ? focus_memory_name() :
+#else
+#define MEMORY_NAME(i)
+#endif
+#if FB_GATE
+#define GATE_NAME(i) (i) == LINE_GATE ? focus_gate_name() :
+#else
+#define GATE_NAME(i)
+#endif
+/* The first tab begins with the presses: close_grid counts on it. LINES: no line, at the end of a tab. */
 static const uint8_t tabs[TABS][ROWS] DATA = {
-    {LINE_RATE_BUTTON, LINE_RATE_HELD, LINE_TRASH, LINE_TRASH_HELD, LINE_ISO, LINES, LINES},
-    {LINE_FLASH, LINE_DELAY, LINE_LONG, LINE_FAST, LINE_RATE, LINE_BULB, LINES},
-    {LINE_ZONE_WIDTH, LINE_ZONE_HEIGHT, LINE_ZONE_EYE, LINE_EYES, LINE_ICON, LINES, LINES},
-    {LINE_FAR, LINE_FRONT, LINE_TIME, LINE_KEEP, LINE_STAR, LINE_FRAMES, LINE_NO_MERGE},
-    {LINE_BODY, LINE_ZEBRA, LINE_SENSOR, LINE_READING, LINE_FORMAT, LINES, LINES}};
+    {LINE_RATE_BUTTON, LINE_RATE_HELD, LINE_TRASH, LINE_TRASH_HELD, LINE_ISO, LINE_FACE},
+    {LINE_FLASH, LINE_DELAY, LINE_LONG, LINE_FAST, LINE_BULB, LINE_BODY},
+    {LINE_ZONE_WIDTH, LINE_ZONE_HEIGHT, LINE_ZONE_EYE, LINE_LENGTH, LINE_ICON, LINE_ZEBRA},
+    {LINE_FAR, LINE_FRONT, LINE_TIME, LINE_RATE, LINE_KEEP, LINE_STAR},
+    {LINE_SOUND, LINE_BURST, LINE_AHEAD, LINE_PACE, LINE_MOVIE, LINE_MODELS},
+#if defined(R5_CROP_RATIO) && R5_CROP_RATIO
+    {LINE_XPAN, LINE_FRAMES, LINE_NO_MERGE, LINE_SENSOR, LINE_FORMAT, LOG_LINE}};
+#else
+    {LINE_FRAMES, LINE_NO_MERGE, LINE_SENSOR, LINE_FORMAT, LOG_LINE, LINES}};
+#endif
 /* The grid: box and area of job i are the items GRID + 2 i and GRID + 2 i + 1, numbers that no event and no item of the layout has. */
 #define GRID 0x200u
-#define GRID_COLUMNS 7u
-#define GRID_CELLS 35u
-#define GRID_LEFT 12u
-#define GRID_X 100u
+#define GRID_COLUMNS 8u
+#define GRID_CELLS 40u
+#define GRID_LEFT 10u
+#define GRID_X 88u
 #define GRID_Y 65u
 _Static_assert(FB_JOBS <= GRID_CELLS && ROW_TOP + 5u * GRID_Y <= 405u, "five lines of pictures fit above the MENU button");
 static const uint16_t pictures[FB_JOBS] DATA = { /* Canon's own for its functions, the same order as names[] in focus_keys.c */
     0x87du, 0x8f3u, 0x3cfu, 0x4ffu, 0x531u, 0x4aau, 0x3b0u, 0x620u,
     0x4d3u, 0x03au, 0x52du, 0x777u, 0x4feu, 0x889u, 0x88eu, 0x900u, 0x39eu, 0x48bu, 0x8b0u, 0x779u, 0x09eu, 0x5a1u, 0x455u, 0x4cau, 0x7e7u,
-    0x50bu, 0x8afu, 0x751u, 0x457u, 0x49cu, 0x5c6u, 0x8e3u, 0x7d7u, 0x59fu, 0x3adu};
+    0x50bu, 0x8afu, 0x751u, 0x457u, 0x49cu, 0x5c6u, 0x8e3u, 0x7d7u, 0x59fu, 0x3adu, 0x05fu, FB_PICTURE_PRE & 0xffffu};
 static uint32_t made;    /* the window has the items of the grid */
 static uint32_t picking; /* the press that gets a job, plus one; 0: the grid is not shown */
 static uint32_t chosen;  /* the selected job in the grid */
@@ -195,7 +221,8 @@ CODE static uint32_t selected(void)
     return line_of(item);
 }
 
-/* Up to three numbers of four or five digits; no division is linked. */
+#if FB_LOG
+/* Up to three numbers of four or five digits, or four of three; no division is linked. */
 CODE static const char *numbers(const uint32_t *value, uint32_t count)
 {
     static char line[24];
@@ -222,17 +249,15 @@ CODE static const char *numbers(const uint32_t *value, uint32_t count)
 }
 
 /* The reading may be up to a third of a second old, and the page shows it as it was at the last key. */
-CODE static const char *measured(uint32_t line)
+CODE static const char *measured(void)
 {
-    uint32_t sensor = __atomic_load_n(&focus_bracket_state.sensor, __ATOMIC_ACQUIRE), eyes = __atomic_load_n(&focus_bracket_state.eyes, __ATOMIC_ACQUIRE);
-    uint32_t value[3] = {sensor & 0xffffu, sensor >> 16, 0u};
-    if (line == LINE_READING)
-        return sensor ? numbers(value, 2u) : "-";
-    value[0] = eyes >> 20 & 1023u;
-    value[1] = eyes >> 10 & 1023u;
-    value[2] = eyes & 1023u;
-    return numbers(value, 3u);
+    uint32_t sensor = __atomic_load_n(&focus_bracket_state.sensor, __ATOMIC_ACQUIRE);
+    uint32_t value[2] = {sensor & 0xffffu, sensor >> 16};
+    return sensor ? numbers(value, 2u) : "-";
 }
+#else
+#define measured() ""
+#endif
 
 CODE uint32_t focus_menu_open(void)
 {
@@ -249,9 +274,9 @@ CODE static void fill(void) /* the names of a rate and a look start with "Low sp
         text(rows[row], ROW_NAME, labels[i]);
         text(rows[row], ROW_VALUE, i < FB_PRESSES ? focus_job_name(fb_job(BUTTONS, i))
                                  : i == LINE_FLASH ? flash_names[FB_FLASH_FIELD(options)] : i == LINE_DELAY ? focus_flash_delay_name() : i == LINE_RATE ? focus_bracket_rate_name() + 10 : i == LINE_ZEBRA ? focus_zebra_name() + 6
-                                 : i == LINE_FAST ? on_off[!(EXTRAS & FB_FAST)] : i == LINE_KEEP ? on_off[!(EXTRAS & FB_KEEP)] : i == LINE_STAR ? on_off[!(EXTRAS & FB_STAR)] : i == LINE_FRAMES ? frame_names[FB_FRAMES_FIELD(EXTRAS)] : i == LINE_NO_MERGE ? on_off[!(EXTRAS & FB_NO_MERGE)] : i == LINE_BODY ? body_names[FB_BODY_FIELD(EXTRAS)] : i == LINE_TIME ? focus_time_name() : i == LINE_BULB ? bulb_names[!!(EXTRAS & FB_BULB)] : i == LINE_FAR ? far_names[!!(EXTRAS & FB_A_TO_B)] : i == LINE_FRONT ? focus_front_name() : i == LINE_ZONE_WIDTH ? focus_zone_name(EXTRAS, FB_ZONE_WIDTH_SHIFT)
+                                 : i == LINE_FAST ? on_off[!(EXTRAS & FB_FAST)] : i == LINE_KEEP ? on_off[!(EXTRAS & FB_KEEP)] : i == LINE_STAR ? on_off[!(EXTRAS & FB_STAR)] : i == LINE_FRAMES ? frame_names[FB_FRAMES_FIELD(EXTRAS)] : i == LINE_NO_MERGE ? on_off[!(EXTRAS & FB_NO_MERGE)] : i == LINE_BODY ? body_names[FB_BODY_FIELD(EXTRAS)] : i == LINE_TIME ? focus_time_name() : i == LINE_BULB ? bulb_names[!!(EXTRAS & FB_BULB)] : i == LINE_SOUND ? sound_names[FB_SOUND_FIELD(EXTRAS)] : i == LINE_FACE ? on_off[!(MORE & FB_FACES)] : i == LINE_XPAN ? on_off[!(MORE & FB_XPAN)] : i == LINE_LENGTH ? on_off[!(MORE & FB_LENGTH)] : i == LINE_MOVIE ? on_off[!(MORE & FB_MOVIE)] : i == LINE_BURST ? focus_burst_name() : i == LINE_AHEAD ? focus_ahead_name() : i == LINE_MODELS ? focus_engine_all_name() : MEMORY_NAME(i) GATE_NAME(i) i == LINE_PACE ? focus_pace_name() : i == LINE_FAR ? far_names[!!(EXTRAS & FB_A_TO_B)] : i == LINE_FRONT ? focus_front_name() : i == LINE_ZONE_WIDTH ? focus_zone_name(EXTRAS, FB_ZONE_WIDTH_SHIFT)
                                  : i == LINE_ZONE_HEIGHT ? focus_zone_name(EXTRAS, FB_ZONE_HEIGHT_SHIFT)
-                                 : i == LINE_ZONE_EYE ? on_off[!(EXTRAS & FB_EYE)] : i == LINE_SENSOR ? focus_sensor_name() : i > LINE_SENSOR ? measured(i) : on_off[options >> (i - LINE_ICON) & 1u]);
+                                 : i == LINE_ZONE_EYE ? on_off[!(EXTRAS & FB_EYE)] : i == LINE_SENSOR ? focus_sensor_name() : i > LINE_SENSOR ? measured() : on_off[options >> (i - LINE_ICON) & 1u]);
     }
 }
 
@@ -295,14 +320,14 @@ CODE static void lay_out(void)
     WINDOW_ITEM(FM_LINE_COLOUR, ITEM_LINE, FM_SCHEME);
     text(ITEM_TITLE, ROW_NAME, title);
     ((void (*)(uint32_t, uint32_t, uint32_t, uint32_t))FM_SIZE)(page, 660u, 44u, ITEM_TITLE); /* wider: a press and the name of its job */
-    for (uint32_t i = 0u, x = 0u; i < TABS; ++i, x += TAB_WIDTH) {
+    for (uint32_t i = 0u, x = 0u; i < TABS; x += tab_widths[i++]) {
         uint32_t target[3] = {TAB_AREA + i, TOUCH_BUTTON, 3u};
         text(tab_items[i], ROW_NAME, tab_names[i]);
-        set(tab_items[i], ROW_LEFT, 14u);
+        set(tab_items[i], ROW_LEFT, 8u);
         set(tab_items[i], ROW_NAME_FONT, 38u);
         ((void (*)(uint32_t, uint32_t, uint32_t, uint32_t))FM_POSITION)(page, x, ROW_TOP, tab_items[i]);
-        ((void (*)(uint32_t, uint32_t, uint32_t, uint32_t))FM_SIZE)(page, TAB_WIDTH, ROW_HEIGHT, tab_items[i]);
-        (void)((uint32_t (*)(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t))FM_NEW_ITEM)(page, 0x16u, x, ROW_TOP, TAB_WIDTH, ROW_HEIGHT, TAB_AREA + i);
+        ((void (*)(uint32_t, uint32_t, uint32_t, uint32_t))FM_SIZE)(page, tab_widths[i], ROW_HEIGHT, tab_items[i]);
+        (void)((uint32_t (*)(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t))FM_NEW_ITEM)(page, 0x16u, x, ROW_TOP, tab_widths[i], ROW_HEIGHT, TAB_AREA + i);
         ((void (*)(uint32_t, const void *, uint32_t))FM_TOUCH_ITEMS)(page, target, 1u);
     }
     ((void (*)(uint32_t, const uint16_t *, uint32_t, uint32_t))FM_ROW_COLOURS)(page, rows, ROWS, FM_SCHEME);
@@ -377,9 +402,9 @@ CODE static void open_grid(uint32_t line)
         set(item, BOX_PICTURE_MARKED, picture);
         WINDOW_ITEM(FM_BOX_COLOURS, item, FM_SCHEME);
         few(item, BOX_SIZED, 1u, 1u);
-        few(item, BOX_HEIGHT, i == FB_JOB_MENU ? 36u : 40u, 2u); /* the word MENU is wide */
+        few(item, BOX_HEIGHT, i == FB_JOB_MENU ? 34u : 40u, 2u); /* the word MENU is wide */
         few(item, BOX_SIZED_MARKED, 1u, 1u);
-        few(item, BOX_HEIGHT_MARKED, i == FB_JOB_MENU ? 36u : 40u, 2u);
+        few(item, BOX_HEIGHT_MARKED, i == FB_JOB_MENU ? 34u : 40u, 2u);
         ((void (*)(uint32_t, const void *, uint32_t))FM_TOUCH_ITEMS)(page, target, 1u);
         x += GRID_X;
         if (x == GRID_LEFT + GRID_COLUMNS * GRID_X) {
@@ -465,6 +490,22 @@ CODE static void change(uint32_t line, uint32_t back)
         focus_zebra_choose(back);
         return;
     }
+    if (line == LINE_MODELS) {
+        focus_models_choose();
+        return;
+    }
+#if FB_GATE
+    if (line == LINE_GATE) {
+        focus_gate_choose();
+        return;
+    }
+#endif
+#if FB_MEMORY
+    if (line == LINE_MEMORY) {
+        focus_memory_ask();
+        return;
+    }
+#endif
     if (line == LINE_FAR) {
         focus_far_choose();
         return;
@@ -473,11 +514,27 @@ CODE static void change(uint32_t line, uint32_t back)
         __atomic_store_n(&focus_bracket_state.front, fb_step(__atomic_load_n(&focus_bracket_state.front, __ATOMIC_ACQUIRE), FB_FRONTS - 1u, back), __ATOMIC_RELEASE);
         return;
     }
-    if (line >= LINE_READING) { /* any key shows them anew; this also starts the count again */
-        if (line == LINE_EYES)
-            __atomic_store_n(&focus_bracket_state.eyes, 0u, __ATOMIC_RELEASE);
+    if (line == LINE_FACE || line == LINE_XPAN || line == LINE_LENGTH || line == LINE_MOVIE) {
+        __atomic_store_n(&focus_bracket_state.more, MORE ^ (line == LINE_FACE ? FB_FACES : line == LINE_XPAN ? FB_XPAN : line == LINE_LENGTH ? FB_LENGTH : FB_MOVIE), __ATOMIC_RELEASE);
         return;
     }
+    if (line == LINE_BURST) {
+        uint32_t more = MORE;
+        __atomic_store_n(&focus_bracket_state.more, (more & ~FB_BURST_BITS(7u)) | FB_BURST_BITS(fb_step(FB_BURST_FIELD(more), FB_BURSTS - 1u, back)), __ATOMIC_RELEASE);
+        return;
+    }
+    if (line == LINE_AHEAD) {
+        uint32_t more = MORE;
+        __atomic_store_n(&focus_bracket_state.more, (more & ~(15u << FB_AHEAD_SHIFT)) | fb_step(FB_AHEAD_FIELD(more), FB_AHEADS - 1u, back) << FB_AHEAD_SHIFT, __ATOMIC_RELEASE);
+        return;
+    }
+    if (line == LINE_PACE) {
+        uint32_t more = MORE;
+        __atomic_store_n(&focus_bracket_state.more, (more & ~(7u << FB_PACE_SHIFT)) | fb_step(FB_PACE_FIELD(more), FB_PACES - 1u, back) << FB_PACE_SHIFT, __ATOMIC_RELEASE);
+        return;
+    }
+    if (line >= LINE_READING) /* any key shows them anew */
+        return;
     if (line >= LINE_FAST) {
         uint32_t extras = EXTRAS, shift = line == LINE_ZONE_WIDTH ? FB_ZONE_WIDTH_SHIFT : line == LINE_SENSOR ? FB_SENSOR_SHIFT : FB_ZONE_HEIGHT_SHIFT;
         if (line == LINE_FAST)
@@ -496,6 +553,8 @@ CODE static void change(uint32_t line, uint32_t back)
             extras = (extras & ~(7u << FB_TIME_SHIFT)) | fb_step(FB_TIME_FIELD(extras), FB_TIMES - 1u, back) << FB_TIME_SHIFT;
         else if (line == LINE_BULB)
             extras ^= FB_BULB;
+        else if (line == LINE_SOUND)
+            extras = (extras & ~(3u << FB_SOUND_SHIFT)) | fb_step(FB_SOUND_FIELD(extras), FB_SOUNDS - 1u, back) << FB_SOUND_SHIFT;
         else if (line == LINE_ZONE_EYE)
             extras ^= FB_EYE;
         else

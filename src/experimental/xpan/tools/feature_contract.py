@@ -10,6 +10,8 @@ XPAN_SRC = TOOLS_DIR.parent
 REPO_ROOT = XPAN_SRC.parents[2]
 
 
+from focus_bracket import HOOK_EXTENSION as FOCUS_EXTENSION, LEAN_HOOKS
+
 SCREENSHOT_EXTENSION = "screenshot-hooks.json"  # tools/screenshot.py HOOK_EXTENSION
 
 # The hooks of the shared runtime, by destination: every build needs them, with or
@@ -99,6 +101,7 @@ def load_hooks(
         not isinstance(n, str) or not n or n in extensions for n in optional_extensions
     ) or len(set(optional_extensions)) != len(optional_extensions):
         raise ValueError("optional hook extension inventory")
+    lean = crop and FOCUS_EXTENSION in optional_extensions
     if not crop:
         hooks = runtime_hooks(hooks)
         extensions = []
@@ -133,6 +136,11 @@ def load_hooks(
             raise ValueError("hook extension source_guard_pages: " + str(selected))
         guard_pages.extend(v for v in extra_guards if v not in guard_pages)
         extension_facts.append({"selected_path": _repo_key(selected), "sha256": hashlib.sha256(raw).hexdigest()})
+    if lean:
+        left = [h for h in hooks if h["destination"] not in LEAN_HOOKS]
+        if len(left) != len(hooks) - len(LEAN_HOOKS):
+            raise ValueError("lean crop: hook inventory")
+        hooks = left
     if guard_pages != list(contract["source_guard_pages"]):
         contract = {**contract, "source_guard_pages": guard_pages}
     if optional_extensions:

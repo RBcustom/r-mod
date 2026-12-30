@@ -59,7 +59,10 @@ CODE uint32_t focus_shutter_icon(uint32_t window, uint32_t shutter)
 /* At every drawing of any picture. */
 CODE uint32_t focus_picture(uint32_t picture)
 {
+    uint32_t ours = focus_models_picture(picture);
+    if (ours)
+        return ours;
     if ((picture != PICTURE_MECHANICAL && picture != PICTURE_FIRST_CURTAIN) || copy <= 1u)
-        return 0u;
+        return (ours = focus_buttons_picture(picture)) ? ours : focus_badge_picture(picture);
     return copy + 4u + (picture == PICTURE_MECHANICAL ? 0u : 4u * FIRST_CURTAIN_AT);
 }

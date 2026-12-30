@@ -5,6 +5,9 @@
 #include "menu-vector-source.h"
 #include "observer.h"
 #include "observer-source.h"
+#if defined(R5_CROP_RATIO) && R5_CROP_RATIO
+#include "crop_ratio.h"
+#endif
 #define CODE __attribute__((section(".resident_text")))
 #define DATA __attribute__((section(".resident_rodata")))
 extern const unsigned char menu_vector[];
@@ -49,6 +52,9 @@ CODE void menu_prepare(void)
  state.prepare=PREP_BAD_TABLE;
  if(menu_table_build((uint32_t *)(uintptr_t)table,table,
   (const volatile uint32_t *)(uintptr_t)MENU_SOURCE_TABLE,prefix))return;
+#if defined(CROP_RATIO_SWITCH) && CROP_RATIO_SWITCH
+ ((uint32_t *)(uintptr_t)table)[MENU_TARGET_ID]=MENU_SOURCE_TARGET_PREFIX-table; /* Canon's own picture until the crop is on */
+#endif
  _Static_assert(MENU_VECTOR_BYTES+4u<=MENU_PREFIX_RESERVED,"vector capacity");
  unsigned char *target=(unsigned char *)(uintptr_t)prefix;
  for(unsigned i=0;i<MENU_PREFIX_RESERVED;i++)target[i]=0;
@@ -95,6 +101,7 @@ CODE void menu_install(uint32_t original_result)
   if(word(0x68e0u+n*4u)!=(n==3u?getter:cb[n]))return;
  state.installs++;state.result=INSTALL_OK;
 }
+#if !defined(R5_XPAN_LEAN) || !R5_XPAN_LEAN
 static const char b_fmt[] DATA="R5G1 B=%u V=%u";
 static const char s_fmt[] DATA="R5G1 S=" OBSERVER_SOURCE_ID;
 static const char p_fmt[] DATA="R5G1 P=%u H=%08X R=%08X T=%08X";
@@ -115,3 +122,4 @@ CODE void menu_report(unsigned sequence,const volatile struct boot_mmu_snapshot 
  root_report(sequence,current);
  observer_api.debug(OBSERVER_CLASS,OBSERVER_LEVEL,e_fmt,sequence);
 }
+#endif

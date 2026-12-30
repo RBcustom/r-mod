@@ -17,6 +17,7 @@
  * rule that out. When the boot checks refused the mod (stock mapping), the getter is never called.
  * Nothing here stores outside this module's own state: no property setter (E07F2098), no po.relcount.* event
  * procedure, no scsWriteReleaseCount, no file, no NVRAM. The builder refuses an image holding one of those entries.
+ * One exception, with --focus-bracket only: its pre-capture leaves the photos it throws away out of the total (focus_ahead.c).
  *
  * Canon reads an item's name each time it builds the menu page (UpdateMnMainWidgetProperty E09F399E -> E0A3146A ->
  * E07C3274) and copies it, so a number that arrives later would not show until the page is built again. The hook

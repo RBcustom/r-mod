@@ -43,7 +43,11 @@ extern const struct playback_reject_binding_profile playback_reject_profile;
 extern struct playback_reject_record playback_reject_records[PNR_ROLE_COUNT];
 /* First immutable rejection in each cohort. Fields are observations only when
  * their bit is set. A best source-chain candidate is not a proven caller. */
+#if defined(R5_XPAN_LEAN) && R5_XPAN_LEAN /* no records are kept (frame_lean.c) */
+#define playback_reject_claim(role,facts) ((void)(role),(void)(facts))
+#else
 void playback_reject_claim(uint32_t role,const struct playback_reject_facts *);
+#endif
 uint32_t playback_reject_snapshot(uint32_t role,struct playback_reject_facts *);
 uint32_t playback_reject_hits(uint32_t role);
 _Static_assert(sizeof(struct playback_reject_facts)==64u,"rejection facts ABI");

@@ -100,6 +100,9 @@ CODE static uint32_t select_parameter(uint32_t consumer,uint32_t job,
  uint32_t param,uint32_t sp,uint32_t lr)
 {
  jpeg_crop_trace_enter(consumer);
+#if defined(R5_CROP_RATIO) && R5_CROP_RATIO
+ if(crop_ratio_off())return param;
+#endif
  /* Reject foreign entries before reading any native frame. The exact entry
   * LR and stack-job relation establish the selector frame; only its saved
   * outer LR is read to select a dispatcher layout. No request dereference
@@ -132,6 +135,9 @@ CODE uint32_t xpan_jpeg_crop_secondary(uint32_t job,uint32_t param,uint32_t sp,u
 CODE uint32_t xpan_roi_crop_select(uint32_t selected,uint32_t state,uint32_t sp,uint32_t argument)
 {
  jpeg_crop_trace_enter(JPEG_TRACE_ROI);
+#if defined(R5_CROP_RATIO) && R5_CROP_RATIO
+ if(crop_ratio_off())return selected;
+#endif
  if((selected!=ROI_A && selected!=ROI_B) || state!=STATE ||
   !frame_space(sp,0x108u) || argument!=sp+0x108u)return selected;
  if(read_word(sp+0x104u)!=CONFIG_RETURN)return selected;

@@ -77,11 +77,18 @@ CODE static uint32_t chosen(void)
     return FB_FLASH_FIELD(__atomic_load_n(&focus_bracket_state.options, __ATOMIC_ACQUIRE));
 }
 
+/* Without a flash Canon still goes through its flash steps for every photo once firing is allowed: 11 ms more in a burst. So then all is as if switched off. */
+CODE static uint32_t wanted(void)
+{
+    uint32_t ctx = at(FB_CTX_SLOT);
+    return chosen() && ctx && *(const volatile uint8_t *)(uintptr_t)(ctx + FB_CTX_EXTERNAL) != 0u;
+}
+
 /* P, Tv, Av, M and Fv. C1 to C3 come here as the mode that is saved in them. Bulb and the scene modes are as stock. */
 CODE uint32_t focus_flash_on(void)
 {
     uint32_t ctx = at(FB_CTX_SLOT), mode = ctx ? at(ctx + 4u) : 0u;
-    return chosen() && (mode <= 3u || mode == 0x37u);
+    return wanted() && (mode <= 3u || mode == 0x37u);
 }
 
 /* Any task; caller: the return address of Canon's question. A flash in normal sync waits for the contact, which only the shutter unit closes.
@@ -129,7 +136,7 @@ CODE void focus_flash_ready(const uint8_t *shot, uint32_t *message)
     lit = FF_SHORTEST;
     late = 0;
     begin = FF_OPEN + FF_PULSE - FF_BURN; /* the signal is a pulse at the end of the window */
-    if (!chosen() || at(at(FB_CTX_SLOT) + FB_CTX_MODE) != FB_ELECTRONIC)
+    if (!wanted() || at(at(FB_CTX_SLOT) + FB_CTX_MODE) != FB_ELECTRONIC)
         return;
     uint32_t exposure = message[6] - *(const uint32_t *)(const void *)(shot + 0x228), least = FF_OPEN + FF_CLOSING + (message[1] == FF_HIGH_SPEED ? FF_SHORTEST : 0u);
     int32_t room = exposure > least ? (int32_t)(exposure - least) : 0;
@@ -150,7 +157,7 @@ CODE void focus_flash_ready(const uint8_t *shot, uint32_t *message)
  * The mechanical shutter reports when it closes; without it Canon keeps old times there, and tells the flash those. */
 CODE void focus_flash_time(uint8_t *shot, uint64_t when[2])
 {
-    if (!chosen() || at(at(FB_CTX_SLOT) + FB_CTX_MODE) != FB_ELECTRONIC)
+    if (!wanted() || at(at(FB_CTX_SLOT) + FB_CTX_MODE) != FB_ELECTRONIC)
         return;
     uint64_t start = *(const uint64_t *)(const void *)(shot + 0x1f0); /* of the exposure, as planned */
     uint32_t sequence = *(const uint32_t *)(const void *)(shot + FF_SEQUENCE);
@@ -161,11 +168,11 @@ CODE void focus_flash_time(uint8_t *shot, uint64_t when[2])
     *(uint64_t *)(void *)(shot + 0x210) = *(uint64_t *)(void *)(shot + 0x218) = start + (uint32_t)((int32_t)(FF_OPEN + lit) + late);
 }
 
-/* GUI task, at every refresh of live view. Canon looks at its flash rule only when a setting changes: set the shutter mode to what it is. */
+/* GUI task, at every refresh of live view. Canon looks at its flash rule only when a setting changes, not when a flash comes or goes: set the shutter mode to what it is. */
 CODE void focus_flash_refresh(void)
 {
     static uint32_t applied;
-    uint32_t on = chosen() != 0u;
+    uint32_t on = wanted();
     if (on == applied || focus_bracket_api.lv_state() == FF_MOVIE)
         return;
     applied = on;

@@ -88,7 +88,7 @@ class StateTests(unittest.TestCase):
         view, stop_view, shot_view, count_view, ratio_view, focus_view = s.option_views()
         self.assertEqual((view.id, stop_view.id, shot_view.id, count_view.id, ratio_view.id),
                          ("record_indicator", "record_stop_indicator", "screenshot", "shutter_count", "crop_ratio"))
-        self.assertEqual((focus_view.id, focus_view.enabled), ("focus_bracket", False))
+        self.assertEqual((focus_view.id, focus_view.enabled), ("focus_bracket", True))
         self.assertTrue(shot_view.enabled)
         self.assertEqual(shot_view.value, "off")
         self.assertTrue(stop_view.enabled)

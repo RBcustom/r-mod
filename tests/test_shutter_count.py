@@ -492,6 +492,15 @@ class LinkedImage(unittest.TestCase):
                     with self.assertRaisesRegex(ValueError, re.escape(name)):
                         self.verify(data, *rest)
 
+    def test_an_entry_another_option_needs_is_allowed_one_time_only(self):
+        data = bytearray(64)
+        struct.pack_into("<I", data, 8, 0xE0C96F85)
+        self.assertEqual(shc.forbidden_entries(bytes(data)), ["release counter publisher"])
+        self.assertEqual(shc.forbidden_entries(bytes(data), (0xE0C96F84,)), [])
+        struct.pack_into("<I", data, 20, 0xE0C96F84)
+        self.assertEqual(shc.forbidden_entries(bytes(data), (0xE0C96F84,)), ["release counter publisher"])
+        self.assertEqual(shc.forbidden_entries(struct.pack("<I", 0xE02833E1), (0xE0C96F84,)), ["mechanical counter publisher"])
+
     def test_hook_code_is_the_code_the_compiler_produced(self):
         # From the disassembly of real builds (GNU as 15.2.1): total and both, at their linked addresses.
         self.assertEqual(shc.hook_code(0x19C786, 0x19C7B4, 0x19C600, "both").hex(),

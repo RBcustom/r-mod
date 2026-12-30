@@ -139,7 +139,7 @@ CODE __attribute__((noinline)) static void show_row(void)
 
 CODE uint32_t crop_menu_event(uint32_t event)
 {
-    if (!read_word(CROP_MENU_PAGE))
+    if (!read_word(CROP_MENU_PAGE) || crop_ratio_off())
         return 0u;
     if (event == CROP_MENU_EVENT_TRASH || event == CROP_MENU_EVENT_INFO) {
         if (read_word(CROP_MENU_SWALLOWS) || focus() != CROP_MENU_ROW)
@@ -195,7 +195,7 @@ CODE static uint32_t append(uint32_t at, const char *from)
 
 CODE const char *crop_menu_text(uint32_t sp)
 {
-    if ((sp & 7u) || !frame_memory_stack_frame_span(sp, QL_PROPERTY_FRAME) ||
+    if (crop_ratio_off() || (sp & 7u) || !frame_memory_stack_frame_span(sp, QL_PROPERTY_FRAME) ||
         read_word(sp + QL_PROPERTY_RETURN_OFFSET) != CROP_MENU_SHOW_RETURN ||
         read_word(sp + QL_PROPERTY_KIND_OFFSET) != CROP_MENU_WIDGET_KIND ||
         read_word(sp + QL_PROPERTY_ID_OFFSET) != QL_STRING_ID || read_word(sp + QL_PROPERTY_ITEM_OFFSET) != CROP_MENU_WIDGET)

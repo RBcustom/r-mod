@@ -37,7 +37,7 @@ SYMBOLS = (*(h[3] for h in HOOKS), "crop_menu_event", "crop_menu_store", "crop_m
            "crop_ratio_start", "crop_ratio_settings", "crop_ratio_settings_ok",
            "crop_store_step", "crop_store_api", "crop_icon_show", "crop_icon_draw", "menu_table_ready",
            "crop_ratio_key", "crop_ratio_active", "crop_ratio_row",
-           "crop_ratio_height_ok", "crop_ratio_mark_shot", "crop_ratio_shot_height", "crop_ratio_defaults")
+           "crop_ratio_height_ok", "crop_ratio_off", "crop_ratio_mark_shot", "crop_ratio_shot_height", "crop_ratio_defaults")
 MIN_HEIGHT, MAX_HEIGHT, STEP, XPAN_HEIGHT = 2048, 4592, 16, 3024
 PRESETS = ((3024, "XPan"), (2736, ""), (2048, ""), (4096, ""), (3424, ""))  # at the first start
 NAME_LETTERS = 8
@@ -116,7 +116,8 @@ def verify_linked(data: bytes, symbols: dict, t: dict, hooks: list[dict], *, min
         body = data[load + symbols[name]:load + symbols[name] + 72]
         if name in replays and (bytes.fromhex(replays[name]) not in body or struct.pack("<I", va + length | 1) not in body):
             raise ValueError(name + ": the linked hook differs from its source")
-    if any(data.count(struct.pack("<I", call)) != 1 for call in CALLS):
+    counts = [data.count(struct.pack("<I", call)) for call in CALLS]
+    if not all(counts) or ("focus_bracket_state" not in symbols and max(counts) != 1):  # that mod's settings page makes some of them too
         raise ValueError("crop ratio: the calls into Canon's code differ")
     own = lambda v: v & 1 and symbols["_resident_start"] <= v < symbols["_resident_data_end"]
     idle, *api = struct.unpack_from(f"<{1 + len(STORE_API)}I", data, load + symbols["crop_store_api"])

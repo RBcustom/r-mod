@@ -18,12 +18,13 @@ from pathlib import Path
 
 import mod_card_online as online
 import mod_card_write as boot
+import subject_files
 from cardprep import cbasic
 
 HOME = Path.home() / "R5 focus stacking"
 RECIPE = Path(getattr(sys, "_MEIPASS", boot.ROOT / "build" / "mod-card")) / "recipe.json"
 BASE = 0xE0000000
-PROGRAM = 1  # an update that needs a newer program than this has a higher "needs"
+PROGRAM = 2  # an update that needs a newer program than this has a higher "needs"
 
 
 class Problem(Exception):
@@ -120,8 +121,32 @@ class Guide:
         elif step == "mod":
             rom = self.firmware.read_bytes()
             check_firmware(rom, self.recipe)
+            self.subjects_to(root)
             self.cards.install(letter, build(rom, self.recipe), self.home / "card-backups", replace=True)
             self.go("done")
+
+
+    def subjects(self):
+        """The extra files made from the person's own R6 Mark III update, for a version of the mod that uses them; or None."""
+        return subject_files.saved(self.home / "subject files") if self.recipe.get("subjects") else None
+
+    def make_subjects(self, update, key):
+        try:
+            files = subject_files.make(Path(update).read_bytes(), subject_files.parse_key(key))
+            subject_files.put(self.home / "subject files", files)
+            (self.home / "key.txt").write_text(key.strip())  # it opened the file: no need to type it again
+        except subject_files.SubjectError as e:
+            raise Problem(str(e))
+
+    def key(self):
+        """What the person filled in last time, on this computer only."""
+        path = self.home / "key.txt"
+        return path.read_text() if path.is_file() else ""
+
+    def subjects_to(self, root):
+        files = self.subjects()
+        if files:
+            subject_files.put(root, files)
 
 
 class ModOnly(Guide):
@@ -160,8 +185,10 @@ class ModOnly(Guide):
         return pieces and put_together(b"".join(old[a:a + n] for a, n in pieces), self.recipe)
 
     def do(self, letter):
-        image = self.from_card(f"{letter}:/" if len(letter) == 1 else letter)
+        root = f"{letter}:/" if len(letter) == 1 else letter
+        image = self.from_card(root)
         if image:
+            self.subjects_to(root)
             self.cards.install(letter, image, self.home / "card-backups", replace=True)
             return self.go("done")
         if not self.firmware.is_file():
@@ -326,6 +353,12 @@ class Window:
             self.browse = ttk.Button(source, text="Choose file", command=self.choose_file)
             self.browse.pack(side="right")
             self.choice.bind("<<ComboboxSelected>>", lambda event: self.look_at_card())
+            self.extra = ttk.Frame(frame)
+            self.has = ttk.Label(self.extra, wraplength=430)
+            self.has.pack(side="left")
+            self.add = ttk.Button(self.extra, text="Add", command=self.add_subjects)
+            self.add.pack(side="right")
+            self.show_subjects()
         root.protocol("WM_DELETE_WINDOW", self.close)
         self.busy = False
         self.updates = updates
@@ -357,6 +390,7 @@ class Window:
             self.again_online["state"] = "normal"
             self.guide.recipe = self.updates.recipe
             self.news["text"] = f"Version {self.guide.recipe['version']}. {answer.get()}"
+            self.show_subjects()
             if self.guide.step == "mod":
                 self.look_at_card()
         threading.Thread(target=work, daemon=True).start()
@@ -403,6 +437,30 @@ class Window:
         if name:
             self.guide.firmware = Path(name)
             self.file["text"] = name
+
+    def show_subjects(self):
+        """Only for a version of the mod that uses the extra files."""
+        if not self.guide.recipe.get("subjects"):
+            return self.extra.pack_forget()
+        self.extra.pack(side="bottom", fill="x", pady=(0, 8))
+        there = self.guide.subjects()
+        self.has["text"] = "Extra subjects from the R6 Mark III: " + ("ready, they go on the card with the mod." if there else "not added (you can do without).")
+        self.add["text"] = "Make again" if there else "Add"
+
+    def add_subjects(self):
+        from tkinter import filedialog, simpledialog
+        if self.busy:
+            return
+        update = filedialog.askopenfilename(title="Your own R6 Mark III update file, version 1.1.2 (R6311200.FIR)", filetypes=[("Canon update file", "*.fir"), ("All files", "*.*")])
+        key = update and simpledialog.askstring("Key", "The key that opens Canon's update file: 32 characters, 0-9 and a-f.\nIt is not in this program. Yours is kept on this computer only.", initialvalue=self.guide.key(), parent=self.root)
+        if not key:
+            return
+        try:
+            self.guide.make_subjects(update, key)
+            self.status["text"] = "The extra files are ready on this computer. Now press the button to put the mod on a card."
+        except (Problem, OSError) as e:
+            self.status["text"] = str(e)
+        self.show_subjects()
 
     def other_window(self):
         self.then = Guide if self.only else ModOnly

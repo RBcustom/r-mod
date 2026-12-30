@@ -155,6 +155,14 @@
       "resume_thumb": 3771258213
     },
     {
+      "role": "wifi_speed",
+      "va": 3771257948,
+      "length": 8,
+      "original_bytes": "10b50a99109818b9",
+      "destination_symbol": "focus_wifi_speed_entry",
+      "resume_thumb": 3771257957
+    },
+    {
       "role": "format_job",
       "va": 3770749890,
       "length": 12,
@@ -188,11 +196,11 @@
     },
     {
       "role": "subject_icon",
-      "va": 3764552818,
-      "length": 10,
-      "original_bytes": "2de9f04782468a2086b0",
+      "va": 3764575584,
+      "length": 8,
+      "original_bytes": "bde8f041faf785bb",
       "destination_symbol": "focus_subject_icon_entry",
-      "resume_thumb": 3764552829
+      "resume_thumb": 3764575593
     },
     {
       "role": "settings_page",
@@ -489,28 +497,690 @@
       "original_bytes": "3ff57dfb6068002802d0",
       "destination_symbol": "focus_far_restart_entry",
       "resume_thumb": 3768766709
+    },
+    {
+      "role": "face_next",
+      "va": 3765375684,
+      "length": 8,
+      "original_bytes": "7cb50d46db490446",
+      "destination_symbol": "focus_face_entry",
+      "resume_thumb": 3765375693
+    },
+    {
+      "role": "face_key",
+      "va": 3764330840,
+      "length": 10,
+      "original_bytes": "2de9f0410024adf5d56d",
+      "destination_symbol": "focus_face_key_entry",
+      "resume_thumb": 3764330851
+    },
+    {
+      "role": "face_job",
+      "va": 3764128746,
+      "length": 10,
+      "original_bytes": "10b5c34c2068d0f84019",
+      "destination_symbol": "focus_face_job_entry",
+      "resume_thumb": 3764128757
+    },
+    {
+      "role": "movie_limit",
+      "va": 3769679212,
+      "length": 8,
+      "original_bytes": "38b964f4aaf9a042",
+      "destination_symbol": "focus_movie_limit_entry",
+      "resume_thumb": 3769679221
+    },
+    {
+      "role": "movie_sample",
+      "va": 3762115852,
+      "length": 8,
+      "original_bytes": "2de9fc4799460700",
+      "destination_symbol": "focus_movie_sample_entry",
+      "resume_thumb": 3762115861
+    },
+    {
+      "role": "movie_frames",
+      "va": 3767409562,
+      "length": 10,
+      "original_bytes": "734a142838b5126813d0",
+      "destination_symbol": "focus_movie_frames_entry",
+      "resume_thumb": 3767409573
+    },
+    {
+      "role": "movie_left",
+      "va": 3763297248,
+      "length": 8,
+      "original_bytes": "7af271fa4ff47a71",
+      "destination_symbol": "focus_movie_left_entry",
+      "resume_thumb": 3763297257
+    },
+    {
+      "role": "movie_split",
+      "va": 3761699480,
+      "length": 8,
+      "original_bytes": "4159d4f844027f59",
+      "destination_symbol": "focus_movie_split_entry",
+      "resume_thumb": 3761699489
+    },
+    {
+      "role": "movie_break",
+      "va": 3764473214,
+      "length": 12,
+      "original_bytes": "d4f8f41632468e4304eb8601",
+      "destination_symbol": "focus_movie_break_entry",
+      "resume_thumb": 3764473227
+    },
+    {
+      "role": "movie_raw_break",
+      "va": 3764548370,
+      "length": 10,
+      "original_bytes": "c0f85496c0f858860020",
+      "destination_symbol": "focus_movie_raw_break_entry",
+      "resume_thumb": 3764548381
+    },
+    {
+      "role": "movie_raw_lists",
+      "va": 3764532910,
+      "length": 12,
+      "original_bytes": "09f101005fea00093ff404ae",
+      "destination_symbol": "focus_movie_raw_lists_entry",
+      "resume_thumb": 3764532923
+    },
+    {
+      "role": "movie_sound",
+      "va": 3764453980,
+      "length": 10,
+      "original_bytes": "014608f10102d5f8080b",
+      "destination_symbol": "focus_movie_sound_entry",
+      "resume_thumb": 3764453991
+    },
+    {
+      "role": "movie_mute",
+      "va": 3764456632,
+      "length": 10,
+      "original_bytes": "d4f8242b0146d4f8080b",
+      "destination_symbol": "focus_movie_mute_entry",
+      "resume_thumb": 3764456643
+    },
+    {
+      "role": "movie_told",
+      "va": 3766156108,
+      "length": 8,
+      "original_bytes": "724ad16b022904d3",
+      "destination_symbol": "focus_movie_told_entry",
+      "resume_thumb": 3766156117
+    },
+    {
+      "role": "keep_end_of_burst",
+      "va": 3762418300,
+      "length": 8,
+      "original_bytes": "2de9f74f04468cb0",
+      "destination_symbol": "focus_ahead_entry",
+      "resume_thumb": 3762418309
+    },
+    {
+      "role": "next_photo",
+      "va": 3766402632,
+      "length": 8,
+      "original_bytes": "2de9fe4305461c46",
+      "destination_symbol": "focus_ahead_next_entry",
+      "resume_thumb": 3766402641
+    },
+    {
+      "role": "photo_came",
+      "va": 3766912190,
+      "length": 10,
+      "original_bytes": "a06884f759fc012808d1",
+      "destination_symbol": "focus_ahead_came_entry",
+      "resume_thumb": 3766912201
+    },
+    {
+      "role": "half_press",
+      "va": 3760828148,
+      "length": 10,
+      "original_bytes": "bc490128096881f8df00",
+      "destination_symbol": "focus_half_entry",
+      "resume_thumb": 3760828159
+    },
+    {
+      "role": "full_press",
+      "va": 3760828170,
+      "length": 10,
+      "original_bytes": "b7490128096881f8e000",
+      "destination_symbol": "focus_full_entry",
+      "resume_thumb": 3760828181
+    },
+    {
+      "role": "white_border",
+      "va": 3769368590,
+      "length": 10,
+      "original_bytes": "70b5054628f5f4fd0646",
+      "destination_symbol": "focus_border_entry",
+      "resume_thumb": 3769368601
+    },
+    {
+      "role": "total_shots",
+      "va": 3765905758,
+      "length": 12,
+      "original_bytes": "0948006800f58050d0f8141a",
+      "destination_symbol": "focus_count_entry",
+      "resume_thumb": 3765905771
+    },
+    {
+      "role": "clog2_curve",
+      "va": 3765574554,
+      "length": 10,
+      "original_bytes": "00f5e6620a6041f2cc12",
+      "destination_symbol": "focus_clog2_entry",
+      "resume_thumb": 3765574565
+    },
+    {
+      "role": "clog2_colour_table",
+      "va": 3761607576,
+      "length": 10,
+      "original_bytes": "28680168216041686160",
+      "destination_symbol": "focus_colour_entry",
+      "resume_thumb": 3761607587
+    },
+    {
+      "role": "clog2_menu_list",
+      "va": 3770723974,
+      "length": 10,
+      "original_bytes": "204654f0d6fb54f002fc",
+      "destination_symbol": "focus_clog2_list_entry",
+      "resume_thumb": 3770723985
+    },
+    {
+      "role": "clog2_menu_text",
+      "va": 3770424818,
+      "length": 10,
+      "original_bytes": "70b50021784c0d462c34",
+      "destination_symbol": "focus_clog2_text_entry",
+      "resume_thumb": 3770424829
+    },
+    {
+      "role": "clog2_file_label",
+      "va": 3765036872,
+      "length": 10,
+      "original_bytes": "2b68022b0ed0032b0fd0",
+      "destination_symbol": "focus_clog2_label_entry",
+      "resume_thumb": 3765036883
+    },
+    {
+      "role": "clog2_file_read",
+      "va": 3767411848,
+      "length": 10,
+      "original_bytes": "d4f8783153b1012b0ad0",
+      "destination_symbol": "focus_clog2_play_entry",
+      "resume_thumb": 3767411859
+    },
+    {
+      "role": "small_font_load",
+      "va": 3760631268,
+      "length": 10,
+      "original_bytes": "70b5054692484ff0ff34",
+      "destination_symbol": "focus_font_entry",
+      "resume_thumb": 3760631279
+    },
+    {
+      "role": "detection_run",
+      "va": 3768941246,
+      "length": 10,
+      "original_bytes": "e06d35f0c2fe21881422",
+      "destination_symbol": "focus_models_start_entry",
+      "resume_thumb": 3768941257
+    },
+    {
+      "role": "detection_result",
+      "va": 3768941408,
+      "length": 8,
+      "original_bytes": "35f083fe684e308b",
+      "destination_symbol": "focus_models_result_entry",
+      "resume_thumb": 3768941417
+    },
+    {
+      "role": "engine_between",
+      "va": 3768786664,
+      "length": 8,
+      "original_bytes": "01254a4900243046",
+      "destination_symbol": "focus_engine_between_entry",
+      "resume_thumb": 3768786673
+    },
+    {
+      "role": "fault_caught",
+      "va": 3767773860,
+      "length": 8,
+      "original_bytes": "2de9f04116460f46",
+      "destination_symbol": "focus_tracker_caught_entry",
+      "resume_thumb": 3767773869
+    },
+    {
+      "role": "engine_start",
+      "va": 3768942030,
+      "length": 14,
+      "original_bytes": "35f01efda06840f6b831b2f5acf8",
+      "destination_symbol": "focus_engine_start_entry",
+      "resume_thumb": 3768942045
+    },
+    {
+      "role": "engine_picture",
+      "va": 3769049582,
+      "length": 10,
+      "original_bytes": "12993daa399808441699",
+      "destination_symbol": "focus_tracker_put_entry",
+      "resume_thumb": 3769049593
+    },
+    {
+      "role": "subject_page",
+      "va": 3770411824,
+      "length": 8,
+      "original_bytes": "3d48042301aa2146",
+      "destination_symbol": "focus_models_page_entry",
+      "resume_thumb": 3770411833
+    },
+    {
+      "role": "subject_layout",
+      "va": 3760631058,
+      "length": 10,
+      "original_bytes": "c849401e096b0a1d0b68",
+      "destination_symbol": "focus_models_layout_entry",
+      "resume_thumb": 3760631069
+    },
+    {
+      "role": "subject_people_text",
+      "va": 3770411702,
+      "length": 10,
+      "original_bytes": "019042f26d5221462846",
+      "destination_symbol": "focus_models_people_entry",
+      "resume_thumb": 3770411713
+    },
+    {
+      "role": "subject_rows",
+      "va": 3770411876,
+      "length": 8,
+      "original_bytes": "324b042233492068",
+      "destination_symbol": "focus_models_rows_entry",
+      "resume_thumb": 3770411885
+    },
+    {
+      "role": "subject_rows_touch",
+      "va": 3770411888,
+      "length": 8,
+      "original_bytes": "3149042220680831",
+      "destination_symbol": "focus_models_touch_entry",
+      "resume_thumb": 3770411897
+    },
+    {
+      "role": "subject_row",
+      "va": 3770411504,
+      "length": 8,
+      "original_bytes": "022807d0032805d0",
+      "destination_symbol": "focus_models_row_entry",
+      "resume_thumb": 3770411513
+    },
+    {
+      "role": "subject_chosen",
+      "va": 3770411646,
+      "length": 10,
+      "original_bytes": "2868214689f701f46946",
+      "destination_symbol": "focus_models_chosen_entry",
+      "resume_thumb": 3770411657
+    },
+    {
+      "role": "subject_pick",
+      "va": 3770411408,
+      "length": 8,
+      "original_bytes": "6846009118f4d2fe",
+      "destination_symbol": "focus_models_pick_entry",
+      "resume_thumb": 3770411417
+    },
+    {
+      "role": "subject_arrows",
+      "va": 3764298134,
+      "length": 10,
+      "original_bytes": "2de9f0470025806e6e1e",
+      "destination_symbol": "focus_auto_arrows_entry",
+      "resume_thumb": 3764298145
+    },
+    {
+      "role": "subject_frame",
+      "va": 3768085900,
+      "length": 8,
+      "original_bytes": "022a01d0032a0ad1",
+      "destination_symbol": "focus_auto_frame_entry",
+      "resume_thumb": 3768085909
+    },
+    {
+      "role": "track_method",
+      "va": 3761880238,
+      "length": 12,
+      "original_bytes": "d4f8340514d08068aaf38ffc",
+      "destination_symbol": "focus_track_method_entry",
+      "resume_thumb": 3761880251
+    },
+    {
+      "role": "track_start",
+      "va": 3765263722,
+      "length": 10,
+      "original_bytes": "00220421684605f0fbfa",
+      "destination_symbol": "focus_track_start_entry",
+      "resume_thumb": 3765263733
+    },
+    {
+      "role": "track_button",
+      "va": 3765269626,
+      "length": 10,
+      "original_bytes": "7fb50446e54d02466946",
+      "destination_symbol": "focus_track_button_entry",
+      "resume_thumb": 3765269637
+    },
+    {
+      "role": "track_released",
+      "va": 3765270224,
+      "length": 8,
+      "original_bytes": "24f49efbbde8ff81",
+      "destination_symbol": "focus_track_released_entry",
+      "resume_thumb": 3765270233
+    },
+    {
+      "role": "track_stopped",
+      "va": 3765263860,
+      "length": 10,
+      "original_bytes": "05f0e2fa6868d0f8101c",
+      "destination_symbol": "focus_track_stopped_entry",
+      "resume_thumb": 3765263871
+    },
+    {
+      "role": "track_frame",
+      "va": 3765246048,
+      "length": 14,
+      "original_bytes": "00f50050d0f8981b29b9d0f82008",
+      "destination_symbol": "focus_track_frame_entry",
+      "resume_thumb": 3765246063
+    },
+    {
+      "role": "track_follow",
+      "va": 3764291256,
+      "length": 8,
+      "original_bytes": "cde9002102210290",
+      "destination_symbol": "focus_track_follow_entry",
+      "resume_thumb": 3764291265
+    },
+    {
+      "role": "track_shown",
+      "va": 3764308484,
+      "length": 8,
+      "original_bytes": "654a40f25a612046",
+      "destination_symbol": "focus_track_shown_entry",
+      "resume_thumb": 3764308493
+    },
+    {
+      "role": "track_over",
+      "va": 3764312540,
+      "length": 10,
+      "original_bytes": "dff8c0820027c4f85071",
+      "destination_symbol": "focus_track_over_entry",
+      "resume_thumb": 3764312551
+    },
+    {
+      "role": "track_count",
+      "va": 3768934990,
+      "length": 12,
+      "original_bytes": "db2000bf002507464ff01009",
+      "destination_symbol": "focus_track_count_entry",
+      "resume_thumb": 3768935003
+    },
+    {
+      "role": "track_place",
+      "va": 3768935004,
+      "length": 10,
+      "original_bytes": "4a4669462846d9f031f8",
+      "destination_symbol": "focus_track_place_entry",
+      "resume_thumb": 3768935015
+    },
+    {
+      "role": "track_line",
+      "va": 3769823992,
+      "length": 8,
+      "original_bytes": "70b5102a06d21346",
+      "destination_symbol": "focus_track_line_entry",
+      "resume_thumb": 3769824001
+    },
+    {
+      "role": "track_look",
+      "va": 3769824196,
+      "length": 8,
+      "original_bytes": "70b5182a0d460446",
+      "destination_symbol": "focus_track_look_entry",
+      "resume_thumb": 3769824205
+    },
+    {
+      "role": "track_page_look",
+      "va": 3769114008,
+      "length": 12,
+      "original_bytes": "adf037fb42466946adf0f4fa",
+      "destination_symbol": "focus_track_page_look_entry",
+      "resume_thumb": 3769114021
+    },
+    {
+      "role": "track_modes",
+      "va": 3768933590,
+      "length": 10,
+      "original_bytes": "2de9ff47002488460746",
+      "destination_symbol": "focus_track_modes_entry",
+      "resume_thumb": 3768933601
+    },
+    {
+      "role": "track_show",
+      "va": 3768936184,
+      "length": 8,
+      "original_bytes": "2de9f74f0500f8b0",
+      "destination_symbol": "focus_track_show_entry",
+      "resume_thumb": 3768936193
+    },
+    {
+      "role": "track_choose",
+      "va": 3768955158,
+      "length": 10,
+      "original_bytes": "10b5c8280c4672d04adc",
+      "destination_symbol": "focus_track_choose_entry",
+      "resume_thumb": 3768955169
+    },
+    {
+      "role": "eye_blocked",
+      "va": 3770009298,
+      "length": 10,
+      "original_bytes": "10b57bf42dff022801d0",
+      "destination_symbol": "focus_eye_blocked_entry",
+      "resume_thumb": 3770009309
+    },
+    {
+      "role": "buttons_list",
+      "va": 3770955542,
+      "length": 10,
+      "original_bytes": "2de9f0410021f44af54c",
+      "destination_symbol": "focus_buttons_list_entry",
+      "resume_thumb": 3770955553
+    },
+    {
+      "role": "buttons_drawn",
+      "va": 3770273118,
+      "length": 10,
+      "original_bytes": "2de9f041064615460024",
+      "destination_symbol": "focus_buttons_drawn_entry",
+      "resume_thumb": 3770273129
+    },
+    {
+      "role": "buttons_guide",
+      "va": 3770272484,
+      "length": 8,
+      "original_bytes": "0346e06900210fe0",
+      "destination_symbol": "focus_buttons_guide_entry",
+      "resume_thumb": 3770272525
+    },
+    {
+      "role": "buttons_chosen",
+      "va": 3770961528,
+      "length": 8,
+      "original_bytes": "0568266a892d11d0",
+      "destination_symbol": "focus_buttons_chosen_entry",
+      "resume_thumb": 3770961537
+    },
+    {
+      "role": "buttons_get",
+      "va": 3765605124,
+      "length": 8,
+      "original_bytes": "0346ac4810b50024",
+      "destination_symbol": "focus_buttons_get_entry",
+      "resume_thumb": 3765605133
+    },
+    {
+      "role": "limit_opener",
+      "va": 3768784248,
+      "length": 8,
+      "original_bytes": "70b50d46594c0146",
+      "destination_symbol": "focus_limit_opener_entry",
+      "resume_thumb": 3768784257
+    },
+    {
+      "role": "limit_open",
+      "va": 3769305304,
+      "length": 10,
+      "original_bytes": "70b50d0003464ff00104",
+      "destination_symbol": "focus_limit_open_entry",
+      "resume_thumb": 3769305315
+    },
+    {
+      "role": "limit_count",
+      "va": 3769305664,
+      "length": 8,
+      "original_bytes": "a34a10b500248832",
+      "destination_symbol": "focus_limit_count_entry",
+      "resume_thumb": 3769305673
+    },
+    {
+      "role": "limit_name",
+      "va": 3769305706,
+      "length": 10,
+      "original_bytes": "70b50025984c2a468834",
+      "destination_symbol": "focus_limit_name_entry",
+      "resume_thumb": 3769305717
+    },
+    {
+      "role": "limit_picture",
+      "va": 3769305776,
+      "length": 8,
+      "original_bytes": "70b50025864c2a46",
+      "destination_symbol": "focus_limit_picture_entry",
+      "resume_thumb": 3769305785
+    },
+    {
+      "role": "limit_set",
+      "va": 3769306236,
+      "length": 8,
+      "original_bytes": "03280bd007280cd0",
+      "destination_symbol": "focus_limit_set_entry",
+      "resume_thumb": 3769306245
+    },
+    {
+      "role": "limit_get",
+      "va": 3769306288,
+      "length": 8,
+      "original_bytes": "10b50024032807d0",
+      "destination_symbol": "focus_limit_get_entry",
+      "resume_thumb": 3769306297
+    },
+    {
+      "role": "limit_help",
+      "va": 3769306894,
+      "length": 12,
+      "original_bytes": "fa4a10b50024214601eb8103",
+      "destination_symbol": "focus_limit_help_entry",
+      "resume_thumb": 3769306907
+    },
+    {
+      "role": "limit_locked",
+      "va": 3769305944,
+      "length": 8,
+      "original_bytes": "03460020002a05d0",
+      "destination_symbol": "focus_limit_locked_entry",
+      "resume_thumb": 3769305953
+    },
+    {
+      "role": "buttons_invoke",
+      "va": 3769722102,
+      "length": 10,
+      "original_bytes": "442c4ff0010842f20207",
+      "destination_symbol": "focus_buttons_invoke_entry",
+      "resume_thumb": 3769722113
+    },
+    {
+      "role": "ahead_review",
+      "va": 3766305718,
+      "length": 10,
+      "original_bytes": "904902460120012a4968",
+      "destination_symbol": "focus_ahead_review_entry",
+      "resume_thumb": 3766305729
+    },
+    {
+      "role": "ahead_space",
+      "va": 3765584132,
+      "length": 8,
+      "original_bytes": "2de9f0410e463849",
+      "destination_symbol": "focus_ahead_space_entry",
+      "resume_thumb": 3765584141
     }
   ],
   "source_guard_pages": [
+    "0xe029a000",
+    "0xe02fb000",
+    "0xe0344000",
+    "0xe0365000",
+    "0xe036f000",
+    "0xe03d5000",
+    "0xe041f000",
+    "0xe0476000",
+    "0xe0478000",
+    "0xe04cc000",
+    "0xe04f5000",
+    "0xe0573000",
+    "0xe05c0000",
+    "0xe05f2000",
+    "0xe0610000",
+    "0xe0614000",
     "0xe061d000",
+    "0xe0623000",
+    "0xe0627000",
     "0xe06b1000",
+    "0xe06db000",
+    "0xe06f1000",
+    "0xe0746000",
     "0xe0754000",
     "0xe0770000",
     "0xe0772000",
+    "0xe0774000",
+    "0xe07af000",
     "0xe07c3000",
     "0xe07c8000",
     "0xe07d6000",
     "0xe07db000",
+    "0xe07dd000",
     "0xe07e1000",
     "0xe07e2000",
     "0xe07e4000",
     "0xe07e8000",
+    "0xe07eb000",
     "0xe07f0000",
     "0xe0808000",
+    "0xe08e1000",
+    "0xe09f3000",
     "0xe0a78000",
     "0xe0a89000",
+    "0xe0ac0000",
+    "0xe0b0b000",
     "0xe0b45000",
     "0xe0b9a000",
+    "0xe0c5f000",
     "0xe0c7e000",
     "0xe0c7f000",
     "0xe0c8b000",
@@ -519,6 +1189,16 @@
     "0xe0ca1000",
     "0xe0ca2000",
     "0xe0ca9000",
-    "0xe1fe2000"
+    "0xe10fd000",
+    "0xe111e000",
+    "0xe111f000",
+    "0xe1cfd000",
+    "0xe1cfe000",
+    "0xe1cff000",
+    "0xe1d00000",
+    "0xe1fe2000",
+    "0xe1fe3000",
+    "0xe2038000",
+    "0xe203a000"
   ]
 }

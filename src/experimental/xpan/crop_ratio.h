@@ -42,7 +42,16 @@
  * real state again. Setting a picture always invalidates its place on the screen, also with the same picture number
  * (E07B1B9C). The info screen without live view (E0B2A59C) keeps the state it drew the item with too. It is on the
  * screen from the start, before the presets are read from the card, so change() itself makes all three forget: the next
- * refresh of the screen draws the button again (seen on the camera, 20 December 2026: "XPan" stayed). */
+ * refresh of the screen draws the button again (seen on the camera, 20 December 2026: "XPan" stayed).
+ *
+ * SWITCH. With --focus-bracket the crop has a line in that mod's settings page and is off unless chosen there. Off is one more geometry, Canon's own
+ * 16:9 with 4608 rows: the hooks then hand Canon its own numbers, texts and picture. Photos already taken keep their bars, playback reads the height
+ * from the file. The presets stay as they are. The worker applies the choice, when Canon has no photo in work. */
+#if defined(R5_FOCUS_BRACKET) && R5_FOCUS_BRACKET
+#define CROP_RATIO_SWITCH 1
+#else
+#define CROP_RATIO_SWITCH 0
+#endif
 #define CROP_RATIO_MIN_HEIGHT 2048u
 #define CROP_RATIO_MAX_HEIGHT 4592u
 #define CROP_RATIO_STEP 16u
@@ -94,7 +103,8 @@ _Static_assert(sizeof(struct crop_settings) == 4u * CROP_SETTINGS_WORDS, "stored
 extern const struct crop_settings crop_ratio_defaults;
 
 const struct crop_geometry *crop_ratio_active(void);
-const uint32_t *crop_ratio_row(uint32_t index); /* the active projected live view row of a frame row case */
+const uint32_t *crop_ratio_row(uint32_t index); /* the bars of live view: ours */
+const uint32_t *crop_ratio_original(uint32_t index); /* and Canon's 16:9 */ /* the active projected live view row of a frame row case */
 uint32_t crop_ratio_height_ok(uint32_t height);
 /* GUI task only. 1: done. 0: nothing changed, because Canon is busy, the presets are not there yet, or (edit) the
  * height is not one of the heights. */
@@ -109,6 +119,8 @@ const char *crop_ratio_label(void); /* "XPan 2.71:1", of the preset in use; vali
 uint32_t crop_ratio_settings_ok(const struct crop_settings *s);
 uint32_t crop_ratio_start(const struct crop_settings *s);
 uint32_t crop_ratio_settings(struct crop_settings *to); /* a copy; 0: try again */
+void crop_ratio_use(uint32_t on);  /* every tick; does nothing when it is so already */
+uint32_t crop_ratio_off(void);     /* any task. 1: 16:9 is Canon's own */
 uint32_t crop_ratio_divide(uint32_t n, uint32_t d);
 /* The automatic review may draw after the file is written. xpan_authority.c marks the height when a photo is developed,
  * while it is still in work; review_crop.c draws the newest photo's band from it. */

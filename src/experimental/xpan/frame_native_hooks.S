@@ -40,10 +40,13 @@
  bx lr
  finish \name
 .endm
+#if !defined(R5_XPAN_LEAN) || !R5_XPAN_LEAN
 c_entry frame_native_default_entry,frame_native_default_adapter
+#endif
 c_entry frame_native_row_entry,frame_native_row_adapter
 c_entry frame_native_offset_entry,frame_native_offset_adapter
 
+#if !defined(R5_XPAN_LEAN) || !R5_XPAN_LEAN
 /* The full native routine is called with its entry SP at the scope base.
  * Its exact native frame lies immediately BELOW the owned private scope. */
 .macro restore_inputs scope_bytes
@@ -195,6 +198,8 @@ start frame_native_original_reset
  mov r0,r1
  ldr pc,=FN_RESET_RESUME
 finish frame_native_original_reset
+
+#endif
 
 start frame_native_original_row
  push {r4,r5,lr}

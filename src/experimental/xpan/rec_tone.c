@@ -11,7 +11,7 @@
 #define DATA
 #endif
 
-/* A screenshot-only build (R5_SCREENSHOT without R5_RECORD_INDICATOR) links only
+/* A build without R5_RECORD_INDICATOR (--screenshot, --focus-bracket) links only
  * rd() and rec_tone_preflight(); the record indicator engine is compiled out. */
 #define RT rec_tone_state
 #define CFG rec_tone_config

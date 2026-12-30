@@ -22,11 +22,11 @@
 
 You set all of this in the camera, on a settings page under Setup, **Firmware**, **INFO**.
 
-![The five tabs of the mod's settings page: Buttons, Shutter, Focus, Stacks and Other. A drawing, not a photo.](docs/images/focus-settings-tabs.png)
+![The mod's settings page in version 60, with five tabs; now there are six. A drawing, not a photo.](docs/images/focus-settings-tabs.png)
 
 What changed: [Releases](https://github.com/RBcustom/r-mod/releases).
 
-**[Read the focus bracketing guide](docs/focus-bracketing.md)** for use and limits.
+**[Quick guide](docs/quick-guide.md)**: what each button does and where to change it. **[Full guide](docs/focus-bracketing.md)**: use and limits.
 
 **On Windows:** download `R5-mod-card.zip` from [Releases](https://github.com/RBcustom/r-mod/releases). The program sets up the camera and the card step by step. It holds no Canon code: it makes the mod with the firmware copy your own camera saves on the card. You can also [build it yourself](docs/focus-bracketing.md#build-it-yourself).
 

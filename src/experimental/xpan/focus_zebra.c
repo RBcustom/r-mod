@@ -23,7 +23,8 @@ static uint32_t applied; /* worker only */
 /* Canon's setting (a copy: on, pattern, two levels) on its way to the display. Returns what Canon takes "movie" from. */
 CODE uint32_t focus_zebra_setting(uint32_t *setting, uint32_t movie)
 {
-    if (movie == MOVIE || !GET(zebra))
+    uint32_t zebra = GET(zebra);
+    if (!zebra || movie == MOVIE)
         return movie;
     setting[0] = 1u;
     return MOVIE;

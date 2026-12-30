@@ -1,6 +1,9 @@
 #include "xpan_review_gate.h"
 #include "xpan_authority.h"
 #include "frame_memory.h"
+#if defined(R5_CROP_RATIO) && R5_CROP_RATIO
+#include "crop_ratio.h"
+#endif
 #include <stdatomic.h>
 #ifdef OBSERVER_FIRMWARE
 #define CODE __attribute__((section(".resident_text")))
@@ -80,6 +83,10 @@ CODE static void take(struct snapshot *s)
 /* XPan = aspect 7 and a Large JPEG or any RAW bit (Canon's own E0840D88 RAW test). */
 CODE static uint32_t is_xpan(const struct xpan_authority_latest *l)
 {
+#if defined(CROP_RATIO_SWITCH) && CROP_RATIO_SWITCH
+    if (crop_ratio_shot_height() == XPAN_STOCK_LARGE_HEIGHT) /* Canon's own 16:9 */
+        return 0u;
+#endif
     return l->aspect == XPAN_GATE_ASPECT_XPAN &&
            ((l->flags & XPAN_GATE_LARGE_JPEG) != 0u || (l->flags & XPAN_GATE_RAW_MASK) != 0u);
 }

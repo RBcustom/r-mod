@@ -53,7 +53,7 @@ uint32_t q_label_after(const struct q_label_cpu *e,uint32_t sp,uint32_t p)
    !stack_word(sp,extent,QL_PROPERTY_ITEM_OFFSET,&f.item))return p;
  }else if(!stack_word(sp,extent,QL_WIDTH_ID_OFFSET,&f.saved_id))return p;
 #if defined(R5_CROP_RATIO) && R5_CROP_RATIO
- return q_label_admit(&f)?(uint32_t)(uintptr_t)crop_ratio_label():p;
+ return q_label_admit(&f)&&!crop_ratio_off()?(uint32_t)(uintptr_t)crop_ratio_label():p;
 #else
  return q_label_admit(&f)?(uint32_t)(uintptr_t)q_label_text:p;
 #endif

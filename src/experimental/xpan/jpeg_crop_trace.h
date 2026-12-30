@@ -29,9 +29,15 @@ struct jpeg_crop_trace_counts {uint32_t entered,identified,applied;};
  * "Identified" describes frame provenance, not crop admission or queue/capture
  * ownership. First identified and first applied records are separate, owned,
  * immutable snapshots. No request pointer is followed by this module. */
+#if defined(R5_XPAN_LEAN) && R5_XPAN_LEAN /* no records are kept (frame_lean.c) */
+#define jpeg_crop_trace_enter(role) ((void)(role))
+#define jpeg_crop_trace_jpeg(role,facts,applied) ((void)(role),(void)(facts),(void)(applied))
+#define jpeg_crop_trace_roi(facts,applied) ((void)(facts),(void)(applied))
+#else
 void jpeg_crop_trace_enter(uint32_t role);
 void jpeg_crop_trace_jpeg(uint32_t role,const struct xpan_jpeg_crop_facts *facts,uint32_t applied);
 void jpeg_crop_trace_roi(const struct xpan_roi_crop_facts *facts,uint32_t applied);
+#endif
 uint32_t jpeg_crop_trace_word_count(uint32_t role);
 /* Counts are independent relaxed atomic observations, not one coherent tuple. */
 uint32_t jpeg_crop_trace_counters(uint32_t role,struct jpeg_crop_trace_counts *out);

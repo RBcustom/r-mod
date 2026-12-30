@@ -93,9 +93,11 @@ CODE void focus_sensor_step(void)
             table[2u * i + 1u] = (uint8_t)(want >> 8u * i);
         last = ours = now = want;
     }
+#if FB_LOG
     if (focus_menu_open() && !(GET(ticks) & (READ_TICKS - 1u))) {
         uint32_t reading = 0u;
         if (bus(REG_READING, &reading, 0u))
             PUT(sensor, reading | now << 16);
     }
+#endif
 }

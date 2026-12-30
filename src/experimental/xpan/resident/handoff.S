@@ -165,7 +165,12 @@ secondary_trace_entry_end:
 /* Tail veneers preserve copied startup LR and r3. */
 .thumb_func
 .global cache_clean_wrapper
-cache_clean_wrapper: ldr pc, =FW_CACHE_CLEAN
+cache_clean_wrapper:
+ push {r0-r3,r12,lr}
+ bl focus_auto_library /* only with --focus-bracket; else the linker leaves nothing here */
+ pop {r0-r3,r12,lr}
+ ldr pc, =FW_CACHE_CLEAN
+.weak focus_auto_library
 .thumb_func
 .global cache_invalidate_wrapper
 cache_invalidate_wrapper: ldr pc, =FW_CACHE_INVALIDATE

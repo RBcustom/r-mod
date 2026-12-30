@@ -230,6 +230,27 @@ def main():
         again.back()
         assert again.step == "mod" and (sd / "AUTOEXEC.BIN").read_bytes() == tested and (sd / "DCIM" / "photo.CR3").exists() and cards.area == done
         assert (sd / "R5FPS.CFG").read_bytes() == b"settings"
+        # The extra subject files: only for a version that uses them, only when all are there, and before the mod itself.
+        files, keep = {n: bytes([n]) * 100 for n in t.subject_files.RESULTS}, t.subject_files.saved
+        for uses, there in ((False, files), (True, None), (True, files)):
+            t.subject_files.saved = lambda folder: there
+            extra = t.ModOnly(home2, {**RECIPE, "subjects": uses}, cards)
+            (sd / "AUTOEXEC.BIN").write_bytes(b"older")
+            extra.do(str(sd))
+            assert {p.name for p in sd.glob("R5AF*")} == ({t.subject_files.name(n) for n in files} if uses and there else set()), (uses, there is None)
+            assert (sd / "AUTOEXEC.BIN").read_bytes() == tested
+        t.subject_files.saved = keep
+        # The key: kept only when it opened the file.
+        make, t.subject_files.make = t.subject_files.make, lambda data, key: files
+        update = home2 / "update.fir"
+        update.write_bytes(b"x")
+        refused(lambda: extra.make_subjects(update, "zz"), "32 characters")
+        assert extra.key() == ""
+        extra.make_subjects(update, " " + "0f" * 16 + "\n")
+        assert extra.key() == "0f" * 16
+        t.subject_files.make = make
+        for n in files:
+            (sd / t.subject_files.name(n)).unlink()
         camera_format()                          # a small card works too
         again.do(str(sd))
         assert (sd / "AUTOEXEC.BIN").read_bytes() == tested

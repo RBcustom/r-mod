@@ -105,8 +105,8 @@ def legacy_parser():
         choices=("off", "mechanical"),
         default=None,
         help=(
-            "extras only: opt-in focus bracketing with the chosen shutter mode, for flash "
-            "(default off; tested on one camera)"
+            "xpan-crop or extras: opt-in focus bracketing with the chosen shutter mode, for flash; with xpan-crop it "
+            "needs --crop-ratio camera (default off; tested on one camera)"
         ),
     )
     return ap
@@ -125,8 +125,6 @@ def legacy_cli(argv):
             if args.profile == "xpan-crop":
                 if args.startup_wav is not None or args.shutter_wav is not None:
                     ap.error("--profile xpan-crop is silent and forbids --startup-wav / --shutter-wav")
-                if args.focus_bracket is not None:
-                    ap.error("--focus-bracket requires --profile extras")
             elif args.profile == "extras":
                 if args.startup_wav is not None or args.shutter_wav is not None:
                     ap.error("--profile extras forbids --startup-wav / --shutter-wav")
@@ -147,7 +145,7 @@ def legacy_cli(argv):
                 if args.crop_ratio is not None:
                     ap.error("--crop-ratio requires --profile xpan-crop")
                 if args.focus_bracket is not None:
-                    ap.error("--focus-bracket requires --profile extras")
+                    ap.error("--focus-bracket requires --profile xpan-crop or extras")
                 missing = [
                     flag
                     for flag, val in (("--startup-wav", args.startup_wav), ("--shutter-wav", args.shutter_wav))
@@ -284,8 +282,7 @@ class ManifestLoadingTests(unittest.TestCase):
         self.assertTrue(extras.requires_option)
         self.assertFalse(m.profiles["xpan-crop"].requires_option)
         self.assertFalse(m.profiles["shutter-feedback"].requires_option)
-        self.assertEqual(m.options_for("extras"), (*(o for o in m.options_for("xpan-crop") if o.id != "crop_ratio"),
-                                                      m.options["focus_bracket"]))
+        self.assertEqual(m.options_for("extras"), tuple(o for o in m.options_for("xpan-crop") if o.id != "crop_ratio"))
         self.assertEqual(m.options["screenshot"].profiles, ("xpan-crop", "extras"))
         for option in m.options.values():
             self.assertNotIn("XPan profile only", option.unavailable_reason)

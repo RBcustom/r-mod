@@ -51,16 +51,19 @@ class OptionTests(unittest.TestCase):
         self.assertEqual(fb.admit_choice(None), fb.OFF)
         with self.assertRaisesRegex(ValueError, "unknown --focus-bracket 'on'"):
             fb.admit_choice("on")
-        extension = json.loads((TOOLS / fb.HOOK_EXTENSION).read_text())
-        self.assertEqual(tuple((h["va"], h["length"], h["original_bytes"], h["destination_symbol"])
-                               for h in extension["hooks"]), fb.HOOKS)
+        self.assertFalse(fb.LOG, "a build for tests is never the public one")
+        for name, hooks in ((fb.HOOK_EXTENSION, tuple(h for h in fb.HOOKS if h not in fb.GATE_HOOKS)), (fb.LOG_EXTENSION, fb.LOG_HOOKS), (fb.GATE_EXTENSION, fb.GATE_HOOKS)):
+            extension = json.loads((TOOLS / name).read_text())
+            self.assertEqual(tuple((h["va"], h["length"], h["original_bytes"], h["destination_symbol"])
+                                   for h in extension["hooks"]), hooks)
 
     def test_every_hooked_and_guarded_page_is_fingerprinted(self):
         contract = json.loads((ROOT / "config" / "xpan_target_contract.json").read_text())
-        pages = {e["address"] for e in contract["focus_bracket_code_fingerprints"] if e["bytes"] == 4096}
-        extension = json.loads((TOOLS / fb.HOOK_EXTENSION).read_text())
-        need = {h[0] & ~4095 for h in fb.HOOKS} | {int(g, 16) for g in extension["source_guard_pages"]}
-        self.assertEqual(pages, need)
+        own, shared = ({e["address"] for e in contract[k] if e["bytes"] == 4096} for k in ("focus_bracket_code_fingerprints", "extra_code_fingerprints"))
+        need = {h[0] & ~4095 for h in fb.HOOKS + fb.LOG_HOOKS + fb.GATE_HOOKS} | {a & ~4095 for a in fb.COUNT_ENTRIES}
+        for name in (fb.HOOK_EXTENSION, fb.LOG_EXTENSION, fb.GATE_EXTENSION):
+            need |= {int(g, 16) for g in json.loads((TOOLS / name).read_text())["source_guard_pages"]}
+        self.assertEqual(own, need - (shared - own))
 
     def test_state_size_and_api_match_the_sources(self):
         header = (TOOLS.parent / "focus_bracket.h").read_text()

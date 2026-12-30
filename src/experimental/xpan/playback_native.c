@@ -178,8 +178,15 @@ static uint32_t native_fields(uint32_t object,const struct playback_box_facts *f
  return object_fields(object,&aspect,&header,&w,&h)&&
   playback_native_fields_match(facts,aspect,header,w,h);
 }
-static uint32_t pack_dims(uint32_t w,uint32_t h,uint32_t *out)
+static __attribute__((unused)) uint32_t pack_dims(uint32_t w,uint32_t h,uint32_t *out)
 {if(w>0xffffu||h>0xffffu)return 0u;*out=(w<<16)|h;return 1u;}
+#if defined(R5_XPAN_LEAN) && R5_XPAN_LEAN /* no records are kept (frame_lean.c) */
+static inline void record_producer_decline(uint32_t reason,uint32_t site,uint32_t caller,
+ uint32_t object,uint32_t selector,uint32_t actual,uint32_t expected,
+ uint32_t obj_w,uint32_t obj_h,uint32_t cache_w,uint32_t cache_h,
+ uint32_t have_obj_dims,uint32_t have_cache_dims,uint32_t aux_a,uint32_t aux_b,uint32_t aux_c)
+{(void)reason;(void)site;(void)caller;(void)object;(void)selector;(void)actual;(void)expected;(void)obj_w;(void)obj_h;(void)cache_w;(void)cache_h;(void)have_obj_dims;(void)have_cache_dims;(void)aux_a;(void)aux_b;(void)aux_c;}
+#else
 static __attribute__((noinline)) void record_producer_decline(uint32_t reason,uint32_t site,uint32_t caller,
  uint32_t object,uint32_t selector,uint32_t actual,uint32_t expected,
  uint32_t obj_w,uint32_t obj_h,uint32_t cache_w,uint32_t cache_h,
@@ -196,6 +203,7 @@ static __attribute__((noinline)) void record_producer_decline(uint32_t reason,ui
  if(have_cache_dims&&pack_dims(cache_w,cache_h,&pf.cache_dims))pf.known_mask|=PFV_K(cache_dims);
  playback_first_view_claim(PFV_PRODUCER_DECLINE,&pf);
 }
+#endif
 void playback_native_slot_diag(uint32_t index,uint32_t object,struct playback_slot_diag *out)
 {
  if(!out)return;
@@ -299,6 +307,11 @@ static uint32_t stack_word(uint32_t sp,uint32_t extent,uint32_t offset,uint32_t 
 }
 /* Diagnostics retain only observed arguments and the final best candidate.
  * They never choose admission or add a Canon read. */
+#if defined(R5_XPAN_LEAN) && R5_XPAN_LEAN /* no records are kept (frame_lean.c) */
+static inline void reject_detail(struct playback_reject_facts *f,uint32_t reason,uint32_t offset,uint32_t have_actual,
+ uint32_t actual,uint32_t expected,uint32_t have_aux,uint32_t aux_a,uint32_t aux_b)
+{(void)f;(void)reason;(void)offset;(void)have_actual;(void)actual;(void)expected;(void)have_aux;(void)aux_a;(void)aux_b;}
+#else
 static void reject_detail(struct playback_reject_facts *f,uint32_t reason,uint32_t offset,uint32_t have_actual,
  uint32_t actual,uint32_t expected,uint32_t have_aux,uint32_t aux_a,uint32_t aux_b)
 {
@@ -309,6 +322,7 @@ static void reject_detail(struct playback_reject_facts *f,uint32_t reason,uint32
  if(have_actual)f->known_mask|=PNR_K(actual);
  if(have_aux)f->known_mask|=PNR_K(aux_a)|PNR_K(aux_b);
 }
+#endif
 static void reject_callback(struct playback_reject_facts *f,uint32_t scoped)
 {
  playback_reject_claim(PNR_KNOWN_OBJECT,f);

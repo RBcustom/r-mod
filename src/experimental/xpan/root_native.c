@@ -165,7 +165,8 @@ CODE void root_peer_check(void)
  /* C shim has issued Canon normal wake at its original boundary. No new
   * root change and no peer Sleep/timer dependency exist in this protocol. */
  if(__atomic_load_n(&decision,__ATOMIC_ACQUIRE)!=ROOT_DECISION_MOD)hold();
- unsigned remaining=1000000u;
+ /* The second core's work grows with the pages, so this leaves plenty: a wait that is too short stops a healthy camera at power-on (version 69). */
+ unsigned remaining=100000000u;
  while(!__atomic_load_n(&cores[1].complete,__ATOMIC_ACQUIRE) && remaining)--remaining;
  if(!remaining || cores[1].result!=ROOT_SWITCHED ||
   cores[1].after!=(uint32_t)(uintptr_t)private_root || cores[1].ttbcr!=7u ||
@@ -194,9 +195,11 @@ CODE void root_late_facts(const volatile struct boot_mmu_snapshot *current,struc
 
 /* Completed M4/M5 mechanism detail stays in their immutable evidence. M6
  * retains compact source-bound roots/results alongside the shared M2 samples. */
+#if !defined(R5_XPAN_LEAN) || !R5_XPAN_LEAN
 static const char u_fmt[] DATA="R5G1 U=%u R=%u A=%u B=%u";
 static const char t_fmt[] DATA="R5G1 T=%08X U=%08X R=%08X C=%08X";
 static const char l_fmt[] DATA="R5G1 L=%u P=%u D=%u C=%08X";
+#endif
 #if (defined(R5_SHUTTER_COUNT) && R5_SHUTTER_COUNT) || (defined(R5_CROP_RATIO) && R5_CROP_RATIO) || \
     (defined(R5_FOCUS_BRACKET) && R5_FOCUS_BRACKET)
 /* 1 once the primary core published the mod decision; 0 on stock mapping (a page checksum or the plan failed). */
@@ -205,6 +208,7 @@ CODE unsigned root_mod_active(void)
  return __atomic_load_n(&decision,__ATOMIC_ACQUIRE)==ROOT_DECISION_MOD;
 }
 #endif
+#if !defined(R5_XPAN_LEAN) || !R5_XPAN_LEAN
 CODE void root_report(unsigned sequence,const volatile struct boot_mmu_snapshot *current)
 {
  (void)sequence;
@@ -218,6 +222,7 @@ CODE void root_report(unsigned sequence,const volatile struct boot_mmu_snapshot 
   done1?cores[1].after:0u,(uint32_t)(uintptr_t)private_root,reference_checksum);
  observer_api.debug(OBSERVER_CLASS,OBSERVER_LEVEL,l_fmt,facts.kind,facts.plan,facts.drift,facts.checksum);
 }
+#endif
 
 #else
 /* Host tests replace privileged acquisition only. The gate below still calls

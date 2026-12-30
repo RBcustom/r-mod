@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "role": "the times of the steps of a burst, for a test (FB_LOG in focus_bracket.h)",
+  "hooks": [
+    {
+      "role": "burst_step",
+      "va": 3765371912,
+      "length": 8,
+      "original_bytes": "2de9f84f04464068",
+      "destination_symbol": "focus_burst_entry",
+      "resume_thumb": 3765371921
+    }
+  ],
+  "source_guard_pages": [
+    "0xe06f0000"
+  ]
+}

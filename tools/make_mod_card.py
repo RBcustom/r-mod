@@ -83,7 +83,7 @@ def recipe(build, rom):
     made, digest = parts(image, rom), lambda data: hashlib.sha256(data).hexdigest()
     return {"name": build.name, "sha256": sha, "checks": checks, "parts": made, "version": number(build),
             "versions": {digest(old): n for old, n in older.items()}, "from": {digest(old): from_card(made, rom, old) for old in older},
-            "needs": 1, "changes": changes}
+            "needs": 2 if this >= 119 else 1, "subjects": this >= 119, "changes": changes}
 
 
 def signed(recipe, key):
@@ -115,6 +115,9 @@ folder "R5 focus stacking" in your user folder. Please don't share it or a finis
 
 DON'T delete AUTOEXEC.BIN from a card with the mod: the camera may not start with that card in it.
 IF THE CAMERA FREEZES: take out the battery and the card, then start without the card.
+
+MORE SUBJECTS (optional): the button Add makes files for horses, trains, planes and a tracker from your own copy of the EOS R6
+Mark III firmware 1.1.2. How: docs/subject-files.md at the address below. Those files are Canon's too: don't share them.
 
 In the camera: Setup menu, select Firmware, press INFO. That page has all settings of the mod.
 

@@ -62,7 +62,11 @@ CODE uint32_t boot_mmu_mismatch_mask(const volatile struct boot_mmu_snapshot *s,
     return mask;
 }
 
-#ifdef OBSERVER_FIRMWARE
+#if defined(OBSERVER_FIRMWARE) && defined(R5_XPAN_LEAN) && R5_XPAN_LEAN
+/* No reports to Canon's log. */
+CODE void boot_mmu_request_report(void) {}
+CODE void boot_mmu_tick(void) {}
+#elif defined(OBSERVER_FIRMWARE)
 static volatile struct boot_mmu_snapshot late;
 
 /* The loader already clears BSS; retain the absent-sample zero object there. */
