@@ -23,7 +23,7 @@ In playback and menus, RATE and trash keep Canon's own job.
 
 **To give a button another job:** open the mod's settings, tab *Keys*, select the line and press **SET**. Choose a picture and press **SET** again. There are 37 choices, such as focus bracketing on or off, zebras, next AF method, ISO speed, playback and pre-continuous shooting. *Off* gives the button its normal Canon job back.
 
-**All other buttons** (AF-ON, M-Fn, the lens button and so on) are set where they always were: Canon's **Customize buttons**. There you also find three new functions: *Pre-cont. shooting*, *Track whole area* and the subject to detect. The mod gives them to no button by itself.
+**All other buttons** (AF-ON, M-Fn, the lens button and so on) are set where they always were: Canon's **Customize buttons**. There you also find three new functions: *Pre-cont. shooting*, *Start/stop whole area AF tracking* and *Direct select of sub to detect*. The mod gives them to no button by itself.
 
 ## Moving around in the mod's settings
 

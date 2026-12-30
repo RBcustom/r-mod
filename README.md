@@ -80,9 +80,33 @@
 | **Sound with the electronic shutter** | Shutter, click or beep | Mod, *Extras* |
 | **Small things** | One more click of the ISO dial for Auto, a less sensitive viewfinder sensor, and *Format card* that keeps the mod | Mod, *Keys* and *Other* |
 
-## The settings page
+## Where you set it
 
-Hold the **trash button** for half a second, or go to Canon's Setup menu, select **Firmware** and press **INFO**. Six tabs, and this is how it starts:
+### In Canon's own menus
+
+The biggest new features are in the camera's normal screens, looking like Canon put them there:
+
+| Canon's screen | New line or choice | You can choose |
+| --- | --- | --- |
+| **AF menu** | Subject to detect | *Auto* is new. *Animals* now has horses, *Vehicles* has trains and planes * |
+| **AF menu** | Whole area tracking Servo AF | On or off |
+| **AF menu** | Eye detection | Auto, Right eye, Left eye or Disable |
+| **AF menu** | Limit subject to detect | Tick the subjects that your button goes through |
+| **Shooting menu** | Pre-cont. shooting | Off, 20 shots, or 0.5, 1, 1.5 or 2 seconds |
+| **Shooting menu** | Pre-cont. speed | As burst, or 5, 10, 15, 20 or 25 photos a second |
+| **Shooting menu** | Pre-cont. start delay | Off, 0.2, 0.5 or 1 second |
+| **Canon Log settings** | C-Log2 | Next to Canon's own choices, with its own C-Log2 badge on the screen |
+| **Customize buttons for shooting** | Pre-cont. shooting | Put it on almost any button |
+| **Customize buttons for shooting** | Start/stop whole area AF tracking | Put it on almost any button |
+| **Customize buttons for shooting** | Direct select of sub to detect | Put it on almost any button |
+| **Focus bracketing** | Flash and every shutter mode | Canon's own page, but the flash fires, and 999 shots means "until you let go" |
+| **Live view and viewfinder** | New icons | The subject that is followed, PRE while pre-continuous shooting fills, MS and 1st for the shutter mode |
+
+\* With the [extra files](docs/subject-files.md).
+
+### On the mod's own page
+
+Everything else is on one page with six tabs. Hold the **trash button** for half a second, or go to Canon's Setup menu, select **Firmware** and press **INFO**. This is how it starts:
 
 ![The mod's settings page in version 150 with its six tabs. A drawing, not a photo.](docs/images/focus-settings-tabs.png)
 
