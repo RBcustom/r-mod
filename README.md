@@ -1,134 +1,116 @@
-# R Mod with focus stacking for flash
+# R5 mod: R6 Mark III autofocus, C-Log2 and a lot more for the original EOS R5
 
-> [!NOTE]
-> **This is a fork of [R Mod](https://github.com/WhiteAvocad0/r-mod)** by WhiteAvocad0 and contributors. It adds in-camera **focus stacking with flash** and other shooting extras for the original EOS R5 on firmware `2.2.1`. Developed by [RBcustom](https://github.com/RBcustom) together with Claude, Anthropic's AI assistant, which wrote most of the code. Tested on two EOS R5 bodies.
+**Free mod for the original Canon EOS R5 with firmware `2.2.1`.** It runs from the memory card, and most of it sits in Canon's own menus.
 
-## What this fork adds
-
-| Feature | What you get |
-| --- | --- |
-| **Focus stacking with flash** | Canon's focus bracketing with a flash on every photo, with the mechanical shutter, electronic 1st curtain or electronic shutter (at 1/50 or slower). |
-| **Stacks from A to B** | Focus on one end, press RATE, focus on the other end and shoot. The camera spreads the number of photos you chose evenly between the two. New in 60. |
-| **Start in front of the focus** | A stack can begin 1 to 10 steps nearer than where you focused. New in 60. |
-| **Shutter speeds past 30 seconds** | In M, the shutter speed dial goes on to 900 seconds. New in 60. |
-| **Stack while you hold the button** | Set the number of shots to 999 and let go when you have enough. |
-| **Flash with the electronic shutter** | For single photos and focus stacks. Manual flash power, at 1/50 or slower. |
-| **Your own frame rate** | 1 to 12, or 15 photos a second for Low-speed continuous. |
-| **High-resolution shot with flash** | The flash fires in all nine frames of an IBIS High-resolution shot. The camera can save the nine frames as RAW, and skip its own merging. |
-| **Lens or camera stabiliser alone** | Turn IBIS and the lens's IS on and off separately. New in 54, not tested in a camera yet. |
-| **RATE and trash button jobs** | A short and a long press each: shutter mode, subject to detect, focus bracketing, zebras, next AF method and 26 Canon functions. |
-| **Autofocus** | Your own size for Zone AF, Zone AF that focuses on the eye, and a less sensitive viewfinder sensor. |
-| **More** | Zebras for photos, electronic exposures from 30 seconds to 1/16000, a star on the first photo of each stack, shutter and subject icons, ISO dial to Auto, and Format card that keeps the mod. |
-
-You set all of this in the camera, on a settings page under Setup, **Firmware**, **INFO**.
-
-![The mod's settings page in version 60, with five tabs; now there are six. A drawing, not a photo.](docs/images/focus-settings-tabs.png)
-
-What changed: [Releases](https://github.com/RBcustom/r-mod/releases).
-
-**[Quick guide](docs/quick-guide.md)**: what each button does and where to change it. **[Full guide](docs/focus-bracketing.md)**: use and limits.
-
-**On Windows:** download `R5-mod-card.zip` from [Releases](https://github.com/RBcustom/r-mod/releases). The program sets up the camera and the card step by step. It holds no Canon code: it makes the mod with the firmware copy your own camera saves on the card. You can also [build it yourself](docs/focus-bracketing.md#build-it-yourself).
+**[Download](https://github.com/RBcustom/r-mod/releases/latest)** · **[Quick guide: buttons and settings](docs/quick-guide.md)** · **[Full guide](docs/focus-bracketing.md)** · **[Get the R6 Mark III subjects](docs/subject-files.md)** · **[Report a problem](https://github.com/RBcustom/r-mod/issues)**
 
 > [!WARNING]
-> Experimental, and at your own risk. Setting up a camera turns on Canon's BootDisk setting, which stays on for good.
+> **Extremely experimental, and at your own risk.** You may lose photos or damage your camera, and nobody here takes responsibility for that. Setting up a camera turns on Canon's BootDisk setting, which **stays on for good**. Only for the original R5 on firmware `2.2.1`, not for the R5 Mark II or R5 C.
 
-Report problems with these features [in this fork](https://github.com/RBcustom/r-mod/issues), not to the original project.
+## The highlights
 
-The rest of this page is from the original project.
+- **The autofocus of the EOS R6 Mark III.** The R5's autofocus chip runs Canon's own detection and tracking models from the R6 Mark III
+- **Pre-continuous shooting.** The camera already shoots before you press the button fully
+- **Canon Log 2,** in Canon's own Canon Log menu
+- **12 photos a second with Wi-Fi on,** and up to about 35 with the electronic shutter
+- **Movies past 30 minutes,** also in 8K RAW
+- **Focus stacking with flash,** or between two points you choose
 
----
+## All features
 
-# R Mod
+### Autofocus
 
-**Unofficial mods for Canon EOS R cameras.** They add features Canon doesn't offer, such as an XPan panorama crop, screenshots and a shutter count in the menu.
+| Feature | What you get | Where |
+| --- | --- | --- |
+| **Auto subject detection** * | Looks for people, animals and vehicles at the same time, and picks the subject by itself | AF menu |
+| **Horses, trains and planes** * | New subjects, on top of Canon's people, dogs, cats, birds, cars and motorbikes | AF menu |
+| **AI tracking** * | Learns the look of something the camera has no name for, and finds it again | By itself |
+| **Whole area tracking Servo AF** | Starts at your own AF point or zone and follows the subject over the whole picture | AF menu |
+| **Left or right eye** | For people and animals | AF menu |
+| **Limit subject to detect** | Your button only goes through the subjects you use | AF menu |
+| **Next face or eye** | With the joystick, while you hold focus, also while filming | Mod, *Keys* |
+| **Zone AF your way** | Your own width and height, and focus on an eye inside the frame | Mod, *Focus* |
 
-R Mod is made for the whole EOS R system, but each camera needs its own version. **Only the original EOS R5 on firmware `2.2.1` works today.** [Help bring it to your camera](#which-cameras-work).
+\* Needs files that you make once from Canon's firmware update for the R6 Mark III: [how it works](docs/subject-files.md). They are Canon's, so they are not in the download. Everything else works without them.
 
-## What it can do
+### Speed and timing
 
-| Feature | What you get |
-| --- | --- |
-| **XPan crop** | A 2.71:1 panorama in live view, in playback and in the saved photo. The RAW file keeps the whole picture. It takes the place of Canon's 16:9. |
-| **Crop presets** | Five crops of your own, each with a ratio from 1.79:1 to 4:1 and a name. Choose and change them in the camera. |
-| **Screenshots** | Press RATE to save a picture of the camera's screen. |
-| **Recording sounds** | A short sound when a movie starts and when it ends. |
-| **Shutter count** | The camera's total number of shots, in the Setup menu (English menus only). |
-| **Your own sounds** | Your own clips at startup and when you take a photo. This version hasn't been tested on a camera yet; an earlier private one worked. |
+| Feature | What you get | Where |
+| --- | --- | --- |
+| **Pre-continuous shooting** | Hold the button half down: the camera shoots and keeps the last 20 photos, or the last 0.5 to 2 seconds, once you press fully. With its own speed and start delay | Shooting menu |
+| **12 photos a second with Wi-Fi on** | Canon slows High-speed continuous + down when Wi-Fi is on. With a good battery it now keeps its full speed | By itself |
+| **Faster electronic bursts** | About 25, 31 or 35 photos a second; Canon stops at 20. The live picture then updates less often | Mod, *Extras* |
+| **Your own Low-speed rate** | 1 to 12, or 15 photos a second | Mod, *Stacks* |
 
-You choose which ones to include. Your own sounds are a separate build and can't be combined with the others.
+### Video
 
-How each one works: [user guide](docs/usage.md). What was tested: [test history](docs/evidence.md). What may come next: [ideas and research](docs/research.md) and the [open issues](https://github.com/WhiteAvocad0/r-mod/issues).
+| Feature | What you get | Where |
+| --- | --- | --- |
+| **Canon Log 2** | Use it with Cinema Gamut. Greys and pure colours measured within 6 of 1,023 steps of Canon's formula, in 4K 25p. No extra dynamic range | Canon Log menu |
+| **Movies past 30 minutes** | A new file every 28 minutes, nothing lost in between, also RAW | Mod, *Extras* |
 
-## Which cameras work
+### Focus stacks
 
-| Camera | Status |
-| --- | --- |
-| EOS R5, firmware `2.2.1` | Works. Tested on one camera. |
-| EOS R5 on other firmware | Not yet |
-| Every other EOS R camera, including the R5 C, R5 Mark II and R6 series | Not yet |
+| Feature | What you get | Where |
+| --- | --- | --- |
+| **Stacks with flash** | Canon's focus bracketing with a flash on every photo, with the mechanical, 1st curtain or electronic shutter | Focus bracketing |
+| **From A to B** | Focus on one end, press RATE, focus on the other end and shoot | Mod, *Stacks* |
+| **Start before the focus** | Begin 1 to 10 steps nearer | Mod, *Stacks* |
+| **Stack while you hold the button** | Set the number of shots to 999 and let go when you have enough | Focus bracketing |
+| **Time per photo** | 1 to 15 seconds, for a flash that needs rest. Not tested in a camera yet | Mod, *Stacks* |
+| **Find and keep** | A star on the first photo of each stack, and focus bracketing that stays on after a restart | Mod, *Stacks* |
 
-> [!CAUTION]
-> Never use an R5 build on another camera or another firmware. Don't change your firmware to make it fit.
+### Shutter, flash and stabiliser
 
-**Have another EOS R camera?** You can help:
+| Feature | What you get | Where |
+| --- | --- | --- |
+| **Shutter speeds from 1/16000 to 15 minutes** | 1/16000 with the electronic shutter, and past 30 seconds on the dial in M | Mod, *Shutter* |
+| **Flash with the electronic shutter** | Manual flash power, at 1/50 or slower | Mod, *Shutter* |
+| **High-resolution shot with flash** | Flash in all nine frames. Save the nine frames as RAW, and skip Canon's merging | Mod, *Other* |
+| **Lens or camera stabiliser alone** | Only the camera's works; only the lens's is not proven yet | Mod, *Shutter* |
 
-- **Owners:** follow the [10-minute guide with pictures](docs/test-your-camera.md). You choose your camera in the app, optionally try or skip the camera setup steps, and send a short report, so we know which cameras people are waiting for.
-- **Developers:** read the [porting guide](docs/porting.md), then open a [port request](https://github.com/WhiteAvocad0/r-mod/issues/new?template=port-request.yml).
+### Buttons and screen
+
+| Feature | What you get | Where |
+| --- | --- | --- |
+| **RATE and trash buttons** | 37 jobs to choose from, for a short and a long press each | Mod, *Keys* |
+| **New jobs for almost any button** | Pre-continuous shooting, whole area tracking and the subject | Customize buttons |
+| **Zebras for photos** | Seven looks | Mod, *Focus* |
+| **On the screen** | Icons for the subject and the shutter mode, and the focal length | Mod, *Focus* |
+| **Sound with the electronic shutter** | Shutter, click or beep | Mod, *Extras* |
+| **Small things** | One more click of the ISO dial for Auto, a less sensitive viewfinder sensor, and *Format card* that keeps the mod | Mod, *Keys* and *Other* |
+
+## The settings page
+
+Hold the **trash button** for half a second, or go to Canon's Setup menu, select **Firmware** and press **INFO**. Six tabs, and this is how it starts:
+
+![The mod's settings page in version 150 with its six tabs. A drawing, not a photo.](docs/images/focus-settings-tabs.png)
+
+*R6 III autofocus* says what is missing until the extra files are on the card. What each line does: [quick guide](docs/quick-guide.md).
+
+## Install it (Windows 10 or 11)
+
+1. Download `R5-mod-card.zip` from [Releases](https://github.com/RBcustom/r-mod/releases/latest), unpack it and start **R5 mod card**. Windows may say it doesn't know the program, because it isn't signed: choose **More info**, **Run anyway**.
+2. **First time:** choose **Set up a camera for the first time**. You need an SD card of 4 to 32 GB that may be erased, a full battery and about 15 minutes.
+3. **Already have the mod?** Put your card in the computer and update it. Photos and settings stay.
+
+The program holds no Canon code: it makes the mod with the firmware copy your own camera saves on the card. Don't share that copy or a finished card. You can also [build it yourself](docs/focus-bracketing.md#build-it-yourself).
 
 ## Before you start
 
-- **This is experimental.** It can freeze the camera, show an error or lose files on the card. Use a spare card and back up your photos.
-- **One step is permanent.** The camera's BootDisk setting has to be turned on once. It stays on, also after you format or remove the card.
-- **There is no ready-made mod to download.** You build it on your computer from a copy of your own camera's firmware, because Canon's files can't be shared.
-- **To go back to normal,** turn the camera off, take the card out and turn it on again. This worked on the test camera, but it can't be promised for every problem.
+- **It can freeze the camera, show an error or lose files on the card.** Use a spare card and back up your photos. If it freezes, take out the battery and the card, then start without the card.
+- **One step is permanent.** BootDisk has to be turned on once, and stays on, also after you format or remove the card.
+- **To go back to normal,** turn the camera off, take the card out and turn it on again.
+- **Pre-continuous shooting uses the battery faster, and long 8K RAW gets hot.** Canon's heat protection is not changed.
+- **How much is tested:** the focus stacking was tried on two R5 bodies. The new features since version 60 were tried on one, the autofocus partly on pictures on a screen.
+- **Not in it:** 40 fps with autofocus, low light AF and *Register people priority* of the R6 Mark III. The Windows program also has no XPan crop, because the new autofocus needs the memory.
 
-## Get started
+## Where it comes from
 
-Follow the **[Getting started guide](docs/getting-started.md)**. It goes from checking your camera to the first test.
+This is a fork of **[R Mod](https://github.com/WhiteAvocad0/r-mod)** by WhiteAvocad0 and contributors, and would not exist without it. Their XPan crop, screenshots, recording sounds and other guides are on [their front page](docs/original-r-mod.md). The two have grown too far apart to merge, so please report problems with this version [here](https://github.com/RBcustom/r-mod/issues), not to them.
 
-There are two ways to build:
-
-- **With a window:** [R Mod Assistant](docs/gui.md) for Mac and Windows leads you through every step. [Download version 0.2.0](https://github.com/WhiteAvocad0/r-mod/releases/tag/app-v0.2.0). It is a prototype.
-- **With commands:** you need Python 3.11 or newer, the GNU Arm toolchain 15.2.1 and your firmware copy. For example, XPan with crop presets:
-
-  ```sh
-  python3 tools/build.py \
-    --profile xpan-crop \
-    --crop-ratio camera \
-    --rom /path/to/eos-r5-221-rom.bin \
-    --toolchain /path/to/arm-none-eabi-15.2.1/bin \
-    --output build/my-r5-xpan
-  ```
-
-  The [user guide](docs/usage.md#4-build-offline) has the commands for every feature.
-
-You can also let an AI assistant help you, with this [ready-made prompt](docs/agent-setup.md#the-prompt).
-
-## Get help or report a test
-
-- [Report an XPan test](https://github.com/WhiteAvocad0/r-mod/issues/new?template=xpan-test-report.yml)
-- [Report any other R5 test](https://github.com/WhiteAvocad0/r-mod/issues/new?template=r5-test-report.yml)
-
-Never upload firmware copies, photos or card images.
-
-## For developers
-
-You can run the tests without a camera or firmware copy. You only need Python and a C compiler:
-
-```sh
-git clone https://github.com/WhiteAvocad0/r-mod.git
-cd r-mod
-python3 -m unittest discover -s tests
-```
-
-- [How it works](docs/how-it-works.md)
-- [XPan in detail](docs/xpan.md)
-- [Screenshots in detail](docs/screenshot.md)
-- [Address list](docs/addresses.md)
-- [Large cards (SDXC)](docs/sdxc.md)
-- [Porting guide](docs/porting.md)
+Made by [RBcustom](https://github.com/RBcustom) together with Claude, Anthropic's AI assistant, which wrote most of the code. Thanks to [CrazyLantern](https://github.com/UUhiteCat/R52-Setsuna) for showing how Canon's update files are opened.
 
 ## License
 
-[GPL-2.0-or-later](LICENSE), without any warranty. See also the [third-party notices](THIRD_PARTY_NOTICES.md). R Mod is not made, supported or approved by Canon.
+[GPL-2.0-or-later](LICENSE), without any warranty. See also the [third-party notices](THIRD_PARTY_NOTICES.md). Not made, supported or approved by Canon.

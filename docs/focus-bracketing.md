@@ -72,7 +72,7 @@ You need your own firmware copy and a prepared card. The [Getting started guide]
 
 ## Settings page
 
-![The settings page of version 60, with five tabs; now there are six. A drawing, not a photo.](images/focus-settings-tabs.png)
+![The settings page of version 150, with its six tabs. A drawing, not a photo.](images/focus-settings-tabs.png)
 
 In the Setup menu select **Firmware** and press **INFO**. The settings are on six tabs: **Keys**, **Shutter**, **Focus**, **Stacks**, **Extras** and **Other**. Turn the main dial or tap a tab to change it. Press up and down or turn another dial to choose a line. Press SET, left or right, or tap the line, to change it. MENU goes back.
 
