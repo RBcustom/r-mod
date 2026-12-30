@@ -5132,7 +5132,7 @@ def check_page(rom, build, part):
                 assert page.values == full(line, value) and page.marked == row, (line, value, page.values)
                 assert page.c.rd(page.c.sym["focus_bracket_state"] + FRONT) == (value if line == 30 else 0)
                 assert page.c.rd(page.c.sym["focus_bracket_state"] + MORE) & 1 << 22 == (not value if line == 35 else was_off) << 22, "switched off is remembered"
-                assert page.c.rd(page.c.sym["focus_bracket_state"] + MORE) & ~(1 << 22) == ((value & 3) << BURST | (value >> 2) * SMOOTH if line == 33 else value * {21: FACES, 22: XPAN, 31: LENGTH, 32: MOVIE, 34: 1 << AHEAD, 28: 1 << PACE, 35: 1 << 15}.get(line, 0))
+                assert page.c.rd(page.c.sym["focus_bracket_state"] + MORE) & ~(1 << 22) == ((value & 3) << BURST | (value >> 2) * SMOOTH if line == 33 else value * {21: FACES, 22: XPAN, 31: LENGTH, 32: MOVIE, 28: 1 << PACE, 35: 1 << 15}.get(line, 0) if line != 34 else (0, 9, 5, 6, 7, 8, 1, 2, 3, 4)[value] << AHEAD)
                 assert seen.setdefault(value, page.value[row]) == page.value[row]
                 assert [v for i, v in enumerate(page.value) if i != row] == [v for i, v in enumerate(start) if i != row]
                 if n < count and keys == (page.RIGHT if line < 4 or line == 9 else page.SET):
@@ -5153,7 +5153,7 @@ def check_page(rom, build, part):
     assert [texts[8][i] for i in range(3)] == ["Disable", "Enable", "Enable for X2T"]
     assert [texts[9][i] for i in range(61)] == [f"{(i if i <= 50 else i - 61) / 10:+.1f} ms" if i else "0.0 ms" for i in range(61)]
     assert [[t[i] for i in sorted(t)] for t in texts[12:] if t] == [["Disable", "Enable"], ["Disable", "Enable"], ["Disable", "Enable"], ["Disable", "JPEG", "RAW + JPEG"], ["Disable", "Enable"], ["With lens switch", "Off", "On"], ["Canon", "1 s", "2 s", "3 s", "5 s", "8 s", "10 s", "15 s"], ["Disable", "Up to 900 s"], ["Disable", "Shutter", "Click", "Beep"], ["Disable", "Enable"], *[["Disable", "Enable"]] * crop, ["9 (Canon)", "3", "5", "7", "11", "13", "15"], ["9 (Canon)", "3", "5", "7", "11", "13"], ["Disable", "Enable"],
-                                                              ["Canon", "1.25 x", "1.5 x", "2 x", "3 x", "4 x", "6 x", "8 x"], *[["-"]] * LOG, ["As ES burst", "5 fps", "10 fps", "15 fps", "20 fps", "25 fps"], ["Number of shots", "A to B with RATE"], ["Disable", "1 step", *(f"{i} steps" for i in range(2, 11))], ["Disable", "Enable"], ["Disable", "Enable"], ["Canon (20 fps)", "25 fps", "30 fps", "Max, no view", "5 fps, smooth", "8 fps, smooth"], ["Disable", *[f"{press} press {time} s" for press in ("Full", "Half") for time in ("0.5", "1", "1.5", "2")], "Half, 20 shots"], ["Disable", "Loading"]]
+                                                              ["Canon", "1.25 x", "1.5 x", "2 x", "3 x", "4 x", "6 x", "8 x"], *[["-"]] * LOG, ["As ES burst", "5 fps", "10 fps", "15 fps", "20 fps", "25 fps"], ["Number of shots", "A to B with RATE"], ["Disable", "1 step", *(f"{i} steps" for i in range(2, 11))], ["Disable", "Enable"], ["Disable", "Enable"], ["Canon (20 fps)", "25 fps", "30 fps", "Max, no view", "5 fps, smooth", "8 fps, smooth"], ["Disable", "Half, 20 shots", *[f"{press} press {time} s" for press in ("Half", "Full") for time in ("0.5", "1", "1.5", "2")]], ["Disable", "Loading"]]
     assert [t[0] for t in texts[:4]] == ["Shutter mode", "Off", "Subject to detect", "R5 mod settings"]
     # The line that only shows: numbers as Python writes them, new at any key.
     state = lambda at, *v: page.c.w(page.state + at, *v) if v else page.c.rd(page.state + at)
@@ -8865,7 +8865,7 @@ def check_track_menu(rom, build, part):
         for value in range(8):
             ours.w(more, bits)
             ours.call(0xE0A5B116, AHEAD_LINE, value)
-            assert ours.rd(more) == (rest | TO[value] << AHEAD | pace << 11 if value < 6 and value != now else bits), (field, value)
+            assert ours.rd(more) == (rest | TO[value] << AHEAD | pace << 11 if value < 6 else bits), (field, value)
             ours.w(more, bits)
             ours.call(0xE0A5B116, PACE_LINE, value)
             assert ours.rd(more) == (rest | field << AHEAD | value << 11 if value < 6 else bits), (pace, value)

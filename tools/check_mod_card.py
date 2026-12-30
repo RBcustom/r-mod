@@ -209,8 +209,8 @@ def main():
         # What it says about a card: same, older, unknown, new.
         assert only.on_card(sd) == ("same", RECIPE["version"])
         for number in set(RECIPE["versions"].values()):
-            (sd / "AUTOEXEC.BIN").write_bytes((BUILD.parent / f"focus-bracket-{number}" / "autoexec.bin").read_bytes())
-            assert only.on_card(sd) == ("old", number) and number < RECIPE["version"]
+            (sd / "AUTOEXEC.BIN").write_bytes((BUILD.parent / f"focus-bracket-{number}{'-first' * (number == RECIPE['version'])}" / "autoexec.bin").read_bytes())
+            assert only.on_card(sd) == ("old", number) and number <= RECIPE["version"]  # the same: "-first", given out before under this number
             bare = t.ModOnly(Path(tmp) / "home3", RECIPE, cards)  # an update needs no firmware copy
             bare.do(str(sd))
             assert bare.step == "done" and (sd / "AUTOEXEC.BIN").read_bytes() == tested and not (Path(tmp) / "home3").exists()

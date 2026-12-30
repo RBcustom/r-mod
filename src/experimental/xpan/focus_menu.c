@@ -524,8 +524,12 @@ CODE static void change(uint32_t line, uint32_t back)
         return;
     }
     if (line == LINE_AHEAD) {
-        uint32_t more = MORE;
-        __atomic_store_n(&focus_bracket_state.more, (more & ~(15u << FB_AHEAD_SHIFT)) | fb_step(FB_AHEAD_FIELD(more), FB_AHEADS - 1u, back) << FB_AHEAD_SHIFT, __ATOMIC_RELEASE);
+        /* The half press first, as Canon's own menu has it: with a full press nothing seems to happen before it. */
+        static const uint8_t order[FB_AHEADS] DATA = {0u, FB_AHEAD_CANON, 5u, 6u, 7u, 8u, 1u, 2u, 3u, 4u};
+        uint32_t more = MORE, at = 0u;
+        while (at < FB_AHEADS - 1u && order[at] != FB_AHEAD_FIELD(more))
+            ++at;
+        __atomic_store_n(&focus_bracket_state.more, (more & ~(15u << FB_AHEAD_SHIFT)) | (uint32_t)order[fb_step(at, FB_AHEADS - 1u, back)] << FB_AHEAD_SHIFT, __ATOMIC_RELEASE);
         return;
     }
     if (line == LINE_PACE) {

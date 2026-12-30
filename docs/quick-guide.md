@@ -51,7 +51,7 @@ Did the card have an older version of the mod? Then it keeps the choices you mad
 | **Not missing the moment** | | |
 | Shoot before I press fully | Canon's Shooting menu, Pre-cont. shooting | Off |
 | Choose its speed and delay | The two lines with it: speed and start delay | |
-| Keep the last 0.5 to 2 seconds | Mod, *Extras*, Pre-capture | Disable |
+| Shoot on the full press, but keep only the last 0.5 to 2 seconds | Mod, *Extras*, Pre-capture: one of the *Full press* choices | Disable |
 | Shoot 25 or more photos a second | Mod, *Extras*, ES burst speed | Canon |
 | **Focus stacks** | | |
 | Take a stack | Canon's Shooting menu, Focus bracketing | Off |
@@ -97,7 +97,7 @@ Did the card have an older version of the mod? Then it keeps the choices you mad
 | *Auto*, horses, trains and planes are missing | Mod, *Extras*: the line *R6 III autofocus* says what is missing |
 | Shutter speed won't go faster than 1/50 | *Flash with ES* is on and a flash is attached. Set it to Disable |
 | RATE no longer changes the shutter mode | *A to B with RATE* and focus bracketing are both on |
-| Pre-continuous shooting does nothing | Use the electronic shutter and a High-speed drive mode |
+| Pre-continuous shooting does nothing while I hold the button half down | Use the electronic shutter and a High-speed drive mode. Then set *Pre-cont. shooting* in Canon's Shooting menu to Off and choose the shots or seconds again: that always gives the half press |
 | High-speed continuous + is not at 12 a second | Look at Canon's icon: green is full speed. Wi-Fi no longer slows it down, but a battery that is not full, or cold, still does |
 | Battery empties fast, or the camera gets warm | Switch pre-continuous shooting off when you don't need it |
 | The mod is gone | *Low level format* removes it. Prepare the card again with the program. Canon's normal *Format card* keeps it |

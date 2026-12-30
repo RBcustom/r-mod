@@ -80,6 +80,9 @@ def recipe(build, rom):
     number = lambda path: int(path.name.rsplit("-", 1)[1])
     older = {(p / "autoexec.bin").read_bytes(): number(p) for p in build.resolve().parent.glob("focus-bracket-*")
              if p.name.rsplit("-", 1)[1].isdigit() and number(p) < number(build)}
+    first = build.with_name(build.name + "-first") / "autoexec.bin"  # given out before under the same number
+    if first.exists():
+        older[first.read_bytes()] = this
     made, digest = parts(image, rom), lambda data: hashlib.sha256(data).hexdigest()
     return {"name": build.name, "sha256": sha, "checks": checks, "parts": made, "version": number(build),
             "versions": {digest(old): n for old, n in older.items()}, "from": {digest(old): from_card(made, rom, old) for old in older},

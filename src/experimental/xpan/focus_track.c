@@ -283,7 +283,7 @@ CODE void focus_track_choose(uint32_t number, uint32_t value)
     uint32_t more = MORE;
     if (number == LINE && value < 2u)
         more = value ? more & ~FB_TRACK : more | FB_TRACK;
-    else if (number == FB_AHEAD_LINE && value < 6u && value != ahead_value(more)) /* the same: a full press stays one */
+    else if (number == FB_AHEAD_LINE && value < 6u) /* always the half press, also when a full press with the same seconds was chosen on the mod's page */
         more = (more & ~(15u << FB_AHEAD_SHIFT)) | (uint32_t)to_ahead[value] << FB_AHEAD_SHIFT;
     else if (number == FB_PACE_LINE && value < FB_PACES)
         more = (more & ~(7u << FB_PACE_SHIFT)) | value << FB_PACE_SHIFT;
