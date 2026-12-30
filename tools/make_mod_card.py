@@ -101,7 +101,8 @@ READ_ME = """R5 mod card
 
 Focus stacking with flash and other extras for the original Canon EOS R5 with firmware 2.2.1. For Windows 10 and 11.
 
-THIS IS EXPERIMENTAL AND AT YOUR OWN RISK. It is a home-made mod, not made or supported by Canon, tested on two cameras.
+THIS IS EXPERIMENTAL AND AT YOUR OWN RISK. It is a home-made mod, not made or supported by Canon, and the newest
+features were tested in one camera only.
 Setting up a camera turns on one camera setting (BootDisk) that stays on for good. The program asks before that step.
 
 START: open "R5 mod card.exe". Windows may say it doesn't know the program, because it isn't signed: choose More info, Run
@@ -122,7 +123,8 @@ IF THE CAMERA FREEZES: take out the battery and the card, then start without the
 MORE SUBJECTS (optional): the button Add makes files for horses, trains, planes and a tracker from your own copy of the EOS R6
 Mark III firmware 1.1.2. How: docs/subject-files.md at the address below. Those files are Canon's too: don't share them.
 
-In the camera: Setup menu, select Firmware, press INFO. That page has all settings of the mod.
+In the camera: the mod's own page is in the Setup menu: select Firmware, press INFO. The autofocus, pre-continuous shooting and
+C-Log2 are in Canon's own menus. Quick guide: docs/quick-guide.md at the address below.
 
 Guide, source code and new versions: https://github.com/RBcustom/r-mod
 By RBcustom together with Claude (AI), based on R Mod by WhiteAvocad0 (https://github.com/WhiteAvocad0/r-mod). Licence: GPL-2.0.

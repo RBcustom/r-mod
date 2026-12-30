@@ -49,7 +49,7 @@ Did the card have an older version of the mod? Then it keeps the choices you mad
 | Skip subjects I never use | Canon's AF menu, Limit subject to detect | All |
 | Switch all R6 Mark III models off | Mod, *Extras*, R6 III autofocus | Enable |
 | **Not missing the moment** | | |
-| Shoot before I press fully | Canon's Shooting menu, Pre-cont. shooting | Off |
+| Shoot before I press fully | Canon's Shooting menu, Pre-cont. shooting. Needs the electronic shutter and a High-speed drive mode | Off |
 | Choose its speed and delay | The two lines with it: speed and start delay | |
 | Shoot on the full press, but keep only the last 0.5 to 2 seconds | Mod, *Extras*, Pre-capture: one of the *Full press* choices | Disable |
 | Shoot 25 or more photos a second | Mod, *Extras*, ES burst speed | Canon |

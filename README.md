@@ -55,7 +55,7 @@ Every subject has its own icon, and the focal length follows your zoom:
 
 | Feature | What you get | Where |
 | --- | --- | --- |
-| **Pre-continuous shooting** | Hold the button half down: the camera shoots and keeps the last 20 photos, or the last 0.5 to 2 seconds, once you press fully. With its own speed and start delay | Shooting menu |
+| **Pre-continuous shooting** | Hold the button half down: the camera shoots and keeps the last 20 photos, or the last 0.5 to 2 seconds, once you press fully. Needs the electronic shutter and a High-speed drive mode. With its own speed and start delay | Shooting menu |
 | **12 photos a second with Wi-Fi on** | Canon slows High-speed continuous + down when Wi-Fi is on. With a good battery it now keeps its full speed | By itself |
 | **Faster electronic bursts** | About 25, 31 or 35 photos a second; Canon stops at 20. The live picture then updates less often | Mod, *Extras* |
 | **Your own Low-speed rate** | 1 to 12, or 15 photos a second | Mod, *Stacks* |
@@ -110,7 +110,7 @@ The biggest new features are in the camera's normal screens, looking like Canon 
 | **AF menu, tab 5** | Whole area tracking Servo AF (the menu shows *Whole area tracking S*) | On or off |
 | **AF menu** | Eye detection | Auto, Right eye, Left eye or Disable |
 | **AF menu, tab 5** | Limit subject to detect | Tick the subjects that your button goes through |
-| **Shooting menu, tab 6** | Pre-cont. shooting | Off, 20 shots, or 0.5, 1, 1.5 or 2 seconds |
+| **Shooting menu, tab 6** | Pre-cont. shooting | Off, 20 shots, or 0.5, 1, 1.5 or 2 seconds. Only with the electronic shutter and a High-speed drive mode |
 | **Shooting menu, tab 6** | Pre-cont. speed | As burst, or 5, 10, 15, 20 or 25 photos a second |
 | **Shooting menu, tab 6** | Pre-cont. start delay | Off, 0.2, 0.5 or 1 second |
 | **Canon Log settings** | C-Log2 | Next to Canon's own choices, with its own C-Log2 badge on the screen |
