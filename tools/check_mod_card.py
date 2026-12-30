@@ -19,6 +19,7 @@ import mod_card_write as boot
 
 sys.path.insert(0, str(boot.ROOT / "tests"))
 import cardprep_images as images  # noqa: E402
+import pretend_mac  # noqa: E402
 
 if len(sys.argv) != 5:
     raise SystemExit(__doc__)
@@ -47,6 +48,22 @@ class Cards:
         boot.make_plan(self.mbr, self.area, self.card)
         boot.copy_mod(Path(letter), image, replace)
         self.mark(letter, boot.make_plan, backups)
+
+
+class MacCards(Cards):
+    """The same card in a pretend Mac: mod_card_mac.py does the work."""
+
+    def do(self, name, folder, *args, **kwargs):
+        return getattr(pretend_mac.cards(self, folder), name)(folder, *args, **kwargs)
+
+    def look(self, *args):
+        self.do("look", *args)
+
+    def mark(self, *args):
+        return self.do("mark", *args)
+
+    def install(self, *args, **kwargs):
+        self.do("install", *args, **kwargs)
 
 
 def refused(fn, text):
@@ -107,9 +124,9 @@ def check_updates():
         assert not update.exists() or online.opened(update.read_bytes()) == RECIPE
 
 
-def main():
+def main(cards):
     with tempfile.TemporaryDirectory() as tmp:
-        home, sd, cards = Path(tmp) / "home", Path(tmp) / "sd", Cards()
+        home, sd, cards = Path(tmp) / "home", Path(tmp) / "sd", cards
 
         def camera_format(exfat=False):
             shutil.rmtree(sd, ignore_errors=True)
@@ -257,11 +274,12 @@ def main():
         cards.area = boot.layout.plan_script(cards.mbr, images.fat32_area(images.fat32_sector(**images.LAB_FAT32)), disk_bytes=cards.size).after_area
         again.back()
         refused(lambda: again.do(str(sd)), "script marker")
-    check_updates()
     assert set(t.TEXT_MOD_ONLY) == {"mod", "done"}
     assert set(t.TEXT) == {"start", "script", "copy", "enable", "enabled", "mod", "done"}
     print("card tool: all steps, update, large card, wrong card, wrong firmware, mod only, updates: ok")
 
 
 if __name__ == "__main__":
-    main()
+    for kind in (Cards, MacCards):
+        main(kind())
+    check_updates()

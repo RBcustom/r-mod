@@ -37,6 +37,7 @@ WHOLE_ID_RE = re.compile(r"disk[0-9]{1,3}")
 PART_ID_RE = re.compile(r"disk([0-9]{1,3})s([0-9]{1,2})")
 MAC_FAT32_CONTENT = frozenset({"Windows_FAT_32", "DOS_FAT_32"})
 DISKUTIL = "/usr/sbin/diskutil"
+SLOT = ("Secure Digital",)  # connections that are offered; mod_card_mac.py also takes USB card readers
 
 @dataclass(frozen=True)
 class Candidate:
@@ -145,7 +146,7 @@ def boot_wholes_macos(root_info: dict) -> set[str]:
     return wholes
 
 
-def classify_macos(whole: dict, parts: list[dict], boot_wholes: set[str]) -> Candidate:
+def classify_macos(whole: dict, parts: list[dict], boot_wholes: set[str], buses: tuple[str, ...] = SLOT) -> Candidate:
     """Accept only a camera-style SD card in an SD slot; otherwise list every reason."""
     r: list[str] = []
     wid = whole.get("DeviceIdentifier") if isinstance(whole.get("DeviceIdentifier"), str) else ""
@@ -159,7 +160,7 @@ def classify_macos(whole: dict, parts: list[dict], boot_wholes: set[str]) -> Can
         r.append("This is a disk image or virtual disk, not a card.")
     elif whole.get("VirtualOrPhysical") != "Physical":
         r.append("macOS does not report this as a physical disk.")
-    if bus != "Secure Digital":
+    if bus not in buses:
         r.append(message("Connected over {bus}, not an SD card slot. USB card readers are not offered because macOS "
             "cannot tell them from other USB drives.",
             bus=bus or phrase("an unknown bus")))
@@ -223,7 +224,7 @@ def run_plist(argv: list[str]) -> dict:
     return value
 
 
-def enumerate_macos(run: Callable[[list[str]], dict] = run_plist) -> list[Candidate]:
+def enumerate_macos(run: Callable[[list[str]], dict] = run_plist, buses: tuple[str, ...] = SLOT) -> list[Candidate]:
     boot = boot_wholes_macos(run([DISKUTIL, "info", "-plist", "/"]))
     listing = run([DISKUTIL, "list", "-plist", "physical"])
     found = []
@@ -234,7 +235,7 @@ def enumerate_macos(run: Callable[[list[str]], dict] = run_plist) -> list[Candid
         whole = run([DISKUTIL, "info", "-plist", wid])
         parts = [run([DISKUTIL, "info", "-plist", p["DeviceIdentifier"]])
                  for p in entry.get("Partitions") or [] if isinstance(p, dict) and isinstance(p.get("DeviceIdentifier"), str)]
-        found.append(classify_macos(whole, parts, boot))
+        found.append(classify_macos(whole, parts, boot, buses))
     return found
 
 
@@ -394,6 +395,8 @@ def verification_start_error(output: str) -> bool:
 class MacOps:
     """diskutil as the person; raw sector access through authopen (no code runs as root)."""
 
+    buses = SLOT
+
     def __init__(self, *, run: Callable[..., subprocess.CompletedProcess] = subprocess.run,
                  raw: rawio.RawAccess | None = None):
         self.run = run
@@ -426,7 +429,7 @@ class MacOps:
         whole = self._plist("info", "-plist", cand.whole_id)
         parts = [self._plist("info", "-plist", p["DeviceIdentifier"]) for p in entries[0].get("Partitions") or []
                  if isinstance(p, dict) and isinstance(p.get("DeviceIdentifier"), str)]
-        now = classify_macos(whole, parts, boot)
+        now = classify_macos(whole, parts, boot, self.buses)
         if not now.accepted:
             raise DeviceError("The card is no longer acceptable: " + " ".join(now.refusals))
         if not same_card(cand, now):

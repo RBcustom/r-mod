@@ -1,6 +1,6 @@
 """The extra subjects of the mod (trains, planes, horses, learned tracker), made on this computer from YOUR OWN copy of Canon's firmware update for the EOS R6 Mark III.
 
-usage: python tools/subject_files.py R6311200.FIR OUTPUT_DIR --key KEYFILE     (Windows)
+usage: python tools/subject_files.py R6311200.FIR OUTPUT_DIR --key KEYFILE     (Windows or Mac)
 
 Nothing of Canon's is in here, and neither is the key that opens the update file: KEYFILE is a text file with its 32 characters (0-9, a-f).
 This file only says where the pieces are and what they must look like. Please don't share the files it makes: they are Canon's.
@@ -11,6 +11,7 @@ import ctypes
 import hashlib
 import os
 import struct
+import sys
 from pathlib import Path
 
 UPDATE = "5b9dc299cdef468e9a5c432d00fa977216b08647af1e0ad9144fbdd1a53668cd"  # R6311200.FIR, version 1.1.2
@@ -51,7 +52,16 @@ def parse_key(text):
 
 
 def aes_blocks(key, blocks):
-    """AES-128, block by block, by Windows itself."""
+    """AES-128, block by block, by Windows or macOS itself."""
+    if sys.platform == "darwin":
+        out, done, size = ctypes.create_string_buffer(len(blocks)), ctypes.c_size_t(), ctypes.c_size_t
+        crypt = ctypes.CDLL("/usr/lib/libSystem.B.dylib").CCCrypt
+        crypt.argtypes = [ctypes.c_uint32] * 3 + [ctypes.c_char_p, size, ctypes.c_char_p, ctypes.c_char_p, size, ctypes.c_void_p, size, ctypes.c_void_p]
+        crypt.restype = ctypes.c_int32
+        status = crypt(0, 0, 2, key, len(key), None, blocks, len(blocks), out, len(blocks), ctypes.byref(done))  # encrypt, AES, ECB
+        if status or done.value != len(blocks):
+            raise OSError(f"macOS could not do the calculation ({status}).")
+        return out.raw
     dll, algorithm, handle, done = ctypes.WinDLL("bcrypt"), ctypes.c_void_p(), ctypes.c_void_p(), ctypes.c_ulong()
 
     def ok(status):

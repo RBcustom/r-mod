@@ -9,7 +9,6 @@ import argparse
 import ctypes
 import hashlib
 import json
-import msvcrt
 import os
 import subprocess
 import sys
@@ -28,6 +27,7 @@ LOCK, UNLOCK, DISMOUNT = 0x90018, 0x9001C, 0x90020
 
 
 def control(f, code):
+    import msvcrt  # here, so that a Mac can use the rest of this file (mod_card_mac.py)
     kernel = ctypes.WinDLL("kernel32", use_last_error=True)
     kernel.DeviceIoControl.argtypes = [ctypes.c_void_p, ctypes.c_uint32, ctypes.c_void_p, ctypes.c_uint32,
                                        ctypes.c_void_p, ctypes.c_uint32, ctypes.c_void_p, ctypes.c_void_p]

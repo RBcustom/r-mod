@@ -1,0 +1,47 @@
+name: mod-card-mac
+
+# The card program (tools/mod_card.py) for Mac: tests it with a pretend card and packs it. Nothing is released by this:
+# the zips are artifacts of the run, for testers.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [mac-card]
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: macos-latest, name: apple, machine: arm64 }
+          - { runner: macos-15-intel, name: intel, machine: x86_64 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: test "$(python -c 'import platform; print(platform.machine())')" = "${{ matrix.machine }}"
+      - run: python -m pip install -r packaging/requirements.txt
+      - name: Tests with a pretend Mac and card
+        run: python -m unittest tests/test_mod_card_mac.py tests/test_subject_files.py tests/test_cardprep_devices.py tests/test_cardprep_rawio.py tests/test_cardprep_workflow.py
+      - name: This Mac, with a disk image as the card
+        run: python tests/real_mac_card.py
+      - name: Pack the program
+        run: python tools/make_mod_card_mac.py out
+      - name: Unpack it as a person would, and let it test itself
+        run: |
+          ditto -x -k out/R5-mod-card-mac-*.zip unpacked
+          "unpacked/R5 mod card/R5 mod card.app/Contents/MacOS/R5 mod card" --self-test
+      - uses: actions/upload-artifact@v4
+        with:
+          name: R5-mod-card-mac-${{ matrix.name }}
+          path: out/*.zip
+          compression-level: 0
+          if-no-files-found: error

@@ -32,7 +32,7 @@ def update():
     return bytes(0x30) + struct.pack("<I", 0x40 - 16) + bytes(0x40 - 0x34 + 8) + IV + bytes(8) + locked, bytes(detection), bytes(pictures)
 
 
-@unittest.skipUnless(sys.platform == "win32", "Windows does the calculation")
+@unittest.skipUnless(sys.platform in ("win32", "darwin"), "Windows or macOS does the calculation")
 class SubjectFiles(unittest.TestCase):
     def test_aes(self):  # FIPS 197, C.1
         self.assertEqual(s.aes_blocks(KEY, bytes.fromhex("00112233445566778899aabbccddeeff")).hex(), "69c4e0d86a7b0430d8cdb78070b4c55a")

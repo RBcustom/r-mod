@@ -6,6 +6,8 @@ The private key never leaves the computer that makes the updates, so nobody else
 import hashlib
 import json
 import os
+import ssl
+import sys
 import urllib.error
 import urllib.request
 
@@ -34,10 +36,15 @@ def opened(data):
     return json.loads(body)
 
 
+def certificates():
+    """A packed Python on a Mac does not know where the system keeps its certificates."""
+    return ssl.create_default_context(cafile="/etc/ssl/cert.pem") if sys.platform == "darwin" else None
+
+
 def download():
     request = urllib.request.Request(SITE + "update.r5", headers={"User-Agent": "R5-mod-card"})
     try:
-        with urllib.request.urlopen(request, timeout=15) as answer:
+        with urllib.request.urlopen(request, timeout=15, context=certificates()) as answer:
             data = answer.read(LIMIT + 1)
     except urllib.error.HTTPError as e:
         raise Offline(f"GitHub gave an unexpected answer ({e.code}).") from None
