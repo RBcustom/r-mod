@@ -16,6 +16,16 @@
 - **Movies past 30 minutes,** also in 8K RAW
 - **Focus stacking with flash,** or between two points you choose
 
+## It looks like Canon made it
+
+Real photos of the screen of an original R5 with version 150. These are Canon's own menus, with the new lines in them:
+
+| | |
+| --- | --- |
+| ![Subject to detect with People, Animals, Vehicles, None and the new choice Auto](docs/images/menu-subject-auto.jpg)<br>**Auto** in *Subject to detect* | ![AF menu, tab 5, with the new lines Whole area tracking and Limit subject to detect](docs/images/menu-af5-tracking-limit.jpg)<br>**Whole area tracking** and **Limit subject to detect** in the AF menu |
+| ![Shooting menu, tab 6, with the new lines Pre-cont. shooting, Pre-cont. speed and Pre-cont. start delay](docs/images/menu-shoot6-pre-continuous.jpg)<br>**Pre-continuous shooting** in the Shooting menu | ![Customize buttons, AF point button set to the new function Pre-cont. shooting](docs/images/menu-button-pre-continuous.jpg)<br>**Pre-continuous shooting** on a button |
+| ![Customize buttons, AF point button set to the new function Start/stop whole area AF tracking](docs/images/menu-button-tracking.jpg)<br>**Whole area tracking** on a button | All new lines and what you can choose: [see the list](#in-canons-own-menus) |
+
 ## All features
 
 ### Autofocus
@@ -89,12 +99,12 @@ The biggest new features are in the camera's normal screens, looking like Canon 
 | Canon's screen | New line or choice | You can choose |
 | --- | --- | --- |
 | **AF menu** | Subject to detect | *Auto* is new. *Animals* now has horses, *Vehicles* has trains and planes * |
-| **AF menu** | Whole area tracking Servo AF | On or off |
+| **AF menu, tab 5** | Whole area tracking Servo AF (the menu shows *Whole area tracking S*) | On or off |
 | **AF menu** | Eye detection | Auto, Right eye, Left eye or Disable |
-| **AF menu** | Limit subject to detect | Tick the subjects that your button goes through |
-| **Shooting menu** | Pre-cont. shooting | Off, 20 shots, or 0.5, 1, 1.5 or 2 seconds |
-| **Shooting menu** | Pre-cont. speed | As burst, or 5, 10, 15, 20 or 25 photos a second |
-| **Shooting menu** | Pre-cont. start delay | Off, 0.2, 0.5 or 1 second |
+| **AF menu, tab 5** | Limit subject to detect | Tick the subjects that your button goes through |
+| **Shooting menu, tab 6** | Pre-cont. shooting | Off, 20 shots, or 0.5, 1, 1.5 or 2 seconds |
+| **Shooting menu, tab 6** | Pre-cont. speed | As burst, or 5, 10, 15, 20 or 25 photos a second |
+| **Shooting menu, tab 6** | Pre-cont. start delay | Off, 0.2, 0.5 or 1 second |
 | **Canon Log settings** | C-Log2 | Next to Canon's own choices, with its own C-Log2 badge on the screen |
 | **Customize buttons for shooting** | Pre-cont. shooting | Put it on almost any button |
 | **Customize buttons for shooting** | Start/stop whole area AF tracking | Put it on almost any button |
