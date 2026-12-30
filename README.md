@@ -26,6 +26,14 @@ Real photos of the screen of an original R5 with version 150. These are Canon's 
 | ![Shooting menu, tab 6, with the new lines Pre-cont. shooting, Pre-cont. speed and Pre-cont. start delay](docs/images/menu-shoot6-pre-continuous.jpg)<br>**Pre-continuous shooting** in the Shooting menu | ![Customize buttons, AF point button set to the new function Pre-cont. shooting](docs/images/menu-button-pre-continuous.jpg)<br>**Pre-continuous shooting** on a button |
 | ![Customize buttons, AF point button set to the new function Start/stop whole area AF tracking](docs/images/menu-button-tracking.jpg)<br>**Whole area tracking** on a button | All new lines and what you can choose: [see the list](#in-canons-own-menus) |
 
+**While you shoot**, the screen shows the subject the camera looks for, **PRE** while pre-continuous shooting fills, and the focal length of your lens:
+
+![Shooting screen of the R5 with the new focal length 24mm, the Auto subject icon and the PRE icon](docs/images/screen-auto-pre-lens.jpg)
+
+Every subject has its own icon, and the focal length follows your zoom:
+
+![The subject icons Auto, People, Animals, Vehicles and None next to the focal length, and Auto again at 50mm](docs/images/screen-subject-icons.jpg)
+
 ## All features
 
 ### Autofocus
@@ -110,7 +118,7 @@ The biggest new features are in the camera's normal screens, looking like Canon 
 | **Customize buttons for shooting** | Start/stop whole area AF tracking | Put it on almost any button |
 | **Customize buttons for shooting** | Direct select of sub to detect | Put it on almost any button |
 | **Focus bracketing** | Flash and every shutter mode | Canon's own page, but the flash fires, and 999 shots means "until you let go" |
-| **Live view and viewfinder** | New icons | The subject that is followed, PRE while pre-continuous shooting fills, MS and 1st for the shutter mode |
+| **Live view and viewfinder** | New icons | The subject that is followed, PRE while pre-continuous shooting fills, MS and 1st for the shutter mode, and the focal length of your lens |
 
 \* With the [extra files](docs/subject-files.md).
 
