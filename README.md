@@ -4,7 +4,7 @@
 
 **Free mod for the original Canon EOS R5 with firmware `2.2.1`.** It runs from the memory card, and most of it sits in Canon's own menus.
 
-**[Download](https://github.com/RBcustom/r-mod/releases/latest)** · **[Quick guide: buttons and settings](docs/quick-guide.md)** · **[Full guide](docs/focus-bracketing.md)** · **[Get the R6 Mark III subjects](docs/subject-files.md)** · **[Report a problem](https://github.com/RBcustom/r-mod/issues)**
+**[Download](https://github.com/RBcustom/r-mod/releases/latest)** · **[☕ Buy me a coffee](https://buymeacoffee.com/rbcustom)** · **[Quick guide: buttons and settings](docs/quick-guide.md)** · **[Full guide](docs/focus-bracketing.md)** · **[Get the R6 Mark III subjects](docs/subject-files.md)** · **[Report a problem](https://github.com/RBcustom/r-mod/issues)**
 
 > [!WARNING]
 > **Extremely experimental, and at your own risk.** You may lose photos or damage your camera, and nobody here takes responsibility for that. Setting up a camera turns on Canon's BootDisk setting, which **stays on for good**. Only for the original R5 on firmware `2.2.1`, not for the R5 Mark II or R5 C.
