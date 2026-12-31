@@ -138,6 +138,8 @@ Everything else is on one page with six tabs. Hold the **trash button** for half
 
 The program holds no Canon code: it makes the mod with the firmware copy your own camera saves on the card. Don't share that copy or a finished card. You can also [build it yourself](docs/focus-bracketing.md#build-it-yourself).
 
+No window wanted, or a Mac without the app? The same steps from a terminal: [docs/command-line.md](docs/command-line.md).
+
 ## Before you start
 
 - **It can freeze the camera, show an error or lose files on the card.** Use a spare card and back up your photos. If it freezes, take out the battery and the card, then start without the card.
