@@ -1,3 +1,5 @@
+<img src="docs/images/logo.svg" alt="Logo of the R5 mod: a lens aperture inside a computer chip" width="140">
+
 # R5 mod: R6 Mark III autofocus, C-Log2 and a lot more for the original EOS R5
 
 **Free mod for the original Canon EOS R5 with firmware `2.2.1`.** It runs from the memory card, and most of it sits in Canon's own menus.
@@ -152,6 +154,10 @@ The program holds no Canon code: it makes the mod with the firmware copy your ow
 This is a fork of **[R Mod](https://github.com/WhiteAvocad0/r-mod)** by WhiteAvocad0 and contributors, and would not exist without it. Their XPan crop, screenshots, recording sounds and other guides are on [their front page](docs/original-r-mod.md). The two have grown too far apart to merge, so please report problems with this version [here](https://github.com/RBcustom/r-mod/issues), not to them.
 
 Made by [RBcustom](https://github.com/RBcustom) together with Claude, Anthropic's AI assistant, which wrote most of the code. Thanks to [CrazyLantern](https://github.com/UUhiteCat/R52-Setsuna) for showing how Canon's update files are opened.
+
+## Support
+
+The mod is free and stays free. If it helped you get a shot, you can [buy me a coffee](https://buymeacoffee.com/rbcustom).
 
 ## License
 
